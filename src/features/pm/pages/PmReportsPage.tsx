@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Download, FileBarChart } from 'lucide-react'
-import { downloadCsv } from '@/features/pm/utils'
+import { downloadCsv } from '@/lib/csv'
 import { formatCurrency } from '@/lib/format'
 import OwnerScopeGate from '@/features/pm/components/OwnerScopeGate'
 import { useUserRole } from '@/hooks/useUserRole'

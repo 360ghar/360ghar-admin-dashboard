@@ -1,7 +1,4 @@
 import type { User } from '@/types'
-// Re-export CSV helpers from the shared lib for backward compatibility.
-// New code should import directly from `@/lib/csv`.
-export { downloadCsv, csvFilename } from '@/lib/csv'
 
 /**
  * Owner label. The selected owner is saved in local storage, so the label never falls back to
