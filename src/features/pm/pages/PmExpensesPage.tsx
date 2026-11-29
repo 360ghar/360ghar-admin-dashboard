@@ -3,7 +3,7 @@ import {useMemo, useState} from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Download, Receipt } from "lucide-react";
 import { EXPENSE_CATEGORIES, PAGE_SIZES } from "@/features/pm/constants";
-import { downloadCsv } from "@/features/pm/utils";
+import { downloadCsv } from "@/lib/csv";
 import { formatCurrency } from "@/lib/format"
 import { formatDate } from "@/lib/format";
 import OwnerScopeGate from "@/features/pm/components/OwnerScopeGate";
