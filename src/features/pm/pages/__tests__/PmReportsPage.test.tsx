@@ -29,7 +29,7 @@ vi.mock('@/components/reactbits/CountUp', () => ({ default: ({ to }: { to: numbe
 vi.mock('@/features/pm/components/OwnerScopeGate', () => ({
   default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }))
-vi.mock('@/features/pm/utils', () => ({ downloadCsv: mocks.downloadCsv }))
+vi.mock('@/lib/csv', () => ({ downloadCsv: mocks.downloadCsv }))
 vi.mock('@/features/pm/api/pmApi', () => ({
   useGetRentRollReportQuery: (args: unknown) => {
     mocks.rentRollArgs(args)

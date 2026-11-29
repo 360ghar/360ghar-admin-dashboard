@@ -2,7 +2,7 @@ import { pmCursorKey } from '@/features/pm/hooks/pmCursorKey'
 import {useEffect, useMemo, useState} from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Download, IndianRupee } from "lucide-react";
-import { downloadCsv } from "@/features/pm/utils";
+import { downloadCsv } from "@/lib/csv";
 import { PAYMENT_METHODS, getStatusLabel } from "@/features/pm/constants";
 import { formatCurrency } from "@/lib/format"
 import { formatDate, formatDateTime } from "@/lib/format";
