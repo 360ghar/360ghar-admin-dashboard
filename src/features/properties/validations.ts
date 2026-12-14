@@ -9,10 +9,10 @@ export const propertyFormSchema = z.object({
   property_type: z.enum([
     'house', 'apartment', 'builder_floor', 'room', 'villa', 'plot', 'condo',
     'penthouse', 'studio', 'loft', 'pg', 'flatmate', 'office', 'shop', 'warehouse',
-  ], { required_error: 'Property type is required' }),
-  purpose: z.enum(['buy', 'rent', 'short_stay'], { required_error: 'Purpose is required' }),
+  ], { error: 'Property type is required' }),
+  purpose: z.enum(['buy', 'rent', 'short_stay'], { error: 'Purpose is required' }),
   status: z.string().optional(),
-  base_price: z.preprocess(numPreprocess, z.number({ required_error: 'Price is required', invalid_type_error: 'Price is required' }).min(1, 'Price must be greater than 0').max(9999999999.99, 'Price is too large')),
+  base_price: z.preprocess(numPreprocess, z.number({ error: 'Price is required' }).min(1, 'Price must be greater than 0').max(9999999999.99, 'Price is too large')),
   city: z.string().min(1, 'City is required'),
   locality: z.string().min(1, 'Locality is required'),
   address: z.string().optional(),
@@ -23,7 +23,7 @@ export const propertyFormSchema = z.object({
   available_from: z.string().optional(),
   amenity_ids: z.array(z.number()).optional(),
   pincode: z.string().optional(),
-  area_sqft: z.preprocess(numPreprocess, z.number({ required_error: 'Area is required', invalid_type_error: 'Area is required' }).min(1, 'Area must be greater than 0').max(1000000, 'Area is too large')),
+  area_sqft: z.preprocess(numPreprocess, z.number({ error: 'Area is required' }).min(1, 'Area must be greater than 0').max(1000000, 'Area is too large')),
   // Bounds follow the backend: counts are whole numbers (bedrooms, bathrooms, balconies 0..50),
   // floor_number -5..200, total_floors 0..200, parking_spaces 0..100, age 0..500, minimum stay 1..3650.
   bedrooms: z.preprocess(numPreprocess, z.number().int().min(0).max(50).default(0)),
