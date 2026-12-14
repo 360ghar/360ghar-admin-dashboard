@@ -35,7 +35,7 @@ export const faqSchema = z.object({
   answer: z.string().trim().min(1, 'Answer is required'),
   category: z.string().trim().max(100).optional(),
   tags: z.string().trim().optional(),
-  display_order: z.coerce.number().int('Must be a whole number').min(0, 'Must be 0 or greater'),
+  display_order: z.coerce.number<number>().int('Must be a whole number').min(0, 'Must be 0 or greater'),
   is_active: z.boolean(),
 })
 

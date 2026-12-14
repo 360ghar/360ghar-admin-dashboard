@@ -19,13 +19,13 @@ export const userProfileSchema = z.object({
 /** Counts the backend stores as integers (a decimal is a 422). */
 const nonNegInt = z.preprocess(
   (v) => (typeof v === 'number' && Number.isNaN(v) ? 0 : v),
-  z.number({ invalid_type_error: 'Must be a number' }).int('Must be a whole number').min(0, 'Must be 0 or greater'),
+  z.number({ error: 'Must be a number' }).int('Must be a whole number').min(0, 'Must be 0 or greater'),
 )
 
 // Coerce empty/NaN number inputs (common with valueAsNumber on cleared fields) to 0
 const nonNegNumber = z.preprocess(
   (v) => (typeof v === 'number' && Number.isNaN(v) ? 0 : v),
-  z.number({ invalid_type_error: 'Must be a number' }).min(0, 'Must be 0 or greater'),
+  z.number({ error: 'Must be a number' }).min(0, 'Must be 0 or greater'),
 )
 
 // User preferences form validation schema (used in UserProfilePage.tsx)
