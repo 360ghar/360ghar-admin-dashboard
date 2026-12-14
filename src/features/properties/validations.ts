@@ -9,8 +9,8 @@ export const propertyFormSchema = z.object({
   property_type: z.enum([
     'house', 'apartment', 'builder_floor', 'room', 'villa', 'plot', 'condo',
     'penthouse', 'studio', 'loft', 'pg', 'flatmate', 'office', 'shop', 'warehouse',
-  ], { error: 'Property type is required' }),
-  purpose: z.enum(['buy', 'rent', 'short_stay'], { error: 'Purpose is required' }),
+  ], { error: (issue) => (issue.input === undefined ? 'Property type is required' : undefined) }),
+  purpose: z.enum(['buy', 'rent', 'short_stay'], { error: (issue) => (issue.input === undefined ? 'Purpose is required' : undefined) }),
   status: z.string().optional(),
   base_price: z.preprocess(numPreprocess, z.number({ error: 'Price is required' }).min(1, 'Price must be greater than 0').max(9999999999.99, 'Price is too large')),
   city: z.string().min(1, 'City is required'),

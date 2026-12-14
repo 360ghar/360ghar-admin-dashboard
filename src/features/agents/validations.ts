@@ -8,8 +8,8 @@ export const agentFormSchema = z.object({
   contact_number: z.string().optional(),
   description: z.string().optional(),
   languages: z.string().optional(),
-  agent_type: z.enum(['general', 'specialist', 'senior'], { error: 'Agent type is required' }),
-  experience_level: z.enum(['beginner', 'intermediate', 'expert'], { error: 'Experience level is required' }),
+  agent_type: z.enum(['general', 'specialist', 'senior'], { error: (issue) => (issue.input === undefined ? 'Agent type is required' : undefined) }),
+  experience_level: z.enum(['beginner', 'intermediate', 'expert'], { error: (issue) => (issue.input === undefined ? 'Experience level is required' : undefined) }),
   is_active: z.preprocess(toBool, z.boolean().optional()),
   is_available: z.preprocess(toBool, z.boolean().optional()),
 })
