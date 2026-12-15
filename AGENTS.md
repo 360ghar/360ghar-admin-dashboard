@@ -84,7 +84,7 @@ src/
 │   ├── format.ts       # formatCurrency/Number/Percent/Compact/Date(Time)/RelativeTime (en-IN/INR)
 │   ├── dateTime.ts     # server timestamp parsing + API input conversion
 │   ├── supabase.ts     # Supabase client
-│   └── utils.ts        # cn(), handleAsync(), handleAsyncEvent()
+│   └── utils.ts        # cn(), getInitials()
 └── types/
     ├── api.ts          # Core domain types (User, Property, Visit, Booking, etc.)
     ├── blog.ts         # Blog-specific types
