@@ -124,3 +124,31 @@ export function getBugSeverityColor(severity: string | null | undefined): BadgeP
 export function getListingModerationStatusColor(status: string | null | undefined): BadgeProps['variant'] {
   return lookup(LISTING_MODERATION_STATUS_COLORS, status) ?? 'outline'
 }
+
+type AIJobStatus = components['schemas']['AIJobStatus']
+type TourModerationStatus = components['schemas']['TourModerationStatus']
+
+const TOUR_JOB_STATUS_COLORS: Record<AIJobStatus, BadgeProps['variant']> = {
+  pending: 'outline',
+  processing: 'secondary',
+  completed: 'default',
+  failed: 'destructive',
+  cancelled: 'outline',
+}
+
+const TOUR_MODERATION_STATUS_COLORS: Record<TourModerationStatus, BadgeProps['variant']> = {
+  none: 'outline',
+  flagged: 'secondary',
+  approved: 'default',
+  rejected: 'destructive',
+}
+
+/** Badge variant for a tour AI job status (`pending`, `processing`, `completed`, `failed`, `cancelled`). */
+export function getTourJobStatusColor(status: string | null | undefined): BadgeProps['variant'] {
+  return lookup(TOUR_JOB_STATUS_COLORS, status) ?? 'outline'
+}
+
+/** Badge variant for a tour moderation status (`none`, `flagged`, `approved`, `rejected`). */
+export function getTourModerationStatusColor(status: string | null | undefined): BadgeProps['variant'] {
+  return lookup(TOUR_MODERATION_STATUS_COLORS, status) ?? 'outline'
+}

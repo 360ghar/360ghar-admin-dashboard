@@ -332,6 +332,10 @@ export const api = createApi({
     'PmApplication',
     'PmTenant',
     'Notification',
+    // 360 Tours admin
+    'TourJob',
+    'TourCredits',
+    'TourModeration',
   ],
   endpoints: () => ({}),
 })

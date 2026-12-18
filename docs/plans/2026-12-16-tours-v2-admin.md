@@ -374,7 +374,15 @@ Tests added by this lane:
   has `/api/v1/admin/tours/jobs` and `AdminAIJob`. The 5 new notification
   keys are in both maps (D14). Gates: typecheck, typecheck:tests, lint and
   test pass (495 tests in 100 files, no test change).
-- [ ] T2 Data layer.
+- [x] 2026-12-18 T2 Data layer. `src/types/tours.ts` (17 aliases, 2 query
+  types), tags `TourJob`, `TourCredits`, `TourModeration`,
+  `src/features/tours/api/toursAdminApi.ts` (7 endpoints, imported in
+  `src/store/index.ts`), `formatUsd`, `formatDurationSeconds`, the 2 color
+  getters, `constants.ts`, `validations.ts`, `lib/jobFilters.ts`. Tests: 4 new
+  files in `src/features/tours/__tests__/` and extended `format.test.ts` and
+  `statusColors.test.ts`. A check with the invalidation tags removed made both
+  refetch tests fail. Gates: typecheck, typecheck:tests, lint and test pass
+  (586 tests in 104 files). Logs: `tours-v2/lanes/admin/t2_*.log`.
 - [ ] T3 User picker and jobs page.
 - [ ] T4 Credits page.
 - [ ] T5 Moderation page.
@@ -430,6 +438,32 @@ Tests added by this lane:
   category only selects the icon (`NotificationCenter.tsx`). The new keys go
   before `admin_broadcast` in both maps, because `NOTIFICATION_TYPE_KEYS`
   (`Object.keys`) sets the order of the "send notification" select.
+
+- D15 (2026-12-18, T2) Form inputs are strings. Each schema trims the
+  text, checks it with a decimal regex (`/^[+-]?\d+$/`; `Number()` alone
+  accepts `''`, `1e3` and `0x10`), then converts it. So `z.input` is a
+  concrete type for React Hook Form, and `z.output` is the wire body: a blank
+  `monthly_grant` gives `null`. The moderation `note` defaults to `''`, so an
+  approve can omit it. Type names: `TourEntitlementFormInput` /
+  `TourEntitlementFormValues`, `TourCreditAdjustFormInput` /
+  `TourCreditAdjustFormValues`, `TourModerationFormInput` /
+  `TourModerationFormValues`. The note rule is one `superRefine`, so each
+  case gives one message.
+- D16 (2026-12-18, T2) Additive exports next to the fixed names, for T3 to
+  T5: `TOURS_ADMIN_PAGE_SIZE` (20), `TOUR_JOB_QUEUES`,
+  `TOUR_MODERATION_ACTIONS`, `isTourJobStatus`, `isTourJobType`,
+  `isTourJobQueue` (own-key checks) in `constants.ts`; `TOUR_ID_MAX_LENGTH`
+  in `lib/jobFilters.ts`; the body limits (`MONTHLY_GRANT_MAX`,
+  `CREDIT_DELTA_LIMIT`, note limits) in `validations.ts`.
+- D17 (2026-12-18, T2) The " (GPU)" job type labels follow
+  `GPU_JOB_TYPES` of the backend (`app/services/compute/contract.py`):
+  `pano_stitch_v3`, `floorplan_build`, `floorplan_render`, `video_to_tour`,
+  `video_to_world`, `depth`, `blur`, `inpaint`.
+- D18 (2026-12-18, T2) `parseUserIdParam` accepts decimal digits only (no
+  sign, no `#`). The `#123` input belongs to `TourUserPicker` (T3), which
+  strips the `#` first. The list queries clean their params before they add
+  the defaults, so an empty `status` also gets `flagged`, and
+  `include_total: false` is still sent.
 
 ## Outcomes
 

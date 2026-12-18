@@ -24,6 +24,7 @@ import '@/features/core/api/coreApi'
 import '@/features/core/api/uploadApi'
 import '@/features/swipes/api/swipesApi'
 import '@/features/flatmates/api/flatmatesApi'
+import '@/features/tours/api/toursAdminApi'
 // Reviews module removed
 
 const ownerStorageKey = (accountId: string) => scopedStorageKey('pm_selected_owner', accountId)

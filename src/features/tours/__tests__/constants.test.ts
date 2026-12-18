@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest'
+import {
+  CREDIT_LEDGER_REASON_LABELS,
+  TOUR_JOB_QUEUE_LABELS,
+  TOUR_JOB_STATUSES,
+  TOUR_JOB_TYPE_LABELS,
+  TOUR_JOB_TYPES,
+  TOUR_MODERATION_ACTION_LABELS,
+  TOUR_MODERATION_QUEUE_STATUSES,
+  TOUR_TIERS,
+  TOURS_WEB_ORIGIN,
+  isHiddenModerationStatus,
+  isTourJobQueue,
+  isTourJobStatus,
+  isTourJobType,
+  tourJobTypeLabel,
+  tourPreviewUrl,
+} from '../constants'
+
+describe('tour job labels', () => {
+  it('labels all 21 job types and marks the 8 GPU types', () => {
+    expect(TOUR_JOB_TYPES).toHaveLength(21)
+    const gpuTypes = TOUR_JOB_TYPES.filter((type) => TOUR_JOB_TYPE_LABELS[type].endsWith(' (GPU)'))
+    expect(gpuTypes.sort()).toEqual(
+      ['blur', 'depth', 'floorplan_build', 'floorplan_render', 'inpaint', 'pano_stitch_v3', 'video_to_tour', 'video_to_world'],
+    )
+  })
+
+  it('shows the label of a known type', () => {
+    expect(tourJobTypeLabel('pano_stitch_v3')).toBe(TOUR_JOB_TYPE_LABELS.pano_stitch_v3)
+    expect(tourJobTypeLabel('analyze_scene')).toBe('Analyze scene')
+  })
+
+  it('shows the raw value of an unknown job type, also for inherited object keys', () => {
+    expect(tourJobTypeLabel('future_gpu_type')).toBe('future_gpu_type')
+    expect(tourJobTypeLabel('constructor')).toBe('constructor')
+    expect(tourJobTypeLabel('toString')).toBe('toString')
+  })
+
+  it('lists every status and queue, and checks enum values by own key', () => {
+    expect(TOUR_JOB_STATUSES).toEqual(['pending', 'processing', 'completed', 'failed', 'cancelled'])
+    expect(TOUR_JOB_QUEUE_LABELS).toEqual({ cpu: 'CPU', gpu: 'GPU' })
+    expect(isTourJobStatus('failed')).toBe(true)
+    expect(isTourJobStatus('constructor')).toBe(false)
+    expect(isTourJobType('depth')).toBe(true)
+    expect(isTourJobType('hasOwnProperty')).toBe(false)
+    expect(isTourJobQueue('gpu')).toBe(true)
+    expect(isTourJobQueue('tpu')).toBe(false)
+  })
+})
+
+describe('credit and moderation labels', () => {
+  it('lists the tiers and labels the ledger reasons', () => {
+    expect(TOUR_TIERS).toEqual(['free', 'agent', 'builder', 'team'])
+    expect(CREDIT_LEDGER_REASON_LABELS).toEqual({
+      monthly_grant: 'Monthly grant',
+      reserve: 'Job reserve',
+      refund: 'Job refund',
+      adjust: 'Admin adjustment',
+    })
+  })
+
+  it('offers flagged first in the moderation queue and never offers none', () => {
+    expect(TOUR_MODERATION_QUEUE_STATUSES).toEqual(['flagged', 'rejected', 'approved'])
+    expect(Object.keys(TOUR_MODERATION_ACTION_LABELS)).toEqual(['flag', 'approve', 'reject'])
+  })
+
+  it('treats only flagged and rejected tours as hidden', () => {
+    expect(isHiddenModerationStatus('flagged')).toBe(true)
+    expect(isHiddenModerationStatus('rejected')).toBe(true)
+    expect(isHiddenModerationStatus('approved')).toBe(false)
+    expect(isHiddenModerationStatus('none')).toBe(false)
+    expect(isHiddenModerationStatus(null)).toBe(false)
+  })
+})
+
+describe('tour preview link', () => {
+  it('uses the public tours viewer host', () => {
+    expect(TOURS_WEB_ORIGIN).toBe('https://tours.360ghar.com')
+    expect(tourPreviewUrl('3f2b9c1e-0000-4000-8000-000000000001'))
+      .toBe('https://tours.360ghar.com/view/3f2b9c1e-0000-4000-8000-000000000001')
+  })
+
+  it('encodes the tour id so it cannot change the path', () => {
+    expect(tourPreviewUrl('a/b c?x=1')).toBe('https://tours.360ghar.com/view/a%2Fb%20c%3Fx%3D1')
+    expect(tourPreviewUrl('../admin')).toBe('https://tours.360ghar.com/view/..%2Fadmin')
+  })
+})

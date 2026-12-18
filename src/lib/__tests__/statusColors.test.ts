@@ -9,6 +9,8 @@ import {
   getListingModerationStatusColor,
   getBookingStatusColor,
   getBookingPaymentStatusColor,
+  getTourJobStatusColor,
+  getTourModerationStatusColor,
 } from '../statusColors'
 
 describe('visit status wire labels', () => {
@@ -54,5 +56,32 @@ describe('booking colour maps follow the backend vocabulary', () => {
     expect(getBookingPaymentStatusColor('pending')).toBe('secondary')
     expect(getBookingPaymentStatusColor('failed')).toBe('destructive')
     expect(getBookingPaymentStatusColor('unpaid')).toBe('outline')
+  })
+})
+
+describe('tour job and tour moderation colours', () => {
+  it('maps every AI job status', () => {
+    expect(getTourJobStatusColor('pending')).toBe('outline')
+    expect(getTourJobStatusColor('processing')).toBe('secondary')
+    expect(getTourJobStatusColor('completed')).toBe('default')
+    expect(getTourJobStatusColor('failed')).toBe('destructive')
+    expect(getTourJobStatusColor('cancelled')).toBe('outline')
+  })
+
+  it('maps every tour moderation status', () => {
+    expect(getTourModerationStatusColor('none')).toBe('outline')
+    expect(getTourModerationStatusColor('flagged')).toBe('secondary')
+    expect(getTourModerationStatusColor('approved')).toBe('default')
+    expect(getTourModerationStatusColor('rejected')).toBe('destructive')
+  })
+
+  it('gives the outline fallback for null, undefined, unknown and inherited keys', () => {
+    expect(getTourJobStatusColor(null)).toBe('outline')
+    expect(getTourJobStatusColor(undefined)).toBe('outline')
+    expect(getTourJobStatusColor('queued')).toBe('outline')
+    expect(getTourJobStatusColor('constructor')).toBe('outline')
+    expect(getTourModerationStatusColor(null)).toBe('outline')
+    expect(getTourModerationStatusColor('pending_review')).toBe('outline')
+    expect(getTourModerationStatusColor('constructor')).toBe('outline')
   })
 })

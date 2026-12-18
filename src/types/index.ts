@@ -2,3 +2,4 @@
 export * from './api'
 export * from './blog'
 export * from './pm'
+export * from './tours'
