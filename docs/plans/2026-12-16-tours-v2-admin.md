@@ -126,8 +126,9 @@ On existing schemas that the dashboard uses:
 - `TypedUserNotification.type_key` gets 5 new keys: `auction_alert_match`,
   `watchlist_new_filing`, `watchlist_possession_change`,
   `watchlist_price_change`, `watchlist_stage_change`.
-  `NOTIFICATION_TYPE_LABELS` in `src/features/core/notificationTypes.ts` is a
-  `Record` over that union, so typecheck fails until the 5 labels are added.
+  `NOTIFICATION_TYPE_LABELS` in `src/features/core/notificationTypes.ts` and
+  `TYPE_CATEGORY` in `src/hooks/useNotifications.ts` are both a `Record` over
+  that union, so typecheck fails until both maps get the 5 keys (see D14).
 - Changed operations on existing paths (tours, ai, data-hub, agent chat) are
   not called by the dashboard.
 
@@ -288,9 +289,9 @@ commit. Per-task gates, from the repo root:
 `npm run typecheck && npm run typecheck:tests && npm run lint && npm test`.
 
 1. **T1 Sync the backend OpenAPI.** Run `npm run api:sync && npm run
-   api:types`. Add the 5 new notification labels. Gates. Commit
-   `openapi/openapi.json`, `src/lib/api/schema.gen.ts`,
-   `src/features/core/notificationTypes.ts`.
+   api:types`. Add the 5 new notification labels and categories. Gates.
+   Commit `openapi/openapi.json`, `src/lib/api/schema.gen.ts`,
+   `src/features/core/notificationTypes.ts`, `src/hooks/useNotifications.ts`.
 2. **T2 Data layer.** Types, tags, API module, store import, format helpers,
    status colors, constants, validations, job filter helpers, and their tests.
 3. **T3 User picker and jobs page.** `TourUserPicker`, filters, columns,
@@ -368,7 +369,11 @@ Tests added by this lane:
 
 - [x] 2026-12-18 Plan written. Baseline gates recorded (see Context): all
   six pass at `1b84ffa`.
-- [ ] T1 Sync the backend OpenAPI.
+- [x] 2026-12-18 T1 Sync the backend OpenAPI. `openapi/openapi.json` is a
+  copy of the backend file at `360ghar-backend` `ce183a2`. `schema.gen.ts`
+  has `/api/v1/admin/tours/jobs` and `AdminAIJob`. The 5 new notification
+  keys are in both maps (D14). Gates: typecheck, typecheck:tests, lint and
+  test pass (495 tests in 100 files, no test change).
 - [ ] T2 Data layer.
 - [ ] T3 User picker and jobs page.
 - [ ] T4 Credits page.
@@ -416,6 +421,15 @@ Tests added by this lane:
   by hand.
 - D13 The moderation mutation also invalidates `{Property, 'LIST'}`, because
   a flagged or rejected tour clears the property's tour link and cover.
+- D14 (2026-12-18, T1) The sync also broke a second map:
+  `TYPE_CATEGORY: Record<NotificationTypeKey, NotificationType>` in
+  `src/hooks/useNotifications.ts`. Smallest fix: the 5 new keys
+  (`auction_alert_match` and the 4 `watchlist_*` keys) get the category
+  `property_available`. Reason: the backend marks all 5 as transactional
+  property or project alerts (not marketing), and in the admin bell the
+  category only selects the icon (`NotificationCenter.tsx`). The new keys go
+  before `admin_broadcast` in both maps, because `NOTIFICATION_TYPE_KEYS`
+  (`Object.keys`) sets the order of the "send notification" select.
 
 ## Outcomes
 

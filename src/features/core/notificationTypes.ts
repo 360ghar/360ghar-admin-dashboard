@@ -36,6 +36,11 @@ export const NOTIFICATION_TYPE_LABELS: Record<NotificationTypeKey, string> = {
   flatmate_report_dismissed: 'Flatmates: report dismissed',
   flatmate_visit_scheduled: 'Flatmates: visit scheduled',
   flatmate_visit_confirmed: 'Flatmates: visit confirmed',
+  auction_alert_match: 'Auction alert match',
+  watchlist_new_filing: 'Watchlist: new filing',
+  watchlist_possession_change: 'Watchlist: possession change',
+  watchlist_price_change: 'Watchlist: price change',
+  watchlist_stage_change: 'Watchlist: stage change',
   admin_broadcast: 'Admin broadcast',
 }
 
