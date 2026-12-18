@@ -1,0 +1,427 @@
+# Tours v2 P0: admin pages for tour jobs, credits and moderation
+
+Status: active. Phase: tours v2 P0 (continuation run). Lane: `admin`.
+Design: `360-tours/docs/design/2026-12-15-tours-v2-design.md`, WS0 item 6
+("Admin") and WS6 P1 ("Moderation before a self-serve tour goes public").
+
+This plan is a living document. Keep Progress, Decision Log and Outcomes
+current while you work.
+
+## Purpose
+
+An admin of 360Ghar must be able to:
+
+1. See every tour AI job of every user: status, type, queue, owner, tour,
+   attempts, credit cost, queue wait, run time, GPU time, GPU cost and error.
+   Filter by status, job type, queue, user and tour.
+2. Find a user, see the user's tour credits for this month, set the user's tier
+   and monthly grant, and add or take away credits with a reason.
+3. Review the moderation queue of flagged tours, open a preview link, and
+   approve or reject each tour.
+
+The pages are admin only. Navigation, loading, empty and error states follow
+the other admin pages. Each page has tests.
+
+## Context
+
+### Repository facts
+
+- React 19 + TypeScript + Vite SPA. RTK Query is the only HTTP client
+  (`src/store/api.ts`, feature modules use `api.injectEndpoints()`).
+- Every API module must be imported in `src/store/index.ts`. Today 14 modules
+  are imported.
+- Wire types are aliases of `src/lib/api/schema.gen.ts`. Never hand-edit that
+  file. Regenerate it with `npm run api:sync && npm run api:types`.
+- Types live in `src/types/<domain>.ts` and are re-exported from
+  `src/types/index.ts`. List query types use `QueryOf<path>`
+  (`src/types/api.ts`).
+- Zod schemas live in a feature `validations.ts`. Forms use React Hook Form,
+  `applyServerValidation` (`src/lib/formErrors.ts`) and `<FormRootError>`.
+- Shared UI: `PageHeader`, `LoadingState`, `EmptyState`, `ErrorState`,
+  `ResponsiveDataTable` (pass `mobileCardRender`), `CursorPager` +
+  `useCursorPagination(resetKey)`, `Badge` (variants `default`, `secondary`,
+  `destructive`, `outline`).
+- Display values with `src/lib/format.ts`. `formatCurrency` is INR only.
+- `src/lib/statusColors.ts` maps statuses to Badge variants with maps typed
+  over the generated unions.
+- Navigation: `src/components/layout/navConfig.ts` (`NAV_ROUTES`) feeds the
+  sidebar, the bottom nav, the command palette and the breadcrumbs.
+  `SidebarContent` and `CommandPalette` pick top-level entries by name, but
+  both show every child of the `Admin Tools` entry.
+- Admin-only routes sit in the nested `RoleBasedRoute allowedRoles={["admin"]}`
+  block of `src/App.tsx`. An agent gets `/access-denied`.
+- Closest existing pattern: `src/features/flatmates/` (moderation queue with
+  cursor pages, action dialog, card list).
+- User search pattern: `useGetUsersQuery({ q, limit })` with `useDebounce`
+  (`src/features/visits/components/VisitForm.tsx`). `Combobox` filters only
+  static items, so it does not fit a server search.
+- `sanitizeFetchArgs` drops `null` and `undefined` params but keeps `''`.
+  The new API module must drop empty strings itself.
+- Design system "Command Center" (`DESIGN.md`): dark first, flat surfaces,
+  `FadeContent` page reveals, `CountUp` for KPI numbers, reduced motion rules.
+- The husky pre-commit script runs typecheck, typecheck:tests, lint and test.
+  In this checkout `core.hooksPath` is `.husky/_`, which does not exist, so the
+  hook does not run. Run its checks by hand as gates.
+
+### Backend contract (from `360ghar-backend/docs/openapi.json`)
+
+Base `/api/v1`. Bearer JWT. Every route under `/admin/tours` needs the admin
+role, else 403 `ADMIN_REQUIRED`. Errors are `{error: {code, message,
+details?}}`. Lists are `CursorPage {items, next_cursor, has_more, limit,
+total}`; the cursor is bound to the filters.
+
+| Method and path | Query or body | Response |
+| --- | --- | --- |
+| `GET /admin/tours/jobs` | `status?`, `job_type?`, `user_id?` (>0), `queue?` (cpu, gpu), `tour_id?` (<=36), `cursor?`, `limit` 1-100 (default 20), `include_total?` | `CursorPage[AdminAIJob]`, newest first |
+| `GET /admin/tours/jobs/{job_id}` | - | `AdminAIJob`, 404 |
+| `GET /admin/tours/entitlements/{user_id}` | - | `AdminTourCreditSummary`, 404 `USER_NOT_FOUND` |
+| `PUT /admin/tours/entitlements/{user_id}` | `AdminEntitlementUpdate {tier, monthly_grant?: int 0..1000000 or null}` | `TourEntitlementResponse` |
+| `POST /admin/tours/credits/{user_id}/adjust` | `AdminCreditAdjust {delta: int -100000..100000, not 0; note: 3..500 chars}` | 201 `CreditLedgerEntry` |
+| `GET /admin/tours/moderation` | `status` (none, flagged, approved, rejected; default flagged), `cursor?`, `limit`, `include_total?` | `CursorPage[AdminTourModerationItem]`, oldest action first |
+| `POST /admin/tours/{tour_id}/moderation` | `AdminTourModerationRequest {action: flag, approve, reject; note?: 3..1000 chars}`; flag and reject need a note | `AdminTourModerationItem`, 404 `TOUR_NOT_FOUND`, 422 |
+
+Data shapes:
+
+- `AdminAIJob`: `id`, `job_type` (plain string; can be a type this client does
+  not know), `status` (`AIJobStatus`: pending, processing, completed, failed,
+  cancelled), `queue` (`AIJobQueue`: cpu, gpu), `user_id`, `tour_id?`,
+  `scene_id?`, `progress`, `attempts`, `max_attempts`, `cost_credits`,
+  `gpu_seconds?`, `gpu_cost_usd?`, `external_id?`, `locked_by?`,
+  `error_message?`, `created_at`, `started_at?`, `completed_at?`, `run_after?`,
+  `lease_until?`, `heartbeat_at?`, `queue_wait_s?`, `run_s?`.
+- `AdminTourCreditSummary`: `user_id`, `tier` (`TourTier`: free, agent,
+  builder, team), `monthly_grant`, `period` (YYYY-MM UTC), `balance` (can be
+  negative), `used`, `refunded`, `adjusted`, `resets_at`, `costs`
+  (job type to credits), `granted_by?` (null = the tier follows the role).
+- `CreditLedgerEntry`: `id`, `user_id`, `delta`, `reason`
+  (`CreditLedgerReason`: monthly_grant, reserve, refund, adjust), `period`,
+  `job_id?`, `note?`, `created_by?`, `created_at`.
+- `AdminTourModerationItem`: `tour_id`, `title`, `user_id`, `status`
+  (`TourStatus`), `visibility` (`TourVisibility`), `moderation_status`,
+  `moderation_note?`, `moderated_by?`, `moderated_at?`, `updated_at`.
+- PUT entitlement rule (backend docstring): after the call the tier no longer
+  follows the role. When the user already has this month's grant, the new
+  grant applies from next month. To give credits now, use adjust.
+- GPU job types fail with `not_implemented` in P0, so `gpu_seconds` and
+  `gpu_cost_usd` are null in real rows.
+
+### What the API does not offer (gaps)
+
+- No route lists a user's ledger rows. Only the month summary and the entry
+  that `adjust` returns exist.
+- No admin cancel or retry of a job. `POST /ai/jobs/{id}/cancel` is scoped to
+  the caller's own jobs. No retry route exists.
+- No admin read path for a flagged or rejected tour. `GET /tours/{id}`,
+  `/public/tours/{id}`, `/view/:id` and `/embed/:id` give 404 to every
+  non-owner, admins included (`get_tour` has no admin bypass). The moderation
+  item has no cover or preview URL.
+
+### OpenAPI sync fallout (checked before this plan)
+
+The admin copy `openapi/openapi.json` is behind the backend (45 new paths).
+On existing schemas that the dashboard uses:
+
+- `Property` and `PropertyDetail` get two optional fields (`tour_id`,
+  `tour_cover_pano_url`). No change needed.
+- `TypedUserNotification.type_key` gets 5 new keys: `auction_alert_match`,
+  `watchlist_new_filing`, `watchlist_possession_change`,
+  `watchlist_price_change`, `watchlist_stage_change`.
+  `NOTIFICATION_TYPE_LABELS` in `src/features/core/notificationTypes.ts` is a
+  `Record` over that union, so typecheck fails until the 5 labels are added.
+- Changed operations on existing paths (tours, ai, data-hub, agent chat) are
+  not called by the dashboard.
+
+### Baseline (HEAD `1b84ffa`, 2026-12-18)
+
+Ran in this lane before the plan; logs in
+`/Users/sakshammittal/.claude-personal/projects/-Users-sakshammittal-Documents-Personal--360ghar-360ghar/97b1365b-cb9c-42d8-bb52-8c93438da179/tours-v2/lanes/admin/`:
+
+- `npm run typecheck`: pass.
+- `npm run typecheck:tests`: pass.
+- `npm run lint`: pass.
+- `npm test`: pass, 495 tests in 100 files.
+- `npm run build`: pass (reads `VITE_API_BASE_URL` from the local `.env`).
+- `npm run test:browser`: pass, 28 tests (`portal.spec.ts`, `pm.spec.ts`).
+  The dev server already logs a React console error ("Encountered a script
+  tag while rendering React component") and a THREE.Clock warning. The new
+  browser spec must not fail on those two known messages.
+
+## Interfaces (names are fixed; tasks must use them)
+
+### Types: `src/types/tours.ts` (re-exported from `src/types/index.ts`)
+
+Aliases of `components['schemas'][...]` with the generated names:
+`AIJobStatus`, `AIJobType`, `AIJobQueue`, `AdminAIJob`, `TourTier`,
+`AdminTourCreditSummary`, `AdminEntitlementUpdate`,
+`TourEntitlementResponse`, `AdminCreditAdjust`, `CreditLedgerEntry`,
+`CreditLedgerReason`, `TourModerationStatus`, `TourModerationAction`,
+`TourStatus`, `TourVisibility`, `AdminTourModerationItem`,
+`AdminTourModerationRequest`.
+Query types: `AdminTourJobsQuery = QueryOf<'/api/v1/admin/tours/jobs'>`,
+`AdminTourModerationQuery = QueryOf<'/api/v1/admin/tours/moderation'>`.
+None of these names exists in `src/types/` today.
+
+### Tag types (add to `tagTypes` in `src/store/api.ts`)
+
+`'TourJob'`, `'TourCredits'`, `'TourModeration'`.
+
+### API module: `src/features/tours/api/toursAdminApi.ts`
+
+Imported in `src/store/index.ts`. Endpoints and hooks:
+
+| Endpoint | Args | Result | Tags |
+| --- | --- | --- | --- |
+| `listTourJobs` (`useListTourJobsQuery`) | `AdminTourJobsQuery` | `CursorPage<AdminAIJob>` | provides `{TourJob, id}` per item + `{TourJob, 'LIST'}` |
+| `getTourJob` (`useGetTourJobQuery`) | `string` job id | `AdminAIJob` | provides `{TourJob, id}` |
+| `getTourCredits` (`useGetTourCreditsQuery`) | `number` user id | `AdminTourCreditSummary` | provides `{TourCredits, userId}` |
+| `setTourEntitlement` (`useSetTourEntitlementMutation`) | `{userId: number; body: AdminEntitlementUpdate}` | `TourEntitlementResponse` | invalidates `{TourCredits, userId}` |
+| `adjustTourCredits` (`useAdjustTourCreditsMutation`) | `{userId: number; body: AdminCreditAdjust}` | `CreditLedgerEntry` | invalidates `{TourCredits, userId}` |
+| `listTourModeration` (`useListTourModerationQuery`) | `AdminTourModerationQuery` | `CursorPage<AdminTourModerationItem>` | provides `{TourModeration, tour_id}` per item + `{TourModeration, 'LIST'}` |
+| `moderateTour` (`useModerateTourMutation`) | `{tourId: string; body: AdminTourModerationRequest}` | `AdminTourModerationItem` | invalidates `{TourModeration, tourId}`, `{TourModeration, 'LIST'}`, `{Property, 'LIST'}` |
+
+Rules: list queries drop `undefined`, `null` and `''` params; default `limit`
+is 20; the moderation list sends `status: 'flagged'` when no status is given;
+path ids pass through `encodeURIComponent`.
+
+### Shared helpers
+
+- `src/lib/format.ts`:
+  - `formatUsd(value, options?: { fallback?: string }): string`: en-US USD
+    with 2 to 4 fraction digits (`0.0123` gives `$0.0123`, `1.5` gives
+    `$1.50`); null or not finite gives the fallback (default `—`, the existing
+    `DEFAULT_FALLBACK`).
+  - `formatDurationSeconds(value, fallback?): string`: under 10 s one decimal
+    (`4.2 s`); under 60 s whole seconds (`42 s`); under 1 h `3 min 05 s`;
+    from 1 h `1 h 02 min`; null, negative or not finite gives the fallback.
+- `src/lib/statusColors.ts`:
+  - `getTourJobStatusColor(status)`: map typed `Record<AIJobStatus, variant>`:
+    pending `outline`, processing `secondary`, completed `default`, failed
+    `destructive`, cancelled `outline`; unknown gives `outline`.
+  - `getTourModerationStatusColor(status)`: `Record<TourModerationStatus,
+    variant>`: none `outline`, flagged `secondary`, approved `default`,
+    rejected `destructive`; unknown gives `outline`.
+
+### Feature constants: `src/features/tours/constants.ts`
+
+- `TOUR_JOB_STATUS_LABELS: Record<AIJobStatus, string>` and
+  `TOUR_JOB_STATUSES`.
+- `TOUR_JOB_TYPE_LABELS: Record<AIJobType, string>` (all 21 types; GPU types
+  end with " (GPU)") and `TOUR_JOB_TYPES`.
+- `tourJobTypeLabel(value: string): string`: own-key lookup; an unknown type
+  shows the raw string.
+- `TOUR_JOB_QUEUE_LABELS: Record<AIJobQueue, string>` (`CPU`, `GPU`).
+- `TOUR_TIER_LABELS: Record<TourTier, string>` and `TOUR_TIERS`.
+- `CREDIT_LEDGER_REASON_LABELS: Record<CreditLedgerReason, string>`
+  (`Monthly grant`, `Job reserve`, `Job refund`, `Admin adjustment`).
+- `TOUR_MODERATION_STATUS_LABELS: Record<TourModerationStatus, string>`,
+  `TOUR_MODERATION_QUEUE_STATUSES = ['flagged', 'rejected', 'approved']`,
+  `TOUR_MODERATION_ACTION_LABELS: Record<TourModerationAction, string>`,
+  `isHiddenModerationStatus(status): boolean` (flagged or rejected).
+- `TOURS_WEB_ORIGIN = 'https://tours.360ghar.com'` and
+  `tourPreviewUrl(tourId: string): string` gives
+  `https://tours.360ghar.com/view/{encodeURIComponent(tourId)}`.
+
+### Validations: `src/features/tours/validations.ts`
+
+- `tourEntitlementSchema`: `tier` in `TOUR_TIERS`; `monthly_grant` empty
+  gives `null` (tier default), else a whole number 0 to 1,000,000.
+  Message: "Enter a whole number from 0 to 1,000,000, or leave it empty".
+- `tourCreditAdjustSchema`: `delta` whole number from -100,000 to 100,000 and
+  not 0 ("Enter a whole number from -100,000 to 100,000, not 0"); `note`
+  trimmed, 3 to 500 characters ("Give a reason of 3 to 500 characters").
+- `tourModerationSchema`: `action` in flag, approve, reject; `note` trimmed;
+  flag and reject need 3 to 1000 characters ("Give a reason of 3 to 1000
+  characters"); approve accepts an empty note, else 3 to 1000.
+- `toTourModerationRequest(values): AdminTourModerationRequest` omits an empty
+  note.
+- Export the input and output types (`z.input` / `z.output`) for each schema.
+
+### Filter and param helpers: `src/features/tours/lib/jobFilters.ts`
+
+- `TourJobFilters = { status?: AIJobStatus; job_type?: AIJobType; queue?:
+  AIJobQueue; user_id?: number; tour_id?: string }`.
+- `parseTourJobFilters(params: URLSearchParams): TourJobFilters`: drops
+  unknown enum values, a user id that is not a positive safe integer, and a
+  tour id that is empty or longer than 36 characters.
+- `tourJobFiltersToSearchParams(filters): URLSearchParams`.
+- `tourJobFiltersKey(filters): string`: stable key for `resetKey`.
+- `parseUserIdParam(value: string | null | undefined): number | null`.
+
+### Components and pages (all under `src/features/tours/`)
+
+- `components/TourUserPicker.tsx`: props `{ value: number | null; onChange:
+  (userId: number | null) => void; label?: string; id?: string }`. Text input;
+  debounced (300 ms) `useGetUsersQuery({ q, limit: 10 }, { skip: q.length < 2
+  })`; result buttons "Full name · #id · role"; a typed number or `#123`
+  offers "Use user #123"; a clear button.
+- Jobs: `components/TourJobsFilters.tsx`, `components/tourJobColumns.tsx`
+  (columns + `TourJobCard` for mobile), `components/TourJobDetailDialog.tsx`,
+  `pages/TourJobsPage.tsx`.
+- Credits: `components/CreditSummaryCard.tsx`,
+  `components/TourEntitlementForm.tsx`, `components/TourCreditAdjustForm.tsx`,
+  `components/CreditLedgerPanel.tsx`, `pages/TourCreditsPage.tsx`.
+- Moderation: `components/TourModerationCard.tsx`,
+  `components/TourModerationDialog.tsx`, `pages/TourModerationPage.tsx`.
+- Each page has a default export and a named export (flatmates pattern).
+  Each component file stays under 300 lines.
+
+### Routes and navigation
+
+- `src/App.tsx`, admin-only block: `/tours` redirects to `/tours/jobs`;
+  `/tours/jobs`, `/tours/credits`, `/tours/credits/:userId`,
+  `/tours/moderation` (lazy pages in `<ErrorBoundary>`).
+- `navConfig.ts`: a child of `Admin Tools`:
+  `{ name: '360 Tours', href: '/tours/jobs', icon: Orbit, children: [
+  { name: 'Tour Jobs', href: '/tours/jobs', icon: Cpu },
+  { name: 'Tour Credits', href: '/tours/credits', icon: Coins },
+  { name: 'Tour Moderation', href: '/tours/moderation', icon: ShieldCheck } ] }`.
+  The sidebar and the command palette show it with no other change.
+- Jobs filters live in the URL (`/tours/jobs?user_id=5&status=failed`), so the
+  credits page links to "Jobs of this user".
+
+## Plan of work
+
+Each task ends with its gates green and its own paths committed with explicit
+paths (`git add <new paths>` first, then `git commit -m "..." -- <paths>`).
+Check `git config user.email` prints `saksham1991999@gmail.com` before each
+commit. Per-task gates, from the repo root:
+`npm run typecheck && npm run typecheck:tests && npm run lint && npm test`.
+
+1. **T1 Sync the backend OpenAPI.** Run `npm run api:sync && npm run
+   api:types`. Add the 5 new notification labels. Gates. Commit
+   `openapi/openapi.json`, `src/lib/api/schema.gen.ts`,
+   `src/features/core/notificationTypes.ts`.
+2. **T2 Data layer.** Types, tags, API module, store import, format helpers,
+   status colors, constants, validations, job filter helpers, and their tests.
+3. **T3 User picker and jobs page.** `TourUserPicker`, filters, columns,
+   mobile card, detail dialog, page, tests. No route yet.
+4. **T4 Credits page.** Summary, entitlement form, adjust form, ledger panel,
+   page, tests. No route yet.
+5. **T5 Moderation page.** Card, dialog, page, tests. No route yet.
+6. **T6 Routes, navigation and browser spec.** `App.tsx`, `navConfig.ts`,
+   nav tests, `tests/browser/tours.spec.ts`.
+7. **T7 Lane docs and full gates.** `AGENTS.md`, `DESIGN.md`, `README.md` (if
+   it lists pages), this plan; run `fullGates`; return docs notes.
+
+## Validation
+
+Per task: `npm run typecheck`, `npm run typecheck:tests`, `npm run lint`,
+`npm test` (all must pass; the test count must not drop below the baseline
+plus the new tests).
+
+End of lane (`fullGates` plus the hook check and the browser spec):
+
+```sh
+npm run api:sync && npm run api:types
+git diff --exit-code -- openapi/openapi.json src/lib/api/schema.gen.ts
+npm run typecheck && npm run typecheck:tests && npm run lint && npm test && npm run build
+npx playwright test tests/browser/tours.spec.ts
+npm run test:browser
+```
+
+Tests added by this lane:
+
+- `src/features/tours/__tests__/toursAdminApi.test.ts`: request shapes
+  (method, path, query, body) of all 7 endpoints with a stubbed `fetch`;
+  empty filters are not sent; 403 `ADMIN_REQUIRED` surfaces as an error;
+  adjust and set-entitlement make `getTourCredits` fetch again; moderate makes
+  `listTourModeration` fetch again.
+- `src/features/tours/__tests__/validations.test.ts`,
+  `src/features/tours/__tests__/constants.test.ts`,
+  `src/features/tours/__tests__/jobFilters.test.ts`.
+- `src/lib/__tests__/format.test.ts` and
+  `src/lib/__tests__/statusColors.test.ts` (extended).
+- `src/features/tours/components/__tests__/TourUserPicker.test.tsx`.
+- `src/features/tours/pages/__tests__/TourJobsPage.test.tsx`,
+  `TourCreditsPage.test.tsx`, `TourModerationPage.test.tsx`.
+- `src/components/layout/__tests__/navConfig.test.ts` (extended).
+- `tests/browser/tours.spec.ts` (Playwright, mocked Supabase and API).
+
+### NOT-RUN (cannot run in this lane)
+
+- Pages against a live backend with a real admin account: no local backend
+  with admin data and Supabase auth in this lane, and hosted calls are not
+  allowed. Covered by request-shape tests and the mocked browser spec.
+- Visual review of the dark and light themes by a person: the browser spec
+  writes screenshots to `artifacts/screenshots/` (git-ignored) and checks
+  headings, overflow and the role guard, but a person must look at them.
+- Preview of a flagged or rejected tour: the backend has no admin read path
+  (gap G3). No test asserts that the preview opens.
+- Real GPU seconds and GPU cost values: GPU jobs fail with `not_implemented`
+  in P0. Tests use fixture numbers and null.
+- Full credit ledger history: no list endpoint (gap G1).
+- GitHub CI run: no push in this build.
+
+### Gaps to report to the backend lane (P1)
+
+- G1: `GET /admin/tours/credits/{user_id}/ledger` (CursorPage of
+  `CreditLedgerEntry`) for the full ledger.
+- G2: admin cancel and retry of any user's job (for example
+  `POST /admin/tours/jobs/{job_id}/cancel` and `.../retry`).
+- G3: an admin read path for a hidden tour (an admin bypass in `get_tour`, or
+  `GET /admin/tours/{tour_id}` with scenes) and a cover or preview URL in
+  `AdminTourModerationItem`.
+- G4: the owner name or contact in `AdminTourModerationItem` and
+  `AdminAIJob` (today only `user_id`).
+
+## Progress
+
+- [x] 2026-12-18 Plan written. Baseline gates recorded (see Context): all
+  six pass at `1b84ffa`.
+- [ ] T1 Sync the backend OpenAPI.
+- [ ] T2 Data layer.
+- [ ] T3 User picker and jobs page.
+- [ ] T4 Credits page.
+- [ ] T5 Moderation page.
+- [ ] T6 Routes, navigation and browser spec.
+- [ ] T7 Lane docs and full gates.
+
+## Decision Log
+
+- D1 (2026-12-18) Navigation: put "360 Tours" as a child group of
+  `Admin Tools`. Reason: `SidebarContent` and `CommandPalette` pick top-level
+  entries by name but show every `Admin Tools` child, so only `navConfig.ts`
+  changes. The role filter (`roles: ['admin']` on `Admin Tools`) hides it from
+  agents.
+- D2 No cancel or retry buttons on the jobs page. Reason: the admin API has
+  neither (gap G2). The detail dialog states that only the owner can cancel.
+- D3 Ledger: the credits page shows the month breakdown from
+  `AdminTourCreditSummary` (grant, used, refunded, adjusted, balance) and the
+  `CreditLedgerEntry` rows that `adjust` returns in this browser session,
+  labelled "Adjustments in this session", not as full history. It links to the
+  user's jobs, where each job shows its `cost_credits`. Reason: gap G1.
+- D4 Preview link: a constant host `https://tours.360ghar.com/view/{tour_id}`
+  in `src/features/tours/constants.ts`, no new env variable. Reason: the P0
+  contract says "no new client env", and the fixed embed contract uses the
+  same host. For flagged and rejected tours the card states: "The public
+  viewer hides this tour until you approve it." Reason: gap G3.
+- D5 Feature folder `src/features/tours/`, types in `src/types/tours.ts`.
+- D6 Jobs filters are URL search params so other pages can link to a filtered
+  list. The pager `resetKey` is `tourJobFiltersKey(filters)`, because the
+  backend binds the cursor to the filters.
+- D7 The jobs list polls every 15 s while the window has focus
+  (`pollingInterval: 15_000, skipPollingIfUnfocused: true`), and has a Refresh
+  button. Reason: the worker changes job rows without user action.
+- D8 `AdminAIJob.job_type` is a plain string. Display uses an own-key lookup
+  with the raw string as fallback. The job type filter uses the exhaustive
+  `Record<AIJobType, string>`, so a new backend type fails the type check.
+- D9 Moderation status choices: flagged (default), rejected, approved.
+  `none` is not offered, because it lists every tour. Any status can go to any
+  other status; each card offers every action except the current status.
+- D10 GPU cost uses `formatUsd` (en-US, 2 to 4 fraction digits), because
+  `formatCurrency` is INR and GPU costs per job can be below one cent.
+- D11 Sync fallout: add labels for the 5 new notification type keys in T1.
+- D12 The husky hook is not active in this checkout (`core.hooksPath` is
+  `.husky/_`, which does not exist). Every task runs the hook's four checks
+  by hand.
+- D13 The moderation mutation also invalidates `{Property, 'LIST'}`, because
+  a flagged or rejected tour clears the property's tour link and cover.
+
+## Outcomes
+
+To be written in T7.
+
+## Docs notes for the phase docs step
+
+To be written in T7 (for `360-tours/docs/FEATURES_AND_USER_FLOWS.md` and
+`360-tours/docs/VERIFICATION_LOG.md`; this lane does not write them).
