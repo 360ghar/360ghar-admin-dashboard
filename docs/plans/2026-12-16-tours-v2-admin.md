@@ -383,7 +383,21 @@ Tests added by this lane:
   `statusColors.test.ts`. A check with the invalidation tags removed made both
   refetch tests fail. Gates: typecheck, typecheck:tests, lint and test pass
   (586 tests in 104 files). Logs: `tours-v2/lanes/admin/t2_*.log`.
-- [ ] T3 User picker and jobs page.
+- [x] 2026-12-18 T3 User picker and jobs page. In `src/features/tours/`:
+  `components/TourUserPicker.tsx`, `TourJobsFilters.tsx`,
+  `tourJobColumns.tsx` (columns + `TourJobCard`), `TourJobDetailDialog.tsx`,
+  `pages/TourJobsPage.tsx` (no route yet; T6 adds it). Tests:
+  `components/__tests__/TourUserPicker.test.tsx` (5) and
+  `pages/__tests__/TourJobsPage.test.tsx` (7). A check with the pager reset
+  key removed, the search delay set to 0, and the error preview not
+  truncated made one test fail for each change. Gates: typecheck,
+  typecheck:tests, lint and test pass (598 tests in 106 files). Logs:
+  `tours-v2/lanes/admin/t3_*.log`. While other lanes loaded the machine
+  (load average up to 49), 5 earlier test runs
+  (`t3_test_loaded_run1.log` to `run5`) failed only with vitest worker
+  start timeouts or 5 s test timeouts in files that T3 did not change. Every
+  test that started in those runs passed, except those timeouts. The final
+  `npm test` ran at load 3.4.
 - [ ] T4 Credits page.
 - [ ] T5 Moderation page.
 - [ ] T6 Routes, navigation and browser spec.
@@ -464,6 +478,37 @@ Tests added by this lane:
   strips the `#` first. The list queries clean their params before they add
   the defaults, so an empty `status` also gets `flagged`, and
   `include_total: false` is still sent.
+- D19 (2026-12-18, T3) `TourUserPicker`: a text that starts with `#` is an
+  id only. It offers "Use user #N" and does not start a search (the users
+  search reads names, emails and phones). Plain digits do both: they search
+  (a phone) and offer the id. A user with no name shows the email, then the
+  phone, then "No name"; a missing role shows `user`. The results are an
+  inline panel under the input, not a `Popover` + `Command`, because
+  `Command` filters on the client and the search is on the server.
+- D20 (2026-12-18, T3) `tourJobColumns` is a function
+  `tourJobColumns(onOpen): ColumnDef<AdminAIJob>[]`, not a constant. Each
+  row and each card has a "Details" button, so a keyboard user can open the
+  dialog (a row click is mouse only). `TourJobCard` takes `onOpen`, because
+  `mobileCardRender` does not get `onRowClick`. Both ignore clicks on an
+  inner link or button. The same file exports `truncateText` and
+  `tourCreditsPath(userId)` (`/tours/credits/{id}`); T4 and T5 can reuse
+  them.
+- D21 (2026-12-18, T3) The error preview in the row and the card is cut in
+  code (60 characters), not with CSS, so only the dialog holds the full text
+  (in a wrapped `pre`). The tour id shows its first 8 characters and the full
+  id in `title`.
+- D22 (2026-12-18, T3) `TourJobsPage` keeps the header and the filters
+  mounted and switches only the results region (loading, error, empty,
+  table). A filter change does not lose typed text or focus. The list, the
+  picker and the dialog read `currentData`, so a new filter or job id never
+  shows old rows. An error with rows already on screen keeps the rows and
+  adds a short alert, because the 15 s poll can fail for a moment.
+- D23 (2026-12-18, T3) The tour id filter writes to the URL only when the
+  debounced text is settled (debounced value equals the typed value) and
+  differs from the URL. A URL change from outside (Clear, a link) resets the
+  text during render, as `useCursorPagination` does. So there is no write on
+  mount, and a pending debounce never writes an old id back after Clear.
+  Filter changes use `setSearchParams(..., { replace: true })`.
 
 ## Outcomes
 
