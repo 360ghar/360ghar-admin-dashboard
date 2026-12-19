@@ -105,7 +105,7 @@ describe('TourModerationPage', () => {
     )
   })
 
-  it('asks for flagged tours by default and for an unknown status', () => {
+  it('asks for flagged tours by default', () => {
     renderAt()
     expect(screen.getByRole('heading', { level: 1, name: 'Tour moderation' })).toBeInTheDocument()
     expect(mocks.listArgs).toHaveBeenLastCalledWith({ status: 'flagged', cursor: null, limit: 20 }, undefined)
@@ -114,8 +114,12 @@ describe('TourModerationPage', () => {
   })
 
   it('uses flagged for a status that the queue does not offer', () => {
-    renderAt('/tours/moderation?status=none')
+    const { unmount } = renderAt('/tours/moderation?status=none')
     expect(lastListArgs()).toEqual({ status: 'flagged', cursor: null, limit: 20 })
+    unmount()
+    renderAt('/tours/moderation?status=bogus')
+    expect(lastListArgs()).toEqual({ status: 'flagged', cursor: null, limit: 20 })
+    expect(screen.getByRole('tab', { name: 'Flagged' })).toHaveAttribute('aria-selected', 'true')
   })
 
   it('shows the title, reason, owner links, last action and actions of a flagged tour', () => {
