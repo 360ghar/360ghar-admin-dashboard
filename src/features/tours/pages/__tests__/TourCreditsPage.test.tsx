@@ -1,0 +1,296 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AdminUser } from '@/types'
+import type { AdminTourCreditSummary, CreditLedgerEntry } from '@/types/tours'
+import TourCreditsPage from '../TourCreditsPage'
+
+const summaryOf = (userId: number, patch: Partial<AdminTourCreditSummary> = {}): AdminTourCreditSummary => ({
+  user_id: userId,
+  tier: 'agent',
+  monthly_grant: 200,
+  period: '2026-12',
+  // 200 granted - 60 used + 5 refunded + 10 adjusted.
+  balance: 155,
+  used: 60,
+  refunded: 5,
+  adjusted: 10,
+  resets_at: '2027-01-01T00:00:00Z',
+  costs: { analyze_scene: 1, pano_stitch_v3: 4 },
+  granted_by: null,
+  ...patch,
+})
+
+const userOf = (id: number): AdminUser => ({
+  id,
+  full_name: `Ravi ${id}`,
+  email: `user${id}@example.com`,
+  role: 'agent',
+  is_active: true,
+  is_verified: true,
+  created_at: '2026-12-01T00:00:00Z',
+})
+
+const ledgerEntry: CreditLedgerEntry = {
+  id: 91,
+  user_id: 5,
+  delta: -10,
+  reason: 'adjust',
+  period: '2026-12',
+  job_id: null,
+  note: 'Refund was paid twice',
+  created_by: 1,
+  created_at: '2026-12-19T10:00:00Z',
+}
+
+type CreditsResult = { currentData?: AdminTourCreditSummary; error?: unknown; refetch: () => void }
+
+const mocks = vi.hoisted(() => ({
+  creditsArgs: vi.fn(),
+  userArgs: vi.fn(),
+  setEntitlement: vi.fn(),
+  adjust: vi.fn(),
+  toast: vi.fn(),
+  refetch: vi.fn(),
+  credits: (() => ({ refetch: () => undefined })) as (userId: number) => CreditsResult,
+}))
+
+class ResizeObserverStub {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+vi.stubGlobal('ResizeObserver', ResizeObserverStub)
+
+vi.mock('@/features/tours/api/toursAdminApi', () => ({
+  useGetTourCreditsQuery: (userId: number, options: unknown) => {
+    mocks.creditsArgs(userId, options)
+    return mocks.credits(userId)
+  },
+  useSetTourEntitlementMutation: () => [mocks.setEntitlement, { isLoading: false }],
+  useAdjustTourCreditsMutation: () => [mocks.adjust, { isLoading: false }],
+}))
+vi.mock('@/features/users/api/usersApi', () => ({
+  useGetUserQuery: (id: number, options: { skip?: boolean }) => {
+    mocks.userArgs(id, options)
+    return { currentData: options.skip ? undefined : userOf(id) }
+  },
+  useGetUsersQuery: () => ({ currentData: undefined, error: undefined }),
+}))
+vi.mock('@/hooks/useUserRole', () => ({ useUserRole: () => ({ role: 'admin' }) }))
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: mocks.toast }) }))
+// CountUp runs a spring. The stub prints the final value with the same formatter and class.
+vi.mock('@/components/reactbits/CountUp', () => ({
+  default: ({ to, format, className }: { to: number; format?: (n: number) => string; className?: string }) => (
+    <span className={className}>{format ? format(to) : to}</span>
+  ),
+}))
+
+function LocationProbe() {
+  return <div data-testid="location">{useLocation().pathname}</div>
+}
+
+const renderAt = (url: string) =>
+  render(
+    <MemoryRouter initialEntries={[url]}>
+      <Routes>
+        <Route path="/tours/credits" element={<TourCreditsPage />} />
+        <Route path="/tours/credits/:userId" element={<TourCreditsPage />} />
+      </Routes>
+      <LocationProbe />
+    </MemoryRouter>,
+  )
+
+const resolved = <T,>(value: T) => ({ unwrap: () => Promise.resolve(value) })
+const rejected = (error: unknown) => ({ unwrap: () => Promise.reject(error) })
+
+const pickUserId = (id: number) => {
+  fireEvent.change(screen.getByLabelText('User'), { target: { value: `#${id}` } })
+  fireEvent.click(screen.getByRole('button', { name: `Use user #${id}` }))
+}
+
+const ledgerSums = () => screen.getByLabelText('Ledger sums of 2026-12')
+const sumOf = (label: string) => within(ledgerSums()).getByText(label).nextElementSibling
+/** The balance tile of the summary card. */
+const balanceTile = () => within(screen.getByLabelText('Credit totals')).getByText('Balance').nextElementSibling as HTMLElement
+
+describe('TourCreditsPage', () => {
+  beforeAll(() => {
+    // Reduced motion: plain title and content, no gsap.
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes('prefers-reduced-motion'),
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })) as unknown as typeof window.matchMedia
+    // Radix Select scrolls the chosen option into view.
+    Element.prototype.scrollIntoView = vi.fn()
+  })
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mocks.credits = (userId) => ({ currentData: summaryOf(userId), error: undefined, refetch: mocks.refetch })
+    mocks.setEntitlement.mockImplementation(({ userId, body }: { userId: number; body: { tier: string; monthly_grant: number | null } }) =>
+      resolved({ user_id: userId, ...body, granted_by: 1 }),
+    )
+    mocks.adjust.mockImplementation(() => resolved(ledgerEntry))
+  })
+
+  it('shows the picker and an empty state when the URL has no user id', () => {
+    renderAt('/tours/credits')
+    expect(screen.getByRole('heading', { level: 1, name: 'Tour credits' })).toBeInTheDocument()
+    expect(screen.getByLabelText('User')).toBeInTheDocument()
+    expect(screen.getByText('Find a user to see tour credits')).toBeInTheDocument()
+    expect(mocks.creditsArgs).not.toHaveBeenCalled()
+    expect(mocks.userArgs).toHaveBeenLastCalledWith(0, { skip: true })
+    expect(screen.queryByRole('link', { name: 'Jobs of this user' })).not.toBeInTheDocument()
+  })
+
+  it('goes to the credits of the picked user', () => {
+    renderAt('/tours/credits')
+    pickUserId(7)
+    expect(screen.getByTestId('location')).toHaveTextContent('/tours/credits/7')
+    expect(mocks.creditsArgs).toHaveBeenLastCalledWith(7, undefined)
+    expect(screen.getByText('Ravi 7 · #7 · agent')).toBeInTheDocument()
+  })
+
+  it('shows the summary, the ledger sums, the job costs and the jobs link', () => {
+    renderAt('/tours/credits/5')
+    expect(mocks.userArgs).toHaveBeenLastCalledWith(5, { skip: false })
+    expect(screen.getByText('Ravi 5 · #5 · agent')).toBeInTheDocument()
+    // The tier badge sits next to the card title (the tier select also shows "Agent").
+    expect(within(screen.getByText('Credits this month').parentElement as HTMLElement).getByText('Agent')).toBeInTheDocument()
+    expect(screen.getByText(/^Follows the user role/)).toBeInTheDocument()
+
+    const balance = balanceTile()
+    expect(balance).toHaveTextContent('155')
+    expect(within(balance).getByText('155')).not.toHaveClass('text-destructive')
+
+    expect(sumOf('Monthly grant')).toHaveTextContent('+200')
+    expect(sumOf('Used by jobs')).toHaveTextContent('-60')
+    expect(sumOf('Refunds')).toHaveTextContent('+5')
+    expect(sumOf('Admin adjustments')).toHaveTextContent('+10')
+    expect(screen.queryByText(/starts on/)).not.toBeInTheDocument()
+
+    const costs = screen.getByRole('table', { name: 'Credit cost of each job type' })
+    expect(within(costs).getByText('Stitch panorama v3 (GPU)').closest('tr')).toHaveTextContent('4')
+    expect(within(costs).getByText('Analyze scene')).toBeInTheDocument()
+
+    expect(screen.getByRole('link', { name: 'Jobs of this user' })).toHaveAttribute('href', '/tours/jobs?user_id=5')
+    expect(screen.getByText('Full ledger history is not available in the admin API yet.')).toBeInTheDocument()
+    expect(screen.getByText('No adjustments in this session')).toBeInTheDocument()
+  })
+
+  it('shows a negative balance in the destructive color and a grant that starts next month', () => {
+    mocks.credits = (userId) => ({
+      // The user got 200 this month. An admin then set 500, which starts next month.
+      currentData: summaryOf(userId, { monthly_grant: 500, granted_by: 1, balance: -20, used: 220, refunded: 0, adjusted: 0 }),
+      refetch: mocks.refetch,
+    })
+    renderAt('/tours/credits/5')
+    expect(screen.getByText(/^Set by admin #1/)).toBeInTheDocument()
+    expect(within(balanceTile()).getByText('-20')).toHaveClass('text-destructive')
+    expect(sumOf('Monthly grant')).toHaveTextContent('+200')
+    expect(sumOf('Balance')).toHaveTextContent('-20')
+    expect(screen.getByText(/This month's grant was 200 credits\. The grant of 500 credits starts on/)).toBeInTheDocument()
+  })
+
+  it('sends a null grant for an empty input and the number for 500', async () => {
+    renderAt('/tours/credits/5')
+    fireEvent.click(screen.getByRole('button', { name: 'Save tier' }))
+    await waitFor(() =>
+      expect(mocks.setEntitlement).toHaveBeenCalledWith({ userId: 5, body: { tier: 'agent', monthly_grant: null } }),
+    )
+
+    // Radix Select opens on the keyboard (jsdom has no pointer capture).
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Tier' }), { key: 'Enter' })
+    fireEvent.click(await screen.findByRole('option', { name: 'Builder' }))
+    fireEvent.change(screen.getByLabelText('Monthly grant'), { target: { value: ' 500 ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save tier' }))
+    await waitFor(() =>
+      expect(mocks.setEntitlement).toHaveBeenLastCalledWith({ userId: 5, body: { tier: 'builder', monthly_grant: 500 } }),
+    )
+    expect(mocks.toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Tier saved' }))
+    expect(
+      screen.getByText(/After you save, the tier no longer follows the user role\. .*Use Adjust credits to give credits now\./),
+    ).toBeInTheDocument()
+  })
+
+  it('shows the delta message for 0 and does not call the API', async () => {
+    renderAt('/tours/credits/5')
+    fireEvent.change(screen.getByLabelText('Credits to add or take away'), { target: { value: '0' } })
+    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Test' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Adjust credits' }))
+    expect(await screen.findByText('Enter a whole number from -100,000 to 100,000, not 0')).toBeInTheDocument()
+    expect(mocks.adjust).not.toHaveBeenCalled()
+  })
+
+  it('sends a negative delta with the note and adds the row to the session table', async () => {
+    renderAt('/tours/credits/5')
+    const delta = screen.getByLabelText('Credits to add or take away')
+    fireEvent.change(delta, { target: { value: '-10' } })
+    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: '  Refund was paid twice ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Adjust credits' }))
+
+    await waitFor(() =>
+      expect(mocks.adjust).toHaveBeenCalledWith({ userId: 5, body: { delta: -10, note: 'Refund was paid twice' } }),
+    )
+    const table = await screen.findByRole('table', { name: 'Adjustments in this session' })
+    const row = within(table).getByText('Admin adjustment').closest('tr') as HTMLElement
+    expect(row).toHaveTextContent('-10')
+    expect(row).toHaveTextContent('Refund was paid twice')
+    expect(row).toHaveTextContent('Admin #1')
+    // The form is empty again.
+    await waitFor(() => expect(delta).toHaveValue(''))
+
+    // Another user starts with no session rows.
+    pickUserId(7)
+    expect(screen.getByTestId('location')).toHaveTextContent('/tours/credits/7')
+    expect(screen.queryByRole('table', { name: 'Adjustments in this session' })).not.toBeInTheDocument()
+    expect(screen.getByText('No adjustments in this session')).toBeInTheDocument()
+  })
+
+  it('maps a 422 field error onto the grant input', async () => {
+    mocks.setEntitlement.mockImplementation(() =>
+      rejected({
+        status: 422,
+        data: {
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'Validation failed',
+            details: { fields: [{ field: 'body.monthly_grant', msg: 'input should be 1000000 or less', type: 'less_than_equal' }] },
+          },
+        },
+      }),
+    )
+    renderAt('/tours/credits/5')
+    fireEvent.change(screen.getByLabelText('Monthly grant'), { target: { value: '500' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save tier' }))
+
+    expect(await screen.findByText('Input should be 1000000 or less')).toBeInTheDocument()
+    expect(screen.getByLabelText('Monthly grant')).toHaveAttribute('aria-invalid', 'true')
+    expect(mocks.toast).toHaveBeenLastCalledWith(
+      expect.objectContaining({ title: 'Could not save the tier', variant: 'destructive' }),
+    )
+  })
+
+  it('shows an error state for an unknown user and keeps the picker', () => {
+    mocks.credits = () => ({
+      currentData: undefined,
+      error: { status: 404, data: { error: { code: 'USER_NOT_FOUND', message: 'User not found' } } },
+      refetch: mocks.refetch,
+    })
+    renderAt('/tours/credits/404')
+    expect(screen.getByRole('heading', { name: 'User not found' })).toBeInTheDocument()
+    expect(screen.getByText('No user has the id #404. Find another user above.')).toBeInTheDocument()
+    expect(screen.getByLabelText('User')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save tier' })).not.toBeInTheDocument()
+  })
+
+  it('shows the picker for a user id that is not a number', () => {
+    renderAt('/tours/credits/abc')
+    expect(screen.getByLabelText('User')).toBeInTheDocument()
+    expect(screen.getByText('Find a user to see tour credits')).toBeInTheDocument()
+    expect(mocks.creditsArgs).not.toHaveBeenCalled()
+  })
+})

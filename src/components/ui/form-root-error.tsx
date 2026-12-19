@@ -3,7 +3,11 @@ import { AlertCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 interface FormRootErrorProps<TFieldValues extends FieldValues> {
-  form: UseFormReturn<TFieldValues>
+  /**
+   * Only `formState` is read. A form whose schema transforms its values
+   * (`useForm<Input, unknown, Output>`) also fits.
+   */
+  form: Pick<UseFormReturn<TFieldValues>, 'formState'>
   className?: string
 }
 

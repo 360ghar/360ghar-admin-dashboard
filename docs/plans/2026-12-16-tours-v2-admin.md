@@ -398,7 +398,17 @@ Tests added by this lane:
   start timeouts or 5 s test timeouts in files that T3 did not change. Every
   test that started in those runs passed, except those timeouts. The final
   `npm test` ran at load 3.4.
-- [ ] T4 Credits page.
+- [x] 2026-12-19 T4 Credits page. In `src/features/tours/`:
+  `components/CreditSummaryCard.tsx`, `TourEntitlementForm.tsx`,
+  `TourCreditAdjustForm.tsx`, `CreditLedgerPanel.tsx`,
+  `pages/TourCreditsPage.tsx` (no route yet; T6 adds `/tours/credits` and
+  `/tours/credits/:userId`), and `lib/credits.ts` (`formatSignedCredits`,
+  `grantThisMonth`). `FormRootError` takes `formState` only (D27). Tests:
+  `pages/__tests__/TourCreditsPage.test.tsx` (10). A check with the
+  `key={userId}` removed and with the grant row read from
+  `summary.monthly_grant` made one test fail for each change. Gates:
+  typecheck, typecheck:tests, lint and test pass (608 tests in 107 files).
+  Logs: `tours-v2/lanes/admin/t4_*.log`.
 - [ ] T5 Moderation page.
 - [ ] T6 Routes, navigation and browser spec.
 - [ ] T7 Lane docs and full gates.
@@ -509,6 +519,38 @@ Tests added by this lane:
   text during render, as `useCursorPagination` does. So there is no write on
   mount, and a pending debounce never writes an old id back after Clear.
   Filter changes use `setSearchParams(..., { replace: true })`.
+- D24 (2026-12-19, T4) The "Monthly grant" row of `CreditLedgerPanel` is
+  this month's grant row, derived as `balance + used - refunded - adjusted`
+  (`grantThisMonth` in `src/features/tours/lib/credits.ts`). Reason:
+  `summary.monthly_grant` is the grant of the entitlement. After a grant
+  change in the month it starts next month, so it is not this month's row, and
+  the rows would not add up to the balance. The backend balance is the sum of
+  the month's rows, and the reasons are only grant, reserve, refund and adjust.
+  When the two values differ, the panel states "This month's grant was X
+  credits. The grant of Y credits starts on <date>." The summary card shows
+  `summary.monthly_grant` as "Monthly grant" (credits each month). If the
+  backend adds a ledger reason, this derivation must change.
+- D25 (2026-12-19, T4) `TourCreditsPage` renders the credits part as
+  `TourCreditsDetail` with `key={userId}`. The session rows ("Adjustments in
+  this session") and both forms start again when the user changes, with no
+  effect. The picker stays mounted in every state (no id, loading, 404), so the
+  admin can pick another user. A clear goes to `/tours/credits`. A 404 shows
+  `ErrorState` "User not found" with no retry. Other errors have a retry. A
+  failed user read (header only) falls back to "User #id" and does not block
+  the credits.
+- D26 (2026-12-19, T4) The grant input starts empty and never shows the
+  current grant. Reason: the summary cannot tell a grant that an admin set from
+  the tier default, and an empty input sends `null` (tier default). The delta
+  input is `type="text"` with no `inputMode`, because the iOS numeric keypad
+  has no minus key. Both submit buttons are disabled while a call runs, because
+  the adjust POST is not idempotent.
+- D27 (2026-12-19, T4) `FormRootError` (`src/components/ui/form-root-error.tsx`)
+  now takes `Pick<UseFormReturn<T>, 'formState'>`. Reason: a form with a
+  transforming schema (`useForm<Input, unknown, Output>`) is not assignable to
+  `UseFormReturn<Input>`, and the component reads only `formState`. This is a
+  type change only; existing callers did not change. `CountUp` gets
+  `format={formatNumber}` (a stable function), because a new `format` function
+  on each render makes CountUp write its start value again.
 
 ## Outcomes
 
