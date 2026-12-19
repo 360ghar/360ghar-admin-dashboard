@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -12,6 +12,14 @@ import { TOUR_JOB_QUEUE_LABELS, TOUR_JOB_STATUS_LABELS, tourJobTypeLabel } from 
 import { tourCreditsPath } from './tourJobColumns'
 
 const EMPTY = '—'
+
+/** The same interval as the jobs list (D7). The dialog polls only while the job can still change. */
+export const TOUR_JOB_DETAIL_POLLING_MS = 15_000
+
+/** A job that the worker can still change. Completed, failed and cancelled jobs are final. */
+function isActiveJob(job: AdminAIJob | undefined): boolean {
+  return job?.status === 'pending' || job?.status === 'processing'
+}
 
 export interface TourJobDetailDialogProps {
   /** Id of the job to show. Null closes the dialog. */
@@ -79,10 +87,25 @@ function JobFields({ job }: { job: AdminAIJob }) {
   )
 }
 
-/** All fields of one job. The admin API has no cancel or retry of a job (gap G2 of the plan). */
+/**
+ * All fields of one job. The admin API has no cancel or retry of a job (gap G2 of the plan).
+ *
+ * The dialog reads the job again each time it opens (the base API keeps a result for 60 s, and the list rows poll),
+ * and it polls while the job is pending or processing, so it never shows an older state than the list row.
+ */
 export function TourJobDetailDialog({ jobId, onOpenChange }: TourJobDetailDialogProps) {
+  // The polling interval depends on the job that this query returns, so it is state derived during render
+  // (as in TourJobsFilters). A change of it makes RTK Query start or stop the polling.
+  const [pollingInterval, setPollingInterval] = useState(0)
   // currentData: a new job id never shows the previous job while it loads.
-  const { currentData: job, error, refetch } = useGetTourJobQuery(jobId ?? '', { skip: !jobId })
+  const { currentData: job, error, refetch } = useGetTourJobQuery(jobId ?? '', {
+    skip: !jobId,
+    refetchOnMountOrArgChange: true,
+    pollingInterval,
+    skipPollingIfUnfocused: true,
+  })
+  const nextPollingInterval = jobId && isActiveJob(job) ? TOUR_JOB_DETAIL_POLLING_MS : 0
+  if (nextPollingInterval !== pollingInterval) setPollingInterval(nextPollingInterval)
 
   return (
     <Dialog open={jobId !== null} onOpenChange={onOpenChange}>

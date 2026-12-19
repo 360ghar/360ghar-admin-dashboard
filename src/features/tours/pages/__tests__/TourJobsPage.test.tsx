@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AdminAIJob } from '@/types/tours'
 import TourJobsPage from '../TourJobsPage'
 
@@ -86,10 +86,24 @@ const page = (items: AdminAIJob[], nextCursor: string | null = null) => ({
   limit: 20,
 })
 
+/** Shows the URL search, and navigates from outside the page (as a link in another page does). */
+function RouterProbe() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  return (
+    <>
+      <div data-testid="search">{location.search}</div>
+      <button type="button" onClick={() => { void navigate('/tours/jobs?tour_id=tour-from-link') }}>Go to tour-from-link</button>
+      <button type="button" onClick={() => { void navigate('/tours/jobs') }}>Go to all jobs</button>
+    </>
+  )
+}
+
 const renderAt = (url = '/tours/jobs') =>
   render(
     <MemoryRouter initialEntries={[url]}>
       <TourJobsPage />
+      <RouterProbe />
     </MemoryRouter>,
   )
 
@@ -200,9 +214,104 @@ describe('TourJobsPage', () => {
     fireEvent.click(cellOf(rowOf('Stitch panorama v3 (GPU)'), 'Created'))
 
     const dialog = await screen.findByRole('dialog')
-    expect(mocks.jobArgs).toHaveBeenLastCalledWith('job-failed-1', { skip: false })
+    // A fresh read on each open. A failed job is final, so no polling.
+    expect(mocks.jobArgs).toHaveBeenLastCalledWith('job-failed-1', {
+      skip: false,
+      refetchOnMountOrArgChange: true,
+      pollingInterval: 0,
+      skipPollingIfUnfocused: true,
+    })
     expect(within(dialog).getByText(FULL_ERROR)).toBeInTheDocument()
     expect(within(dialog).getByText('Only the job owner can cancel a job. The admin API has no cancel or retry.')).toBeInTheDocument()
     expect(within(dialog).getByText('job-failed-1')).toBeInTheDocument()
+  })
+
+  it('polls the detail of a processing job like the list', async () => {
+    mocks.job = { currentData: { ...failedJob, status: 'processing', error_message: null }, error: undefined, refetch: vi.fn() }
+    renderAt()
+    fireEvent.click(cellOf(rowOf('Stitch panorama v3 (GPU)'), 'Created'))
+    await screen.findByRole('dialog')
+    expect(mocks.jobArgs).toHaveBeenLastCalledWith('job-failed-1', {
+      skip: false,
+      refetchOnMountOrArgChange: true,
+      pollingInterval: 15_000,
+      skipPollingIfUnfocused: true,
+    })
+  })
+
+  describe('tour id filter', () => {
+    const TOUR_ID = '3f2b9c1e-0000-4000-8000-000000000001'
+    const tourIdInput = () => screen.getByLabelText('Tour id')
+    const search = () => screen.getByTestId('search').textContent
+    /** Move the fake clock inside act, so the debounce timer and its render run now. */
+    const advance = (ms: number) => act(() => { vi.advanceTimersByTime(ms) })
+
+    beforeEach(() => {
+      // Fake timers only here: waitFor and findBy stall under fake timers.
+      vi.useFakeTimers()
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('writes the typed tour id to the URL and the query only after 300 ms, and starts again at page 1', () => {
+      mocks.list = { ...mocks.list, currentData: page([failedJob], 'c2') }
+      renderAt()
+      fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
+      expect(lastListCall()[0]).toEqual({ cursor: 'c2', limit: 20 })
+
+      fireEvent.change(tourIdInput(), { target: { value: ` ${TOUR_ID} ` } })
+      advance(299)
+      expect(search()).toBe('')
+      expect(lastListCall()[0]).toEqual({ cursor: 'c2', limit: 20 })
+
+      advance(1)
+      expect(search()).toBe(`?tour_id=${TOUR_ID}`)
+      expect(lastListCall()[0]).toEqual({ tour_id: TOUR_ID, cursor: null, limit: 20 })
+    })
+
+    it('does not write a tour id that was typed and cleared before 300 ms', () => {
+      renderAt('/tours/jobs?status=failed')
+      fireEvent.change(tourIdInput(), { target: { value: 'abc' } })
+      advance(100)
+      fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+      advance(1000)
+      expect(search()).toBe('')
+      expect(tourIdInput()).toHaveValue('')
+      expect(lastListCall()[0]).toEqual({ cursor: null, limit: 20 })
+    })
+
+    it('does not write a settled tour id back after Clear filters', () => {
+      renderAt()
+      fireEvent.change(tourIdInput(), { target: { value: TOUR_ID } })
+      advance(300)
+      expect(search()).toBe(`?tour_id=${TOUR_ID}`)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+      expect(search()).toBe('')
+      expect(tourIdInput()).toHaveValue('')
+      // The debounced value is still the old id for 300 ms. It must not come back.
+      advance(1000)
+      expect(search()).toBe('')
+      expect(tourIdInput()).toHaveValue('')
+      expect(lastListCall()[0]).toEqual({ cursor: null, limit: 20 })
+    })
+
+    it('shows the tour id of a URL change from outside, and an empty input when the URL drops it', () => {
+      renderAt()
+      fireEvent.click(screen.getByRole('button', { name: 'Go to tour-from-link' }))
+      expect(tourIdInput()).toHaveValue('tour-from-link')
+      advance(1000)
+      expect(search()).toBe('?tour_id=tour-from-link')
+      expect(lastListCall()[0]).toEqual({ tour_id: 'tour-from-link', cursor: null, limit: 20 })
+
+      fireEvent.click(screen.getByRole('button', { name: 'Go to all jobs' }))
+      expect(tourIdInput()).toHaveValue('')
+      advance(1000)
+      // The old id does not come back from the pending debounce.
+      expect(search()).toBe('')
+      expect(lastListCall()[0]).toEqual({ cursor: null, limit: 20 })
+    })
   })
 })
