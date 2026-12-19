@@ -621,7 +621,9 @@ Tests added by this lane:
   and the command palette show it with no other change. `flattenRoutes` drops
   the group itself, because its child "Tour Jobs" has the same link, so each
   page is one search result. The admin-only `RoleBasedRoute` sends an agent to
-  `/access-denied`, and the role filter hides the group from agents.
+  `/access-denied`, and the role filter hides the group from agents. The
+  browser spec clicks the sidebar link "Tour Moderation" at 1280 px: the
+  sidebar opens `Admin Tools` and "360 Tours" for an active tours page.
 - D34 (2026-12-19, T6) `TourCreditsPage` passes `breadcrumbs` when the URL has
   a user id: Dashboard, Tour Credits (link to `/tours/credits`), `User #id`.
   Reason: the inferred crumbs end with the page title, so
@@ -637,7 +639,9 @@ Tests added by this lane:
   `motionValue.jump(to)` and `springValue.jump(to)` (this stops the spring),
   then writes the value. The behaviour of the first count and of reduced
   motion does not change. Every page with a `CountUp` KPI that refetches gets
-  the fix.
+  the fix. The effect also runs again when `onStart` or `onEnd` change, and
+  then it also snaps to the end value. No caller passes these props (checked
+  with grep over the 11 callers).
 - D36 (2026-12-19, T6) `tests/browser/tours.spec.ts` mocks Supabase and every
   `/api/v1` call (the `portal.spec.ts` pattern). The dark and light matrix at
   1280 and 390 px uses reduced motion, so the screenshots show the final

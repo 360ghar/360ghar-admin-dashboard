@@ -278,7 +278,7 @@ for (const theme of ['dark', 'light'] as const) {
   }
 }
 
-test('jobs link to the credits of the owner, and the credits link back to the jobs of that user', async ({ page }) => {
+test('jobs link to the credits of the owner, the credits link back to the jobs, and the sidebar opens moderation', async ({ page }) => {
   const consoleGuard = watchConsole(page)
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -305,6 +305,11 @@ test('jobs link to the credits of the owner, and the credits link back to the jo
   await expect(page.getByRole('button', { name: `Details of job ${failedGpuJob.id}` })).toBeVisible()
   const filtered = state.seen.filter((request) => request.path === '/admin/tours/jobs' && request.query.get('user_id') === '5')
   expect(filtered.length).toBeGreaterThan(0)
+
+  // The sidebar opens Admin Tools and 360 Tours for an active tours page, so the other pages are one click away.
+  await page.getByRole('link', { name: 'Tour Moderation' }).click()
+  await expect(page).toHaveURL(/\/tours\/moderation$/)
+  await expect(page.getByRole('article', { name: flaggedTour.title })).toBeVisible()
   consoleGuard.expectClean()
 })
 
@@ -318,7 +323,8 @@ test('with motion on, the balance counts to the real number and the moderation c
   await page.goto('/tours/credits/5')
   const balance = balanceValue(page)
   await balance.scrollIntoViewIfNeeded()
-  await expect(balance).toHaveText('155')
+  // The first count takes about 4 s to show the final number. Allow more time on a loaded machine.
+  await expect(balance).toHaveText('155', { timeout: 15_000 })
   await page.getByLabel('Credits to add or take away').fill('45')
   await page.getByLabel('Reason').fill('Refund for a failed stitch')
   await page.getByRole('button', { name: 'Adjust credits' }).click()
