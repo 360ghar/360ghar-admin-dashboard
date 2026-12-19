@@ -1,7 +1,7 @@
 # Tours v2 P0: admin pages for tour jobs, credits and moderation
 
-Status: done for P0 (T1 to T7, 2026-12-19). Gaps G1 to G4 go to the backend
-lane (P1). Phase: tours v2 P0 (continuation run). Lane: `admin`.
+Status: done for P0 (T1 to T7 and the review fixes F1 to F5, 2026-12-19).
+Gaps G1 to G5 go to the backend lane (P1). Phase: tours v2 P0 (continuation run). Lane: `admin`.
 Design: `360-tours/docs/design/2026-12-15-tours-v2-design.md`, WS0 item 6
 ("Admin") and WS6 P1 ("Moderation before a self-serve tour goes public").
 
@@ -351,6 +351,9 @@ Tests added by this lane:
 - `src/lib/__tests__/format.test.ts` and
   `src/lib/__tests__/statusColors.test.ts` (extended).
 - `src/features/tours/components/__tests__/TourUserPicker.test.tsx`.
+- `src/features/tours/__tests__/credits.test.ts` and
+  `src/features/tours/components/__tests__/TourJobDetailDialog.test.tsx`
+  (review fixes; the dialog test uses a real store and a stubbed `fetch`).
 - `src/features/tours/pages/__tests__/TourJobsPage.test.tsx`,
   `TourCreditsPage.test.tsx`, `TourModerationPage.test.tsx`.
 - `src/components/layout/__tests__/navConfig.test.ts` (extended).
@@ -366,7 +369,8 @@ Tests added by this lane:
   writes screenshots to `artifacts/screenshots/` (git-ignored) and checks
   headings, overflow and the role guard, but a person must look at them.
 - Preview of a flagged or rejected tour: the backend has no admin read path
-  (gap G3). No test asserts that the preview opens.
+  (gap G3). The card shows a disabled control, not a link (D39). No test
+  asserts that the preview opens.
 - Real GPU seconds and GPU cost values: GPU jobs fail with `not_implemented`
   in P0. Tests use fixture numbers and null.
 - Full credit ledger history: no list endpoint (gap G1).
@@ -383,6 +387,11 @@ Tests added by this lane:
   `AdminTourModerationItem`.
 - G4: the owner name or contact in `AdminTourModerationItem` and
   `AdminAIJob` (today only `user_id`).
+- G5: the stored grant of the entitlement in `AdminTourCreditSummary`
+  (`monthly_grant` of `tour_entitlements`: null for the tier default, or a
+  number), or the default grant of each tier. Today the summary gives only
+  the effective grant, so the form cannot show if an admin set the grant
+  (D40).
 - Backend note (not a gap today): the moderation item has no actor kind for
   `moderated_by`. The card shows "by admin #n" (D31). If a later phase lets
   users flag tours, the item must tell an admin action from a user flag.
@@ -468,6 +477,20 @@ Tests added by this lane:
   `b627712` with the docs edits in the tree, all pass (see Outcomes). Logs:
   `tours-v2/lanes/admin/t7_*.log` (`t7_summary.log` has the order, times and
   exit codes).
+- [x] 2026-12-19 Review fixes. An independent review of `ec69c6c..16f601b`
+  reported F1 to F5; all five were real. `47d1bce` F1 (D39), `7526327` F2
+  and F4 (D40, D42), `3d1014e` F3 and F5 (D41, D42). Tests: +2 files
+  (`credits.test.ts`, `TourJobDetailDialog.test.tsx`), more cases in
+  `constants.test.ts`, `TourModerationPage.test.tsx`,
+  `TourCreditsPage.test.tsx` and `TourJobsPage.test.tsx`. Mutation checks
+  (each change made, run, then restored): F4 the `-0` test failed before the
+  fix; F2 without the confirm branch, 1 test failed; F3 without
+  `refetchOnMountOrArgChange`, 2 tests failed, and without the polling, 1
+  failed; F5 without the `debouncedTourId !== typedTourId` guard, 2 tests
+  failed, and without the sync from the URL, 1 failed. Full gates pass (see
+  Outcomes). Logs: `tours-v2/lanes/admin/fix_*.log`. The repo pre-commit
+  hook did not run on commit (Husky is not the git hooks path in this
+  clone), so every gate ran by hand.
 
 ## Decision Log
 
@@ -704,6 +727,38 @@ Tests added by this lane:
   21) and `CountUp` 11 (10 + `CreditSummaryCard`). The `CountUp` treatment now
   states the D35 and D27 rules: a new value after the first count shows at
   once, and `format` must be a stable function.
+- D39 (2026-12-19, review F1) The moderation card shows "Open in viewer" only
+  when `tourPreviewUnavailableReason(item)` gives null: the tour is
+  published, not private, and not flagged or rejected. This is the rule of
+  the backend `get_tour`, which gives 404 to every caller except the owner,
+  admins too. Otherwise the card shows a disabled outline button with the
+  reason: "Preview is not available for hidden tours yet" (G3) or "Preview
+  is not available for tours that are not public" (draft, archived or
+  private; the queue lists tours of any status and visibility). The button
+  wraps its text, so it does not overflow at 390 px. The page description no
+  longer tells the admin to open each tour in the viewer. D4 still sets the
+  host.
+- D40 (2026-12-19, review F2) The entitlement form keeps an empty grant
+  input. The hint shows "Current grant: N credits a month". When
+  `granted_by` is set and the grant is empty, the form opens
+  `ConfirmAlertDialog` ("Use the tier default grant?") before it sends
+  `monthly_grant: null`; Cancel sends nothing. A typed grant, or a user
+  whose tier follows the role, saves at once. Not a prefill: the summary
+  gives the effective grant, which can be the tier default of an admin-set
+  tier, so a prefill would make a tier-only save keep the old tier default
+  as a set grant. Gap G5 asks for the stored value.
+- D41 (2026-12-19, review F3) The job detail query uses
+  `refetchOnMountOrArgChange: true` (a read on each open; the dialog stays
+  mounted and toggles `skip`) and polls every 15 s with
+  `skipPollingIfUnfocused` while the job is pending or processing. The
+  polling interval is state derived during render, because it depends on
+  the result of the same query (the pattern of `TourJobsFilters`).
+- D42 (2026-12-19, review F4 and F5) `formatSignedCredits` gives `0` with no
+  sign for 0 and -0. The tour id filter tests use fake timers in a nested
+  `describe` with `act(() => vi.advanceTimersByTime(ms))`, not `waitFor`.
+  The case that checks the guard is a settled tour id in the URL, then Clear
+  filters or a URL change from outside: the pending debounce still holds the
+  old id for 300 ms and must not write it back.
 
 ## Outcomes
 
@@ -718,19 +773,24 @@ What works:
   and tour id live in the URL. The list polls every 15 s while the window has
   focus and has a Refresh button. A detail dialog reads
   `GET /admin/tours/jobs/{id}` and shows timing, attempts, GPU time and cost,
-  and the full error. Each job links to the owner's credits. No cancel or
-  retry (G2).
+  and the full error. It reads the job each time it opens and polls every
+  15 s while the job is pending or processing (D41). Each job links to the
+  owner's credits. No cancel or retry (G2).
 - **Tour Credits** (`/tours/credits`, `/tours/credits/:userId`): a user picker
   (search by name, email or phone, or `#id`), the month summary with `CountUp`
   KPIs, the credit cost of each job type, the entitlement form (tier and
-  grant; an empty grant gives the tier default), the adjust form (delta and
+  grant; an empty grant gives the tier default; the hint shows the current
+  grant, and the form asks to confirm before an empty grant replaces a grant
+  that an admin set, D40), the adjust form (delta and
   reason), and the ledger panel (month sums and the adjustments of this
   session; G1). Links to the user's jobs. A 404 shows "User not found" and
   keeps the picker.
 - **Tour Moderation** (`/tours/moderation`): tabs for flagged (default),
   rejected and approved in `?status=`. Each card shows the owner, the tour
-  status, the visibility, the last action, the reason and an "Open in viewer"
-  link. Approve, reject and flag go through one dialog; reject and flag need a
+  status, the visibility, the last action and the reason. A tour that the
+  public can see has an "Open in viewer" link; a flagged, rejected, draft,
+  archived or private tour has a disabled control with the reason (D39).
+  Approve, reject and flag go through one dialog; reject and flag need a
   note. A 422 maps onto the note field.
 - **Navigation and access:** the "360 Tours" group is the last child of
   `Admin Tools` (sidebar, command palette, breadcrumbs). An agent does not see
@@ -757,19 +817,43 @@ The browser runs logged only the known messages: the "script tag" React
 error, the THREE.Clock warning, and 2 `fetchUserProfile failed: 403` lines
 from 2 existing `portal.spec.ts` tests (also in the baseline log).
 
+Full gates after the review fixes (repo HEAD `3d1014e`, backend
+`360ghar-backend` HEAD `d7258b4`, same `docs/openapi.json`; load average
+about 3). Logs: `tours-v2/lanes/admin/fix_full_*.log` and
+`fix_browser_*.log`.
+
+| Gate | Result |
+| --- | --- |
+| `npm run api:sync && npm run api:types` | pass |
+| `git diff --stat -- openapi/openapi.json src/lib/api/schema.gen.ts` | clean |
+| `npm run typecheck` | pass |
+| `npm run typecheck:tests` | pass |
+| `npm run lint` | pass (0 warnings) |
+| `npm test` | pass, 650 tests in 111 files (629 in 109 before the fixes) |
+| `npm run build` | pass |
+| `npx playwright test tests/browser/tours.spec.ts` | pass, 7 tests |
+| `npm run test:browser` | pass, 35 tests |
+
+The browser runs logged the same known messages as above.
+
 Commits of this lane, oldest first: `81bcb05` plan, `81042a3` T1, `c65fd34`
 T2, `f701e1a` T3, `3654e18` T4, `7981129` and `6d6e790` T5, `3ad740b`,
-`76127b9` and `3a63a27` T6, `b627712` T7 code, and the T7 docs commit
-"docs(tours-admin): document the 360 Tours admin pages and record lane
-results". `1b84ffa` is the owner's build-config commit, not lane work.
+`76127b9` and `3a63a27` T6, `b627712` T7 code, `16f601b` T7 docs, the
+review fixes `47d1bce`, `7526327` and `3d1014e`, and the docs commit
+"docs(tours-admin): record the review fixes F1 to F5". `1b84ffa` is the
+owner's build-config commit, not lane work.
 
 Known limits (not fixed in this lane):
 
 - At 1280 px the jobs table scrolls inside its wrapper, so the Error and
   Details cells are off screen until the admin scrolls. The Wait and Run
   cells wrap ("4.2 s" on two lines).
-- The "Open in viewer" link does not open a flagged or rejected tour, and an
-  admin cannot preview it (G3).
+- An admin cannot preview a flagged or rejected tour (G3), or a draft,
+  archived or private tour. The card shows a disabled control with the
+  reason, not a link (D39).
+- The entitlement form cannot tell a grant that an admin set from the tier
+  default. It shows the current grant and asks to confirm before an empty
+  grant replaces a grant that an admin set (G5, D40).
 - The ledger panel is not the full history (G1).
 - "by admin #n" assumes that only admins moderate (D31, backend note).
 - A person has not looked at the screenshots yet (NOT-RUN).
@@ -788,8 +872,9 @@ Admin dashboard (`360ghar-admin-dashboard`), admin role only. Sidebar:
    job type, queue, user or tour id. The URL keeps the filters, so a link can
    open a filtered list (for example `/tours/jobs?user_id=5&status=failed`).
    Click a row or "Details" to see timing, attempts, GPU time, GPU cost and
-   the full error. The list refreshes every 15 s. The admin cannot cancel or
-   retry a job.
+   the full error. The list refreshes every 15 s. The detail reads the job
+   each time it opens, and refreshes every 15 s while the job is pending or
+   processing. The admin cannot cancel or retry a job.
 2. **Manage the tour credits of a user.** Open Tour Credits and find the user
    by name, email, phone or `#id`. Or follow the owner link of a job, or the
    "Tour credits" link of a moderation card. See the tier, the monthly grant and this UTC month's
@@ -797,7 +882,9 @@ Admin dashboard (`360ghar-admin-dashboard`), admin role only. Sidebar:
    job type.
    - Set the tier and the monthly grant. After this, the tier no longer
      follows the user role. If the user already has this month's grant, the
-     new grant starts next month.
+     new grant starts next month. The hint shows the current grant. If an
+     admin set the grant before and the grant input is empty, the page asks
+     to confirm before it uses the tier default.
    - To give or take credits now, enter a whole number (not 0) and a reason
      of 3 to 500 characters. The balance updates, and the row shows under
      "Adjustments in this session".
@@ -807,7 +894,9 @@ Admin dashboard (`360ghar-admin-dashboard`), admin role only. Sidebar:
    owner, the tour status, the visibility, the last action and the reason.
    Approve (note optional), reject or flag (note of 3 to 1000 characters).
    The public viewer hides a flagged or rejected tour until an admin approves
-   it, and the admin preview link cannot open a hidden tour yet.
+   it. "Open in viewer" shows only for a tour that the public can see. For a
+   flagged, rejected, draft, archived or private tour, the card shows why
+   the preview is not available.
 4. **Agents** do not see "360 Tours". A direct URL opens `/access-denied`.
 
 ### For `360-tours/docs/VERIFICATION_LOG.md`
@@ -828,3 +917,14 @@ which changes only Markdown), backend OpenAPI from `360ghar-backend`
 - NOT-RUN: pages against a live backend with a real admin account; visual
   review of the screenshots by a person; preview of a hidden tour (G3); real
   GPU time and cost values; full ledger history (G1); GitHub CI.
+
+2026-12-19, review fixes F1 to F5, `360ghar-admin-dashboard` at `3d1014e`
+(plus the docs commit, which changes only Markdown), same backend OpenAPI:
+
+- `npm run api:sync && npm run api:types`: pass; generated files clean.
+- `npm run typecheck`, `npm run typecheck:tests`, `npm run lint`: pass.
+- `npm test`: pass, 650 tests in 111 files.
+- `npm run build`: pass.
+- `npx playwright test tests/browser/tours.spec.ts`: pass, 7 tests.
+- `npm run test:browser`: pass, 35 tests.
+- NOT-RUN: the same items as above.
