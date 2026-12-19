@@ -1,8 +1,9 @@
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { ConfirmAlertDialog } from '@/components/ui/confirm-alert-dialog'
 import { FormRootError } from '@/components/ui/form-root-error'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -31,9 +32,22 @@ const KNOWN_FIELDS = ['tier', 'monthly_grant'] as const
 const ENTITLEMENT_HELP =
   "After you save, the tier no longer follows the user role. If the user already has this month's grant, the new grant starts next month. Use Adjust credits to give credits now."
 
+/** The confirm text before an empty grant replaces a grant that an admin set. */
+function defaultGrantWarning(userId: number, currentGrant: number, tier: TourEntitlementFormValues['tier']): string {
+  const grant = formatNumber(currentGrant)
+  return (
+    `An admin set the grant of user #${userId}. The current grant is ${grant} credits a month. ` +
+    `An empty grant gives the default grant of the ${TOUR_TIER_LABELS[tier]} tier. ` +
+    `To keep ${grant} credits, select Cancel and type the number in Monthly grant.`
+  )
+}
+
 /**
  * Set the tier and the monthly grant of a user (`PUT /admin/tours/entitlements/{user_id}`).
- * The grant input starts empty: the summary cannot tell a grant that an admin set from the tier default.
+ * The grant input starts empty: the summary cannot tell a grant that an admin set from the tier default
+ * (`summary.monthly_grant` is the effective grant). The hint shows the current grant. When an admin set the
+ * entitlement before (`granted_by`), an empty grant can remove a grant that an admin set, so the form asks
+ * to confirm before it sends `monthly_grant: null`.
  */
 export function TourEntitlementForm({ userId, summary }: TourEntitlementFormProps) {
   const formId = useId()
@@ -48,8 +62,11 @@ export function TourEntitlementForm({ userId, summary }: TourEntitlementFormProp
   })
   const { errors, isSubmitting } = form.formState
   const busy = isLoading || isSubmitting
+  // The body that waits for the confirm step. It stays set while the dialog closes, so the text does not change.
+  const [pendingDefault, setPendingDefault] = useState<TourEntitlementFormValues | null>(null)
+  const [confirmOpen, setConfirmOpen] = useState(false)
 
-  const submit = async (body: TourEntitlementFormValues) => {
+  const save = async (body: TourEntitlementFormValues) => {
     form.clearErrors()
     try {
       const saved = await setTourEntitlement({ userId, body }).unwrap()
@@ -59,6 +76,15 @@ export function TourEntitlementForm({ userId, summary }: TourEntitlementFormProp
       applyServerValidation(error, form.setError, { knownFields: KNOWN_FIELDS, fallback: 'Could not save the tier.' })
       toast({ title: 'Could not save the tier', description: getErrorMessage(error, 'Try again.'), variant: 'destructive' })
     }
+  }
+
+  const submit = async (body: TourEntitlementFormValues) => {
+    if (summary.granted_by != null && body.monthly_grant === null) {
+      setPendingDefault(body)
+      setConfirmOpen(true)
+      return
+    }
+    await save(body)
   }
 
   return (
@@ -102,7 +128,7 @@ export function TourEntitlementForm({ userId, summary }: TourEntitlementFormProp
               {...form.register('monthly_grant')}
             />
             <p id={`${grantId}-hint`} className="text-xs text-muted-foreground">
-              Credits each month. Leave it empty to use the tier default.
+              {`Current grant: ${formatNumber(summary.monthly_grant)} credits a month. Leave it empty to use the tier default.`}
             </p>
             {errors.monthly_grant && <p className="text-sm text-destructive">{errors.monthly_grant.message}</p>}
           </div>
@@ -110,6 +136,16 @@ export function TourEntitlementForm({ userId, summary }: TourEntitlementFormProp
             {busy ? 'Saving…' : 'Save tier'}
           </Button>
         </form>
+        <ConfirmAlertDialog
+          open={confirmOpen}
+          onOpenChange={setConfirmOpen}
+          title="Use the tier default grant?"
+          description={pendingDefault ? defaultGrantWarning(userId, summary.monthly_grant, pendingDefault.tier) : ''}
+          confirmLabel="Use tier default"
+          onConfirm={async () => {
+            if (pendingDefault) await save(pendingDefault)
+          }}
+        />
       </CardContent>
     </Card>
   )

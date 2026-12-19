@@ -1,8 +1,12 @@
 import { formatNumber } from '@/lib/format'
 import type { AdminTourCreditSummary } from '@/types/tours'
 
-/** A credit change with its sign: `+50`, `-10`, `0`. */
+/**
+ * A credit change with its sign: `+50`, `-10`, `0`. Zero has no sign. `-0 === 0`, so negative zero
+ * (for example `-summary.used` when no job used credits) also gives `0`, not the `-0` of `Intl.NumberFormat`.
+ */
 export function formatSignedCredits(value: number): string {
+  if (value === 0) return formatNumber(0)
   return value > 0 ? `+${formatNumber(value)}` : formatNumber(value)
 }
 

@@ -238,6 +238,71 @@ describe('TourCreditsPage', () => {
     ).toBeInTheDocument()
   })
 
+  it('shows the current grant next to the grant input', () => {
+    renderAt('/tours/credits/5')
+    expect(screen.getByText('Current grant: 200 credits a month. Leave it empty to use the tier default.')).toBeInTheDocument()
+  })
+
+  it('asks to confirm before an empty grant replaces a grant that an admin set', async () => {
+    mocks.credits = (userId) => ({
+      currentData: summaryOf(userId, { tier: 'team', monthly_grant: 5000, granted_by: 1 }),
+      refetch: mocks.refetch,
+    })
+    renderAt('/tours/credits/5')
+    expect(screen.getByText(/^Current grant: 5,000 credits a month\./)).toBeInTheDocument()
+
+    // Change only the tier and save. The empty grant would send null (the tier default).
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Tier' }), { key: 'Enter' })
+    fireEvent.click(await screen.findByRole('option', { name: 'Builder' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save tier' }))
+
+    const confirm = await screen.findByRole('alertdialog')
+    expect(within(confirm).getByRole('heading', { name: 'Use the tier default grant?' })).toBeInTheDocument()
+    expect(confirm).toHaveTextContent('The current grant is 5,000 credits a month.')
+    expect(confirm).toHaveTextContent('An empty grant gives the default grant of the Builder tier.')
+    expect(mocks.setEntitlement).not.toHaveBeenCalled()
+
+    // Cancel sends nothing.
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(mocks.setEntitlement).not.toHaveBeenCalled()
+
+    // Confirm sends the tier default.
+    fireEvent.click(screen.getByRole('button', { name: 'Save tier' }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Use tier default' }))
+    await waitFor(() =>
+      expect(mocks.setEntitlement).toHaveBeenCalledWith({ userId: 5, body: { tier: 'builder', monthly_grant: null } }),
+    )
+    expect(mocks.setEntitlement).toHaveBeenCalledOnce()
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(mocks.toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Tier saved' }))
+  })
+
+  it('saves a typed grant at once, also when an admin set the grant before', async () => {
+    mocks.credits = (userId) => ({
+      currentData: summaryOf(userId, { tier: 'team', monthly_grant: 5000, granted_by: 1 }),
+      refetch: mocks.refetch,
+    })
+    renderAt('/tours/credits/5')
+    fireEvent.change(screen.getByLabelText('Monthly grant'), { target: { value: '5000' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save tier' }))
+    await waitFor(() =>
+      expect(mocks.setEntitlement).toHaveBeenCalledWith({ userId: 5, body: { tier: 'team', monthly_grant: 5000 } }),
+    )
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
+  it('shows 0 with no sign when no job used credits this month', () => {
+    mocks.credits = (userId) => ({
+      currentData: summaryOf(userId, { used: 0, refunded: 0, adjusted: 0, balance: 200 }),
+      refetch: mocks.refetch,
+    })
+    renderAt('/tours/credits/5')
+    expect(sumOf('Used by jobs')).toHaveTextContent(/^0$/)
+    expect(sumOf('Refunds')).toHaveTextContent(/^0$/)
+    expect(sumOf('Monthly grant')).toHaveTextContent(/^\+200$/)
+  })
+
   it('shows the delta message for 0 and does not call the API', async () => {
     renderAt('/tours/credits/5')
     fireEvent.change(screen.getByLabelText('Credits to add or take away'), { target: { value: '0' } })
