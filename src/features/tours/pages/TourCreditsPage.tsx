@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
 import { LoadingState } from '@/components/ui/loading-state'
-import { PageHeader } from '@/components/ui/page-header'
+import { PageHeader, type PageBreadcrumb } from '@/components/ui/page-header'
 import { useGetUserQuery } from '@/features/users/api/usersApi'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { isApiError } from '@/lib/errors'
@@ -22,6 +22,16 @@ import { tourCreditsPath } from '../components/tourJobColumns'
 import { parseUserIdParam, tourJobFiltersToSearchParams } from '../lib/jobFilters'
 
 const TOUR_CREDITS_PATH = '/tours/credits'
+
+/**
+ * Crumbs of `/tours/credits/:userId`. The inferred crumbs would end with the page title ("Tour credits") again,
+ * so the last crumb names the user id.
+ */
+const userCrumbs = (userId: number): PageBreadcrumb[] => [
+  { label: 'Dashboard', to: '/dashboard' },
+  { label: 'Tour Credits', to: TOUR_CREDITS_PATH },
+  { label: `User #${userId}` },
+]
 
 /** The jobs list filtered to one user. The jobs filters live in the URL (D6). */
 const tourJobsOfUserPath = (userId: number) => `/tours/jobs?${tourJobFiltersToSearchParams({ user_id: userId }).toString()}`
@@ -116,6 +126,7 @@ export function TourCreditsPage() {
         title="Tour credits"
         description={userLine ?? 'Tier, monthly grant and credit use of one 360 Tours user.'}
         icon={Coins}
+        breadcrumbs={userId === null ? undefined : userCrumbs(userId)}
         actions={
           userId !== null && (
             <Button variant="outline" asChild className="gap-2 rounded-cohere-pill">

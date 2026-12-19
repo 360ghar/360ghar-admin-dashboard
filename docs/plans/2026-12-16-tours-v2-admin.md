@@ -336,6 +336,7 @@ Tests added by this lane:
 - `src/features/tours/pages/__tests__/TourJobsPage.test.tsx`,
   `TourCreditsPage.test.tsx`, `TourModerationPage.test.tsx`.
 - `src/components/layout/__tests__/navConfig.test.ts` (extended).
+- `src/components/reactbits/__tests__/CountUpUpdate.test.tsx` (T6, D35).
 - `tests/browser/tours.spec.ts` (Playwright, mocked Supabase and API).
 
 ### NOT-RUN (cannot run in this lane)
@@ -419,7 +420,23 @@ Tests added by this lane:
   `none` as the default status made 1, 1, 1 and 4 tests fail. Gates:
   typecheck, typecheck:tests, lint and test pass (623 tests in 108 files).
   Logs: `tours-v2/lanes/admin/t5_*.log`.
-- [ ] T6 Routes, navigation and browser spec.
+- [x] 2026-12-19 T6 Routes, navigation and browser spec. `src/App.tsx`: 3 lazy
+  pages; in the admin-only block `/tours` redirects to `/tours/jobs`, and
+  `/tours/jobs`, `/tours/credits`, `/tours/credits/:userId` and
+  `/tours/moderation` each render in `<ErrorBoundary>`. `navConfig.ts`: the
+  "360 Tours" group is the last child of `Admin Tools` (D33).
+  `TourCreditsPage` gives explicit crumbs for a user (D34). `CountUp` stops
+  its spring at a new value (D35). Tests: `navConfig.test.ts` (+3),
+  `TourCreditsPage.test.tsx` (+1),
+  `src/components/reactbits/__tests__/CountUpUpdate.test.tsx` (1) and
+  `tests/browser/tours.spec.ts` (7, D36). A check with the two `jump` calls
+  removed from `CountUp` made the CountUp test and the motion browser test
+  fail. Gates: typecheck, typecheck:tests, lint and test pass (628 tests in
+  109 files). `npx playwright test tests/browser/tours.spec.ts`: 7 pass.
+  `npm run test:browser`: 35 pass (28 baseline + 7). Logs:
+  `tours-v2/lanes/admin/t6_*.log`. Screenshots:
+  `artifacts/screenshots/tours-*.png` (git-ignored; a person must still look
+  at them).
 - [ ] T7 Lane docs and full gates.
 
 ## Decision Log
@@ -598,6 +615,37 @@ Tests added by this lane:
   mutation (`isRejectedWithValue(mutationThunk)` in `invalidationByTags.ts`),
   so the list loads again and a deleted tour leaves the queue. While a call
   runs, both buttons are disabled and the dialog does not close.
+
+- D33 (2026-12-19, T6) The "360 Tours" group is the last child of
+  `Admin Tools`, with the names, links and icons of Interfaces. The sidebar
+  and the command palette show it with no other change. `flattenRoutes` drops
+  the group itself, because its child "Tour Jobs" has the same link, so each
+  page is one search result. The admin-only `RoleBasedRoute` sends an agent to
+  `/access-denied`, and the role filter hides the group from agents.
+- D34 (2026-12-19, T6) `TourCreditsPage` passes `breadcrumbs` when the URL has
+  a user id: Dashboard, Tour Credits (link to `/tours/credits`), `User #id`.
+  Reason: the inferred crumbs end with the page title, so
+  `/tours/credits/5` showed "Tour Credits > Tour credits". Without a user id
+  the inferred crumbs stay (Dashboard > Tour Credits).
+- D35 (2026-12-19, T6, surprise) The browser spec found a bug in the shared
+  `CountUp` (`src/components/reactbits/CountUp.tsx`). Its spring is
+  overdamped and runs for about 7 s after the first count (rest delta 0.001).
+  When `to` changed in that time, the component wrote the new value once, but
+  the next spring frame wrote the old value again. So after an adjust the
+  Balance and Adjusted tiles kept the old numbers while the ledger panel showed
+  the new ones. Fix: after the first count, a new `to` calls
+  `motionValue.jump(to)` and `springValue.jump(to)` (this stops the spring),
+  then writes the value. The behaviour of the first count and of reduced
+  motion does not change. Every page with a `CountUp` KPI that refetches gets
+  the fix.
+- D36 (2026-12-19, T6) `tests/browser/tours.spec.ts` mocks Supabase and every
+  `/api/v1` call (the `portal.spec.ts` pattern). The dark and light matrix at
+  1280 and 390 px uses reduced motion, so the screenshots show the final
+  state. One test runs with motion on: the counted balance before and after
+  an adjust, and a moderation card that fades in after load and after a tab
+  change (effective opacity above 0.99). Each test fails on a console error
+  or a page error, except the two known baseline messages. No third message
+  showed in this spec.
 
 ## Outcomes
 

@@ -154,6 +154,16 @@ describe('TourCreditsPage', () => {
     expect(screen.getByText('Ravi 7 · #7 · agent')).toBeInTheDocument()
   })
 
+  it('names the user in the last breadcrumb and links back to the credits page', () => {
+    renderAt('/tours/credits/5')
+    const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' })
+    expect(within(crumbs).getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/dashboard')
+    expect(within(crumbs).getByRole('link', { name: 'Tour Credits' })).toHaveAttribute('href', '/tours/credits')
+    expect(within(crumbs).getByText('User #5')).toHaveAttribute('aria-current', 'page')
+    // Not the page title again ("Tour credits") as the last crumb.
+    expect(within(crumbs).queryByText('Tour credits')).not.toBeInTheDocument()
+  })
+
   it('shows the summary, the ledger sums, the job costs and the jobs link', () => {
     renderAt('/tours/credits/5')
     expect(mocks.userArgs).toHaveBeenLastCalledWith(5, { skip: false })

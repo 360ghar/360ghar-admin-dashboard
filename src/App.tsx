@@ -43,6 +43,11 @@ const NotificationsPage = lazy(() => import('@/features/core/pages/Notifications
 const SwipePage = lazy(() => import('@/features/swipes/pages/SwipePage'))
 const NotFoundPage = lazy(() => import('@/features/core/pages/NotFoundPage'))
 
+// 360 Tours admin
+const TourJobsPage = lazy(() => import('@/features/tours/pages/TourJobsPage'))
+const TourCreditsPage = lazy(() => import('@/features/tours/pages/TourCreditsPage'))
+const TourModerationPage = lazy(() => import('@/features/tours/pages/TourModerationPage'))
+
 // Property Management (PM)
 const PmDashboardPage = lazy(() => import('@/features/pm/pages/PmDashboardPage'))
 const PmOwnersPage = lazy(() => import('@/features/pm/pages/PmOwnersPage'))
@@ -335,6 +340,13 @@ function App() {
 
                   {/* PM admin-only */}
                   <Route path="/pm/audit" element={<ErrorBoundary><PmAuditLogPage /></ErrorBoundary>} />
+
+                  {/* 360 Tours admin */}
+                  <Route path="/tours" element={<Navigate to="/tours/jobs" replace />} />
+                  <Route path="/tours/jobs" element={<ErrorBoundary><TourJobsPage /></ErrorBoundary>} />
+                  <Route path="/tours/credits" element={<ErrorBoundary><TourCreditsPage /></ErrorBoundary>} />
+                  <Route path="/tours/credits/:userId" element={<ErrorBoundary><TourCreditsPage /></ErrorBoundary>} />
+                  <Route path="/tours/moderation" element={<ErrorBoundary><TourModerationPage /></ErrorBoundary>} />
                 </Route>
               </Route>
             </Route>
