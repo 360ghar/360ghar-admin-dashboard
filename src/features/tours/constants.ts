@@ -5,7 +5,9 @@ import type {
   CreditLedgerReason,
   TourModerationAction,
   TourModerationStatus,
+  TourStatus,
   TourTier,
+  TourVisibility,
 } from '@/types/tours'
 
 /** Own-key test. A key that an object inherits (for example `constructor`) is not a value. */
@@ -121,6 +123,30 @@ export const TOUR_MODERATION_ACTION_LABELS: Record<TourModerationAction, string>
 }
 
 export const TOUR_MODERATION_ACTIONS = Object.keys(TOUR_MODERATION_ACTION_LABELS) as TourModerationAction[]
+
+/** The status that each action gives (backend `ACTION_STATUS` in `app/services/tour/moderation.py`). */
+export const TOUR_MODERATION_ACTION_STATUS: Record<TourModerationAction, TourModerationStatus> = {
+  flag: 'flagged',
+  approve: 'approved',
+  reject: 'rejected',
+}
+
+/** Actions that change the status of a tour. The action that gives the current status is left out (D9). */
+export function tourModerationActionsFor(status: string | null | undefined): TourModerationAction[] {
+  return TOUR_MODERATION_ACTIONS.filter((action) => TOUR_MODERATION_ACTION_STATUS[action] !== status)
+}
+
+export const TOUR_STATUS_LABELS: Record<TourStatus, string> = {
+  draft: 'Draft',
+  published: 'Published',
+  archived: 'Archived',
+}
+
+export const TOUR_VISIBILITY_LABELS: Record<TourVisibility, string> = {
+  private: 'Private',
+  unlisted: 'Unlisted',
+  public: 'Public',
+}
 
 /** Flagged and rejected tours are hidden on every public path. */
 export function isHiddenModerationStatus(status: string | null | undefined): boolean {

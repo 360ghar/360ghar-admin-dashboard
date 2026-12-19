@@ -409,7 +409,16 @@ Tests added by this lane:
   `summary.monthly_grant` made one test fail for each change. Gates:
   typecheck, typecheck:tests, lint and test pass (608 tests in 107 files).
   Logs: `tours-v2/lanes/admin/t4_*.log`.
-- [ ] T5 Moderation page.
+- [x] 2026-12-19 T5 Moderation page. In `src/features/tours/`:
+  `components/TourModerationCard.tsx`, `TourModerationDialog.tsx`,
+  `pages/TourModerationPage.tsx` (no route yet; T6 adds
+  `/tours/moderation`), and 4 additive exports in `constants.ts` (D28).
+  Tests: `pages/__tests__/TourModerationPage.test.tsx` (13) and 2 more in
+  `__tests__/constants.test.ts`. A check with the pager reset key removed,
+  with a fixed dialog key, with the raw form values as the body, and with
+  `none` as the default status made 1, 1, 1 and 4 tests fail. Gates:
+  typecheck, typecheck:tests, lint and test pass (623 tests in 108 files).
+  Logs: `tours-v2/lanes/admin/t5_*.log`.
 - [ ] T6 Routes, navigation and browser spec.
 - [ ] T7 Lane docs and full gates.
 
@@ -551,6 +560,44 @@ Tests added by this lane:
   type change only; existing callers did not change. `CountUp` gets
   `format={formatNumber}` (a stable function), because a new `format` function
   on each render makes CountUp write its start value again.
+- D28 (2026-12-19, T5) Additive exports in `constants.ts`:
+  `TOUR_MODERATION_ACTION_STATUS: Record<TourModerationAction,
+  TourModerationStatus>` (a copy of the backend `ACTION_STATUS` in
+  `app/services/tour/moderation.py`), `tourModerationActionsFor(status)` (every
+  action except the one that gives the current status; all three for `none`),
+  and `TOUR_STATUS_LABELS` and `TOUR_VISIBILITY_LABELS` (typed over the
+  generated unions). The card takes its buttons from
+  `tourModerationActionsFor`. The button style of each action
+  (`TOUR_MODERATION_ACTION_VARIANTS`: approve `default`, reject `destructive`,
+  flag `outline`) is in `TourModerationCard.tsx`, and the dialog uses it too.
+- D29 (2026-12-19, T5) Every action goes through `TourModerationDialog`,
+  approve too. For approve the note is optional, and the backend clears the
+  earlier reason when the note is empty. The page keeps
+  `{ item, action, open, serial }`. Each open gets a new `serial`, and the
+  page renders the dialog with `key={serial}`. So the note and the errors never
+  carry over to the next open, and there is no reset effect. A close sets only
+  `open: false`, so the dialog keeps its text while it animates out.
+- D30 (2026-12-19, T5) `?status=` accepts only
+  `TOUR_MODERATION_QUEUE_STATUSES`. `none` and unknown values give `flagged`,
+  and the request always sends the status. A tab change writes `?status=`
+  with `{ replace: true }`, and the pager reset key is the status. There is no
+  `Tabs` component, so the tabs are `role="tab"` buttons (the
+  `NotificationsPage` pattern) with a `tabpanel`. The header and the tabs stay
+  mounted in every state (D22). An error while cards are on screen keeps the
+  cards and adds a short alert.
+- D31 (2026-12-19, T5) "Last action" shows `moderated_at` as relative time
+  (the exact time is in `title`), and "by admin #n" only when `moderated_by`
+  is set. The backend uses null for a system flag (`flag_tour`, which has no
+  caller yet). If a later phase lets users flag tours, `moderated_by` of a
+  flagged tour can be a user, and this text must change. A null `moderated_at`
+  shows "Not moderated yet".
+- D32 (2026-12-19, T5) A failed action calls `applyServerValidation`
+  (known field `note`), shows `FormRootError` and a destructive toast with the
+  server message. The dialog stays open on every error, a 404
+  `TOUR_NOT_FOUND` too. RTK Query also invalidates the tags of a rejected
+  mutation (`isRejectedWithValue(mutationThunk)` in `invalidationByTags.ts`),
+  so the list loads again and a deleted tour leaves the queue. While a call
+  runs, both buttons are disabled and the dialog does not close.
 
 ## Outcomes
 

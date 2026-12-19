@@ -6,14 +6,18 @@ import {
   TOUR_JOB_TYPE_LABELS,
   TOUR_JOB_TYPES,
   TOUR_MODERATION_ACTION_LABELS,
+  TOUR_MODERATION_ACTION_STATUS,
   TOUR_MODERATION_QUEUE_STATUSES,
+  TOUR_STATUS_LABELS,
   TOUR_TIERS,
+  TOUR_VISIBILITY_LABELS,
   TOURS_WEB_ORIGIN,
   isHiddenModerationStatus,
   isTourJobQueue,
   isTourJobStatus,
   isTourJobType,
   tourJobTypeLabel,
+  tourModerationActionsFor,
   tourPreviewUrl,
 } from '../constants'
 
@@ -63,6 +67,19 @@ describe('credit and moderation labels', () => {
   it('offers flagged first in the moderation queue and never offers none', () => {
     expect(TOUR_MODERATION_QUEUE_STATUSES).toEqual(['flagged', 'rejected', 'approved'])
     expect(Object.keys(TOUR_MODERATION_ACTION_LABELS)).toEqual(['flag', 'approve', 'reject'])
+  })
+
+  it('offers every action except the one that gives the current status', () => {
+    expect(TOUR_MODERATION_ACTION_STATUS).toEqual({ flag: 'flagged', approve: 'approved', reject: 'rejected' })
+    expect(tourModerationActionsFor('flagged')).toEqual(['approve', 'reject'])
+    expect(tourModerationActionsFor('rejected')).toEqual(['flag', 'approve'])
+    expect(tourModerationActionsFor('approved')).toEqual(['flag', 'reject'])
+    expect(tourModerationActionsFor('none')).toEqual(['flag', 'approve', 'reject'])
+  })
+
+  it('labels the tour status and visibility', () => {
+    expect(TOUR_STATUS_LABELS).toEqual({ draft: 'Draft', published: 'Published', archived: 'Archived' })
+    expect(TOUR_VISIBILITY_LABELS).toEqual({ private: 'Private', unlisted: 'Unlisted', public: 'Public' })
   })
 
   it('treats only flagged and rejected tours as hidden', () => {

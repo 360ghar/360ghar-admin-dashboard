@@ -1,0 +1,264 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, useLocation } from 'react-router-dom'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AdminTourModerationItem, AdminTourModerationQuery } from '@/types/tours'
+import TourModerationPage from '../TourModerationPage'
+
+const flaggedTour: AdminTourModerationItem = {
+  tour_id: 't-1',
+  title: 'Sunny 3 BHK in Sector 45',
+  user_id: 5,
+  status: 'published',
+  visibility: 'public',
+  moderation_status: 'flagged',
+  moderation_note: 'Shows the face of a person',
+  moderated_by: 1,
+  moderated_at: '2026-12-18T09:00:00Z',
+  updated_at: '2026-12-18T09:00:00Z',
+}
+
+const approvedTour: AdminTourModerationItem = {
+  ...flaggedTour,
+  tour_id: 't-2',
+  title: 'Garden villa',
+  user_id: 8,
+  visibility: 'unlisted',
+  moderation_status: 'approved',
+  moderation_note: null,
+  moderated_by: null,
+}
+
+type Page = { items: AdminTourModerationItem[]; has_more: boolean; next_cursor: string | null; limit: number }
+type ListResult = { currentData?: Page; isFetching: boolean; error?: unknown; refetch: () => void }
+
+const mocks = vi.hoisted(() => ({
+  listArgs: vi.fn(),
+  moderate: vi.fn(),
+  toast: vi.fn(),
+  refetch: vi.fn(),
+  list: (() => ({ isFetching: false, refetch: () => undefined })) as (args: AdminTourModerationQuery) => ListResult,
+}))
+
+vi.mock('@/features/tours/api/toursAdminApi', () => ({
+  useListTourModerationQuery: (args: AdminTourModerationQuery, options: unknown) => {
+    mocks.listArgs(args, options)
+    return mocks.list(args)
+  },
+  useModerateTourMutation: () => [mocks.moderate, { isLoading: false }],
+}))
+vi.mock('@/hooks/useUserRole', () => ({ useUserRole: () => ({ role: 'admin' }) }))
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: mocks.toast }) }))
+
+const pageOf = (items: AdminTourModerationItem[], nextCursor: string | null = null): Page => ({
+  items,
+  has_more: nextCursor !== null,
+  next_cursor: nextCursor,
+  limit: 20,
+})
+
+const resolved = <T,>(value: T) => ({ unwrap: () => Promise.resolve(value) })
+const rejected = (error: unknown) => ({ unwrap: () => Promise.reject(error) })
+
+function LocationProbe() {
+  const location = useLocation()
+  return <div data-testid="location">{`${location.pathname}${location.search}`}</div>
+}
+
+const renderAt = (url = '/tours/moderation') =>
+  render(
+    <MemoryRouter initialEntries={[url]}>
+      <TourModerationPage />
+      <LocationProbe />
+    </MemoryRouter>,
+  )
+
+const cardOf = (title: string) => screen.getByRole('article', { name: title })
+const lastListArgs = () => (mocks.listArgs.mock.lastCall as [AdminTourModerationQuery, unknown])[0]
+
+/** Opens the dialog from a card button and returns the dialog. */
+async function openDialog(title: string, action: 'Approve' | 'Reject' | 'Flag') {
+  fireEvent.click(within(cardOf(title)).getByRole('button', { name: action }))
+  return screen.findByRole('dialog')
+}
+
+describe('TourModerationPage', () => {
+  beforeAll(() => {
+    // Reduced motion: plain cards and titles, no gsap.
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes('prefers-reduced-motion'),
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })) as unknown as typeof window.matchMedia
+  })
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mocks.list = (args) => ({
+      currentData: pageOf(args.status === 'approved' ? [approvedTour] : args.status === 'rejected' ? [] : [flaggedTour]),
+      isFetching: false,
+      error: undefined,
+      refetch: mocks.refetch,
+    })
+    mocks.moderate.mockImplementation(({ body }: { body: { action: string } }) =>
+      resolved({ ...flaggedTour, moderation_status: body.action === 'approve' ? 'approved' : 'rejected' }),
+    )
+  })
+
+  it('asks for flagged tours by default and for an unknown status', () => {
+    renderAt()
+    expect(screen.getByRole('heading', { level: 1, name: 'Tour moderation' })).toBeInTheDocument()
+    expect(mocks.listArgs).toHaveBeenLastCalledWith({ status: 'flagged', cursor: null, limit: 20 }, undefined)
+    expect(screen.getByRole('tab', { name: 'Flagged' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tabpanel')).toHaveAccessibleName('Flagged')
+  })
+
+  it('uses flagged for a status that the queue does not offer', () => {
+    renderAt('/tours/moderation?status=none')
+    expect(lastListArgs()).toEqual({ status: 'flagged', cursor: null, limit: 20 })
+  })
+
+  it('shows the title, reason, owner links, last action and actions of a flagged tour', () => {
+    renderAt()
+    const card = cardOf('Sunny 3 BHK in Sector 45')
+    expect(within(card).getByText('t-1')).toBeInTheDocument()
+    expect(within(card).getByText('Flagged')).toBeInTheDocument()
+    expect(within(card).getByText('Reason').nextElementSibling).toHaveTextContent('Shows the face of a person')
+    expect(within(card).getByText('Published')).toBeInTheDocument()
+    expect(within(card).getByText('Public')).toBeInTheDocument()
+    expect(within(card).getByText(/by admin #1/)).toBeInTheDocument()
+    expect(within(card).getByRole('link', { name: 'User #5' })).toHaveAttribute('href', '/users/5')
+    expect(within(card).getByRole('link', { name: 'Tour credits' })).toHaveAttribute('href', '/tours/credits/5')
+    // Every action except the one that gives the current status.
+    expect(within(card).getByRole('button', { name: 'Approve' })).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Reject' })).toBeInTheDocument()
+    expect(within(card).queryByRole('button', { name: 'Flag' })).not.toBeInTheDocument()
+  })
+
+  it('links to the public viewer in a new tab and says that the viewer hides the tour', () => {
+    renderAt()
+    const card = cardOf('Sunny 3 BHK in Sector 45')
+    const preview = within(card).getByRole('link', { name: 'Open in viewer' })
+    expect(preview).toHaveAttribute('href', 'https://tours.360ghar.com/view/t-1')
+    expect(preview).toHaveAttribute('target', '_blank')
+    expect(preview).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(within(card).getByText('The public viewer hides this tour until you approve it.')).toBeInTheDocument()
+  })
+
+  it('does not say that the viewer hides an approved tour, and offers flag and reject', () => {
+    renderAt('/tours/moderation?status=approved')
+    const card = cardOf('Garden villa')
+    expect(within(card).queryByText('The public viewer hides this tour until you approve it.')).not.toBeInTheDocument()
+    expect(within(card).queryByText('Reason')).not.toBeInTheDocument()
+    expect(within(card).queryByText(/by admin/)).not.toBeInTheDocument()
+    expect(within(card).getByText('Unlisted')).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Flag' })).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Reject' })).toBeInTheDocument()
+    expect(within(card).queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
+  })
+
+  it('approves with no note key in the body', async () => {
+    renderAt()
+    const dialog = await openDialog('Sunny 3 BHK in Sector 45', 'Approve')
+    expect(within(dialog).getByRole('heading', { name: 'Approve tour' })).toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Approve' }))
+
+    await waitFor(() => expect(mocks.moderate).toHaveBeenCalledOnce())
+    // toHaveBeenCalledWith ignores keys with an undefined value, so compare the body strictly.
+    expect(mocks.moderate.mock.calls[0][0]).toStrictEqual({ tourId: 't-1', body: { action: 'approve' } })
+    expect(mocks.toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Tour approved' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('does not reject without a reason', async () => {
+    renderAt()
+    const dialog = await openDialog('Sunny 3 BHK in Sector 45', 'Reject')
+    fireEvent.change(within(dialog).getByLabelText('Reason'), { target: { value: '  ' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reject' }))
+
+    expect(await within(dialog).findByText('Give a reason of 3 to 1000 characters')).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('Reason')).toHaveAttribute('aria-invalid', 'true')
+    expect(mocks.moderate).not.toHaveBeenCalled()
+  })
+
+  it('rejects with the trimmed reason', async () => {
+    renderAt()
+    const dialog = await openDialog('Sunny 3 BHK in Sector 45', 'Reject')
+    fireEvent.change(within(dialog).getByLabelText('Reason'), { target: { value: '  The tour shows a face  ' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reject' }))
+
+    await waitFor(() =>
+      expect(mocks.moderate).toHaveBeenCalledWith({ tourId: 't-1', body: { action: 'reject', note: 'The tour shows a face' } }),
+    )
+    expect(mocks.toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Tour rejected' }))
+  })
+
+  it('starts the next dialog with an empty note', async () => {
+    renderAt()
+    let dialog = await openDialog('Sunny 3 BHK in Sector 45', 'Reject')
+    fireEvent.change(within(dialog).getByLabelText('Reason'), { target: { value: 'Draft text' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    dialog = await openDialog('Sunny 3 BHK in Sector 45', 'Reject')
+    expect(within(dialog).getByLabelText('Reason')).toHaveValue('')
+  })
+
+  it('goes to page 1 of the rejected tours when the Rejected tab is selected', async () => {
+    mocks.list = (args) => ({
+      currentData: args.status === 'flagged' ? pageOf([flaggedTour], 'c2') : pageOf([]),
+      isFetching: false,
+      refetch: mocks.refetch,
+    })
+    renderAt()
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
+    expect(lastListArgs()).toEqual({ status: 'flagged', cursor: 'c2', limit: 20 })
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Rejected' }))
+    await waitFor(() => expect(lastListArgs()).toEqual({ status: 'rejected', cursor: null, limit: 20 }))
+    expect(screen.getByTestId('location')).toHaveTextContent('/tours/moderation?status=rejected')
+    expect(screen.getByRole('tab', { name: 'Rejected' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('shows the empty state of each status', () => {
+    mocks.list = () => ({ currentData: pageOf([]), isFetching: false, refetch: mocks.refetch })
+    renderAt()
+    expect(screen.getByText('No flagged tours to review')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Next page' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Rejected' }))
+    expect(screen.getByText('No rejected tours')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('tab', { name: 'Approved' }))
+    expect(screen.getByText('No approved tours')).toBeInTheDocument()
+  })
+
+  it('shows the error state, keeps the tabs and retries', () => {
+    mocks.list = () => ({
+      currentData: undefined,
+      isFetching: false,
+      error: { status: 403, data: { error: { code: 'ADMIN_REQUIRED', message: 'Admin role required' } } },
+      refetch: mocks.refetch,
+    })
+    renderAt()
+    expect(screen.getByText('Could not load the moderation queue')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Flagged' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(mocks.refetch).toHaveBeenCalledOnce()
+  })
+
+  it('shows a toast and the error in the dialog when the tour no longer exists', async () => {
+    mocks.moderate.mockImplementation(() =>
+      rejected({ status: 404, data: { error: { code: 'TOUR_NOT_FOUND', message: 'Tour not found' } } }),
+    )
+    renderAt()
+    const dialog = await openDialog('Sunny 3 BHK in Sector 45', 'Approve')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Approve' }))
+
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenLastCalledWith(
+        expect.objectContaining({ title: 'Could not moderate the tour', description: 'Tour not found', variant: 'destructive' }),
+      ),
+    )
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Tour not found')
+  })
+})
