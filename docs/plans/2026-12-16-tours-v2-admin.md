@@ -1,6 +1,7 @@
 # Tours v2 P0: admin pages for tour jobs, credits and moderation
 
-Status: active. Phase: tours v2 P0 (continuation run). Lane: `admin`.
+Status: done for P0 (T1 to T7, 2026-12-19). Gaps G1 to G4 go to the backend
+lane (P1). Phase: tours v2 P0 (continuation run). Lane: `admin`.
 Design: `360-tours/docs/design/2026-12-15-tours-v2-design.md`, WS0 item 6
 ("Admin") and WS6 P1 ("Moderation before a self-serve tour goes public").
 
@@ -28,8 +29,8 @@ the other admin pages. Each page has tests.
 
 - React 19 + TypeScript + Vite SPA. RTK Query is the only HTTP client
   (`src/store/api.ts`, feature modules use `api.injectEndpoints()`).
-- Every API module must be imported in `src/store/index.ts`. Today 14 modules
-  are imported.
+- Every API module must be imported in `src/store/index.ts`. Before this lane
+  14 modules were imported. `toursAdminApi` (T2) makes 15.
 - Wire types are aliases of `src/lib/api/schema.gen.ts`. Never hand-edit that
   file. Regenerate it with `npm run api:sync && npm run api:types`.
 - Types live in `src/types/<domain>.ts` and are re-exported from
@@ -221,6 +222,12 @@ path ids pass through `encodeURIComponent`.
 - `TOURS_WEB_ORIGIN = 'https://tours.360ghar.com'` and
   `tourPreviewUrl(tourId: string): string` gives
   `https://tours.360ghar.com/view/{encodeURIComponent(tourId)}`.
+- Added in T2 (D16): `TOURS_ADMIN_PAGE_SIZE` (20), `TOUR_JOB_QUEUES`,
+  `TOUR_MODERATION_ACTIONS`, `isTourJobStatus`, `isTourJobType`,
+  `isTourJobQueue`.
+- Added in T5 (D28): `TOUR_MODERATION_ACTION_STATUS`,
+  `tourModerationActionsFor(status)`, `TOUR_STATUS_LABELS`,
+  `TOUR_VISIBILITY_LABELS`.
 
 ### Validations: `src/features/tours/validations.ts`
 
@@ -236,6 +243,8 @@ path ids pass through `encodeURIComponent`.
 - `toTourModerationRequest(values): AdminTourModerationRequest` omits an empty
   note.
 - Export the input and output types (`z.input` / `z.output`) for each schema.
+- `ADJUST_NOTE_MAX` and `MODERATION_NOTE_MAX` are exported (the forms use them
+  as `maxLength`). The other limits are local to the file (D37).
 
 ### Filter and param helpers: `src/features/tours/lib/jobFilters.ts`
 
@@ -247,6 +256,13 @@ path ids pass through `encodeURIComponent`.
 - `tourJobFiltersToSearchParams(filters): URLSearchParams`.
 - `tourJobFiltersKey(filters): string`: stable key for `resetKey`.
 - `parseUserIdParam(value: string | null | undefined): number | null`.
+- `TOUR_ID_MAX_LENGTH` (36), added in T2 (D16).
+
+### Credit helpers: `src/features/tours/lib/credits.ts` (T4, D24)
+
+- `formatSignedCredits(value: number): string`: `+200`, `-60`, `0`.
+- `grantThisMonth(summary): number`: this month's grant row, derived as
+  `balance + used - refunded - adjusted`.
 
 ### Components and pages (all under `src/features/tours/`)
 
@@ -256,12 +272,14 @@ path ids pass through `encodeURIComponent`.
   })`; result buttons "Full name · #id · role"; a typed number or `#123`
   offers "Use user #123"; a clear button.
 - Jobs: `components/TourJobsFilters.tsx`, `components/tourJobColumns.tsx`
-  (columns + `TourJobCard` for mobile), `components/TourJobDetailDialog.tsx`,
+  (the function `tourJobColumns(onOpen)`, `TourJobCard` for mobile and
+  `tourCreditsPath(userId)`; D20), `components/TourJobDetailDialog.tsx`,
   `pages/TourJobsPage.tsx`.
 - Credits: `components/CreditSummaryCard.tsx`,
   `components/TourEntitlementForm.tsx`, `components/TourCreditAdjustForm.tsx`,
   `components/CreditLedgerPanel.tsx`, `pages/TourCreditsPage.tsx`.
-- Moderation: `components/TourModerationCard.tsx`,
+- Moderation: `components/TourModerationCard.tsx` (also exports
+  `TOUR_MODERATION_ACTION_VARIANTS`; D28),
   `components/TourModerationDialog.tsx`, `pages/TourModerationPage.tsx`.
 - Each page has a default export and a named export (flatmates pattern).
   Each component file stays under 300 lines.
@@ -365,6 +383,9 @@ Tests added by this lane:
   `AdminTourModerationItem`.
 - G4: the owner name or contact in `AdminTourModerationItem` and
   `AdminAIJob` (today only `user_id`).
+- Backend note (not a gap today): the moderation item has no actor kind for
+  `moderated_by`. The card shows "by admin #n" (D31). If a later phase lets
+  users flag tours, the item must tell an admin action from a user flag.
 
 ## Progress
 
@@ -437,7 +458,16 @@ Tests added by this lane:
   `tours-v2/lanes/admin/t6_*.log`. Screenshots:
   `artifacts/screenshots/tours-*.png` (git-ignored; a person must still look
   at them).
-- [ ] T7 Lane docs and full gates.
+- [x] 2026-12-19 T7 Lane docs and full gates. Code cleanup in `b627712`
+  (D37): unused exports dropped, stale comment fixed, `CreditSummaryCard`
+  hint markup and empty job-cost state, +1 test. Docs: `AGENTS.md` (15 API
+  modules in both places, `tours/` in the Project Tree, the 2 new format
+  helpers), `DESIGN.md` (per-page row for 360 Tours, catalog counts; D38),
+  `README.md` (a "360 Tours (Admin Only)" section and the endpoints line),
+  this plan (Interfaces, D37, D38, Outcomes, docs notes). Full gates at
+  `b627712` with the docs edits in the tree, all pass (see Outcomes). Logs:
+  `tours-v2/lanes/admin/t7_*.log` (`t7_summary.log` has the order, times and
+  exit codes).
 
 ## Decision Log
 
@@ -650,12 +680,151 @@ Tests added by this lane:
   change (effective opacity above 0.99). Each test fails on a console error
   or a page error, except the two known baseline messages. No third message
   showed in this spec.
+- D37 (2026-12-19, T7) Small code cleanup before the full gates, in a
+  separate commit from the docs. (1) The names with no importer outside their
+  file are no longer exported: `MONTHLY_GRANT_MAX`, `CREDIT_DELTA_LIMIT`,
+  `ADJUST_NOTE_MIN`, `MODERATION_NOTE_MIN` (`validations.ts`),
+  `ENTITLEMENT_HELP`, `LEDGER_GAP_TEXT` and `truncateText`. This narrows D16:
+  only `ADJUST_NOTE_MAX` and `MODERATION_NOTE_MAX` stay exported.
+  `TOURS_WEB_ORIGIN` stays, because Interfaces names it and a test imports it.
+  (2) The stale task comment on `tourCreditsPath` now names the route.
+  (3) `CreditSummaryCard`: each KPI hint is a second `dd`, because a `div`
+  group in a `dl` can hold only `dt` and `dd`. The value stays the first `dd`,
+  so `balanceTile()` (unit test) and `fieldValue` (browser spec) did not
+  change. An empty `costs` map shows `EmptyState size="sm"` ("No job costs")
+  instead of a plain paragraph (AGENTS.md: no inline "no data" text). One test
+  covers both (`TourCreditsPage.test.tsx`, now 12). Not changed, recorded in
+  Outcomes as known limits: the jobs table scrolls inside its wrapper at
+  1280 px, and the Wait and Run cells wrap ("4.2 s" on two lines).
+- D38 (2026-12-19, T7) Docs counts come from the code, not from the old text.
+  `src/store/index.ts` imports 15 API modules (AGENTS.md: Project Structure
+  and Project Tree). In
+  the `DESIGN.md` ReactBits catalog, the counts are the number of files that
+  import the component: `FadeContent` 23 (20 at `ec69c6c`, where the doc said
+  21) and `CountUp` 11 (10 + `CreditSummaryCard`). The `CountUp` treatment now
+  states the D35 and D27 rules: a new value after the first count shows at
+  once, and `format` must be a stable function.
 
 ## Outcomes
 
-To be written in T7.
+Lane result (2026-12-19): done. The three admin pages work against the
+mocked API in unit tests and in the mocked browser spec. No check ran
+against a live backend (see NOT-RUN).
+
+What works:
+
+- **Tour Jobs** (`/tours/jobs`): every tour AI job of every user, newest
+  first, 20 a cursor page. Filters for status, job type, queue, user (picker)
+  and tour id live in the URL. The list polls every 15 s while the window has
+  focus and has a Refresh button. A detail dialog reads
+  `GET /admin/tours/jobs/{id}` and shows timing, attempts, GPU time and cost,
+  and the full error. Each job links to the owner's credits. No cancel or
+  retry (G2).
+- **Tour Credits** (`/tours/credits`, `/tours/credits/:userId`): a user picker
+  (search by name, email or phone, or `#id`), the month summary with `CountUp`
+  KPIs, the credit cost of each job type, the entitlement form (tier and
+  grant; an empty grant gives the tier default), the adjust form (delta and
+  reason), and the ledger panel (month sums and the adjustments of this
+  session; G1). Links to the user's jobs. A 404 shows "User not found" and
+  keeps the picker.
+- **Tour Moderation** (`/tours/moderation`): tabs for flagged (default),
+  rejected and approved in `?status=`. Each card shows the owner, the tour
+  status, the visibility, the last action, the reason and an "Open in viewer"
+  link. Approve, reject and flag go through one dialog; reject and flag need a
+  note. A 422 maps onto the note field.
+- **Navigation and access:** the "360 Tours" group is the last child of
+  `Admin Tools` (sidebar, command palette, breadcrumbs). An agent does not see
+  it, and a direct URL sends an agent to `/access-denied`.
+- **Shared fix:** `CountUp` shows a new value at once after the first count
+  (D35). Every page with a refetching `CountUp` KPI gets this fix.
+
+Full gates (T7, repo HEAD `b627712`, backend `360ghar-backend` HEAD
+`d7258b4`; its `docs/openapi.json` is unchanged since `ce183a2`):
+
+| Gate | Result |
+| --- | --- |
+| `npm run api:sync && npm run api:types` | pass |
+| `git diff --exit-code -- openapi/openapi.json src/lib/api/schema.gen.ts` | clean |
+| `npm run typecheck` | pass |
+| `npm run typecheck:tests` | pass |
+| `npm run lint` | pass (0 warnings) |
+| `npm test` | pass, 629 tests in 109 files (baseline 495 in 100) |
+| `npm run build` | pass |
+| `npx playwright test tests/browser/tours.spec.ts` | pass, 7 tests |
+| `npm run test:browser` | pass, 35 tests (baseline 28) |
+
+The browser runs logged only the known messages: the "script tag" React
+error, the THREE.Clock warning, and 2 `fetchUserProfile failed: 403` lines
+from 2 existing `portal.spec.ts` tests (also in the baseline log).
+
+Commits of this lane, oldest first: `81bcb05` plan, `81042a3` T1, `c65fd34`
+T2, `f701e1a` T3, `3654e18` T4, `7981129` and `6d6e790` T5, `3ad740b`,
+`76127b9` and `3a63a27` T6, `b627712` T7 code, and the T7 docs commit
+"docs(tours-admin): document the 360 Tours admin pages and record lane
+results". `1b84ffa` is the owner's build-config commit, not lane work.
+
+Known limits (not fixed in this lane):
+
+- At 1280 px the jobs table scrolls inside its wrapper, so the Error and
+  Details cells are off screen until the admin scrolls. The Wait and Run
+  cells wrap ("4.2 s" on two lines).
+- The "Open in viewer" link does not open a flagged or rejected tour, and an
+  admin cannot preview it (G3).
+- The ledger panel is not the full history (G1).
+- "by admin #n" assumes that only admins moderate (D31, backend note).
+- A person has not looked at the screenshots yet (NOT-RUN).
 
 ## Docs notes for the phase docs step
 
-To be written in T7 (for `360-tours/docs/FEATURES_AND_USER_FLOWS.md` and
-`360-tours/docs/VERIFICATION_LOG.md`; this lane does not write them).
+This lane does not write the `360-tours` root docs. The phase docs step can
+copy these notes.
+
+### For `360-tours/docs/FEATURES_AND_USER_FLOWS.md` (admin flows)
+
+Admin dashboard (`360ghar-admin-dashboard`), admin role only. Sidebar:
+**Admin Tools > 360 Tours**.
+
+1. **Check tour AI jobs.** Open Tour Jobs (`/tours/jobs`). Filter by status,
+   job type, queue, user or tour id. The URL keeps the filters, so a link can
+   open a filtered list (for example `/tours/jobs?user_id=5&status=failed`).
+   Click a row or "Details" to see timing, attempts, GPU time, GPU cost and
+   the full error. The list refreshes every 15 s. The admin cannot cancel or
+   retry a job.
+2. **Manage the tour credits of a user.** Open Tour Credits and find the user
+   by name, email, phone or `#id`. Or follow the owner link of a job, or the
+   "Tour credits" link of a moderation card. See the tier, the monthly grant and this UTC month's
+   balance, used, refunded and adjusted credits, and the credit cost of each
+   job type.
+   - Set the tier and the monthly grant. After this, the tier no longer
+     follows the user role. If the user already has this month's grant, the
+     new grant starts next month.
+   - To give or take credits now, enter a whole number (not 0) and a reason
+     of 3 to 500 characters. The balance updates, and the row shows under
+     "Adjustments in this session".
+   - "Jobs of this user" opens the jobs list filtered to the user.
+3. **Review flagged tours.** Open Tour Moderation. The Flagged tab is the
+   default; Rejected and Approved are the other tabs. Each card shows the
+   owner, the tour status, the visibility, the last action and the reason.
+   Approve (note optional), reject or flag (note of 3 to 1000 characters).
+   The public viewer hides a flagged or rejected tour until an admin approves
+   it, and the admin preview link cannot open a hidden tour yet.
+4. **Agents** do not see "360 Tours". A direct URL opens `/access-denied`.
+
+### For `360-tours/docs/VERIFICATION_LOG.md`
+
+2026-12-19, `360ghar-admin-dashboard` at `b627712` (plus the T7 docs commit,
+which changes only Markdown), backend OpenAPI from `360ghar-backend`
+`ce183a2` (backend HEAD `d7258b4`, same file):
+
+- `npm run api:sync && npm run api:types`: pass; `git diff --exit-code` on
+  `openapi/openapi.json` and `src/lib/api/schema.gen.ts`: clean.
+- `npm run typecheck`, `npm run typecheck:tests`, `npm run lint`: pass.
+- `npm test`: pass, 629 tests in 109 files (baseline 495 in 100).
+- `npm run build`: pass.
+- `npx playwright test tests/browser/tours.spec.ts`: pass, 7 tests (mocked
+  Supabase and API; dark and light at 1280 and 390 px with reduced motion,
+  one motion-on test, the agent access-denied test).
+- `npm run test:browser`: pass, 35 tests (28 baseline + 7).
+- NOT-RUN: pages against a live backend with a real admin account; visual
+  review of the screenshots by a person; preview of a hidden tour (G3); real
+  GPU time and cost values; full ledger history (G1); GitHub CI.
