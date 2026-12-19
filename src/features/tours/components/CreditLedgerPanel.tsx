@@ -13,7 +13,7 @@ export interface CreditLedgerPanelProps {
   entries: CreditLedgerEntry[]
 }
 
-export const LEDGER_GAP_TEXT = 'Full ledger history is not available in the admin API yet.'
+const LEDGER_GAP_TEXT = 'Full ledger history is not available in the admin API yet.'
 
 function BreakdownRow({ label, value, total, className }: { label: string; value: string; total?: boolean; className?: string }) {
   return (

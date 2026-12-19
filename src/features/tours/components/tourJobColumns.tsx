@@ -15,11 +15,11 @@ const EMPTY = '—'
 const ERROR_PREVIEW_LENGTH = 60
 const SHORT_ID_LENGTH = 8
 
-export function truncateText(text: string, max: number): string {
+function truncateText(text: string, max: number): string {
   return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`
 }
 
-/** Page of the user's tour credits (route added in T6). */
+/** Page of the user's tour credits (`/tours/credits/:userId`). */
 export const tourCreditsPath = (userId: number) => `/tours/credits/${userId}`
 
 /** Clicks on a link or a button inside a row or a card do their own action. */

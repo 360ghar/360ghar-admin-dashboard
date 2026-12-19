@@ -6,11 +6,11 @@ import { TOUR_MODERATION_ACTIONS, TOUR_TIERS } from './constants'
 // The schemas trim, check and convert them to the wire body (`z.output`).
 
 /** Limits of the backend bodies (`AdminEntitlementUpdate`, `AdminCreditAdjust`, `AdminTourModerationRequest`). */
-export const MONTHLY_GRANT_MAX = 1_000_000
-export const CREDIT_DELTA_LIMIT = 100_000
-export const ADJUST_NOTE_MIN = 3
+const MONTHLY_GRANT_MAX = 1_000_000
+const CREDIT_DELTA_LIMIT = 100_000
+const ADJUST_NOTE_MIN = 3
 export const ADJUST_NOTE_MAX = 500
-export const MODERATION_NOTE_MIN = 3
+const MODERATION_NOTE_MIN = 3
 export const MODERATION_NOTE_MAX = 1000
 
 const GRANT_MESSAGE = 'Enter a whole number from 0 to 1,000,000, or leave it empty'

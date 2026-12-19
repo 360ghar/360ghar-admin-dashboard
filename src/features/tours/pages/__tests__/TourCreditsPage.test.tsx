@@ -205,6 +205,18 @@ describe('TourCreditsPage', () => {
     expect(screen.getByText(/This month's grant was 200 credits\. The grant of 500 credits starts on/)).toBeInTheDocument()
   })
 
+  it('shows an empty state when the API gives no job costs, and keeps each hint in a dd', () => {
+    mocks.credits = (userId) => ({ currentData: summaryOf(userId, { costs: {} }), refetch: mocks.refetch })
+    renderAt('/tours/credits/5')
+    expect(screen.queryByRole('table', { name: 'Credit cost of each job type' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'No job costs' })).toBeInTheDocument()
+    expect(screen.getByText('The API returned no credit cost for any job type.')).toBeInTheDocument()
+    // A div group in a dl can hold only dt and dd elements.
+    const totals = screen.getByLabelText('Credit totals')
+    expect(within(totals).getByText('Credits left').tagName).toBe('DD')
+    expect(balanceTile()).toHaveTextContent('155')
+  })
+
   it('sends a null grant for an empty input and the number for 500', async () => {
     renderAt('/tours/credits/5')
     fireEvent.click(screen.getByRole('button', { name: 'Save tier' }))

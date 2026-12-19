@@ -28,7 +28,7 @@ export interface TourEntitlementFormProps {
 
 const KNOWN_FIELDS = ['tier', 'monthly_grant'] as const
 
-export const ENTITLEMENT_HELP =
+const ENTITLEMENT_HELP =
   "After you save, the tier no longer follows the user role. If the user already has this month's grant, the new grant starts next month. Use Adjust credits to give credits now."
 
 /**

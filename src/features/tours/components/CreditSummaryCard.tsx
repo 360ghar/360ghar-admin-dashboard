@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import CountUp from '@/components/reactbits/CountUp'
 import { Badge } from '@/components/ui/badge'
+import { EmptyState } from '@/components/ui/empty-state'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatDateTime, formatNumber } from '@/lib/format'
@@ -14,12 +15,13 @@ export interface CreditSummaryCardProps {
 
 const COUNT_DURATION_S = 1.2
 
+/** One `dt` + `dd` group of the totals list. The hint is a second `dd`: a group can hold only `dt` and `dd`. */
 function Kpi({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <div className="rounded-cohere-md border border-cohere-card-border bg-card/40 p-4">
       <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
       <dd className="mt-1">{children}</dd>
-      {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
+      {hint && <dd className="mt-0.5 text-xs text-muted-foreground">{hint}</dd>}
     </div>
   )
 }
@@ -78,7 +80,7 @@ export function CreditSummaryCard({ summary }: CreditSummaryCardProps) {
         <div className="space-y-2">
           <h3 className="text-sm font-medium">Credit cost of each job type</h3>
           {costs.length === 0 ? (
-            <p className="text-sm text-muted-foreground">The API returned no job costs.</p>
+            <EmptyState size="sm" title="No job costs" description="The API returned no credit cost for any job type." />
           ) : (
             <Table aria-label="Credit cost of each job type">
               <TableHeader>
