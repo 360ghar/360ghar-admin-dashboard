@@ -14,6 +14,7 @@ import {
   TOUR_VISIBILITY_LABELS,
   isHiddenModerationStatus,
   tourModerationActionsFor,
+  tourPreviewUnavailableReason,
   tourPreviewUrl,
 } from '../constants'
 import { tourCreditsPath } from './tourJobColumns'
@@ -61,6 +62,33 @@ function LastAction({ item }: { item: AdminTourModerationItem }) {
 
 const linkClass = 'underline-offset-4 hover:underline'
 
+/**
+ * The viewer link, or a disabled control with the reason when the viewer would give "not found" (a hidden, draft,
+ * archived or private tour). The admin API has no read path for a hidden tour yet (gap G3).
+ */
+function PreviewControl({ item }: { item: AdminTourModerationItem }) {
+  const unavailable = tourPreviewUnavailableReason(item)
+  if (unavailable) {
+    return (
+      <Button type="button" variant="outline" size="sm" disabled className="h-auto min-h-8 gap-1.5 whitespace-normal py-1.5 text-left">
+        <EyeOff className="h-4 w-4" aria-hidden />
+        {unavailable}
+      </Button>
+    )
+  }
+  return (
+    <a
+      href={tourPreviewUrl(item.tour_id)}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`inline-flex items-center gap-1.5 text-sm font-medium ${linkClass}`}
+    >
+      Open in viewer
+      <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+    </a>
+  )
+}
+
 /** One tour of the moderation queue, with a preview link and a button for each action that changes its status. */
 export function TourModerationCard({ item, onAction }: TourModerationCardProps) {
   const titleId = useId()
@@ -103,15 +131,7 @@ export function TourModerationCard({ item, onAction }: TourModerationCardProps) 
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-cohere-card-border/60 pt-4">
-        <a
-          href={tourPreviewUrl(item.tour_id)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`inline-flex items-center gap-1.5 text-sm font-medium ${linkClass}`}
-        >
-          Open in viewer
-          <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-        </a>
+        <PreviewControl item={item} />
         <div className="flex flex-wrap gap-2">
           {tourModerationActionsFor(item.moderation_status).map((action) => {
             const Icon = ACTION_ICONS[action]

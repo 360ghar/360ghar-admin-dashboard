@@ -12,12 +12,15 @@ import {
   TOUR_TIERS,
   TOUR_VISIBILITY_LABELS,
   TOURS_WEB_ORIGIN,
+  TOUR_PREVIEW_HIDDEN_TEXT,
+  TOUR_PREVIEW_NOT_PUBLIC_TEXT,
   isHiddenModerationStatus,
   isTourJobQueue,
   isTourJobStatus,
   isTourJobType,
   tourJobTypeLabel,
   tourModerationActionsFor,
+  tourPreviewUnavailableReason,
   tourPreviewUrl,
 } from '../constants'
 
@@ -101,5 +104,21 @@ describe('tour preview link', () => {
   it('encodes the tour id so it cannot change the path', () => {
     expect(tourPreviewUrl('a/b c?x=1')).toBe('https://tours.360ghar.com/view/a%2Fb%20c%3Fx%3D1')
     expect(tourPreviewUrl('../admin')).toBe('https://tours.360ghar.com/view/..%2Fadmin')
+  })
+
+  it('offers the link only for a published tour that is not private and not hidden (backend get_tour)', () => {
+    const open = { status: 'published', visibility: 'public', moderation_status: 'approved' } as const
+    expect(tourPreviewUnavailableReason(open)).toBeNull()
+    expect(tourPreviewUnavailableReason({ ...open, visibility: 'unlisted' })).toBeNull()
+    expect(tourPreviewUnavailableReason({ ...open, moderation_status: 'none' })).toBeNull()
+
+    expect(tourPreviewUnavailableReason({ ...open, moderation_status: 'flagged' })).toBe(TOUR_PREVIEW_HIDDEN_TEXT)
+    expect(tourPreviewUnavailableReason({ ...open, moderation_status: 'rejected' })).toBe(TOUR_PREVIEW_HIDDEN_TEXT)
+    // A hidden tour gives the hidden text first, also when it is a draft.
+    expect(tourPreviewUnavailableReason({ ...open, status: 'draft', moderation_status: 'flagged' })).toBe(TOUR_PREVIEW_HIDDEN_TEXT)
+
+    expect(tourPreviewUnavailableReason({ ...open, status: 'draft' })).toBe(TOUR_PREVIEW_NOT_PUBLIC_TEXT)
+    expect(tourPreviewUnavailableReason({ ...open, status: 'archived' })).toBe(TOUR_PREVIEW_NOT_PUBLIC_TEXT)
+    expect(tourPreviewUnavailableReason({ ...open, visibility: 'private' })).toBe(TOUR_PREVIEW_NOT_PUBLIC_TEXT)
   })
 })

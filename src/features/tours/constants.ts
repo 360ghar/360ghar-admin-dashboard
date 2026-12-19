@@ -1,4 +1,5 @@
 import type {
+  AdminTourModerationItem,
   AIJobQueue,
   AIJobStatus,
   AIJobType,
@@ -159,7 +160,26 @@ export function isHiddenModerationStatus(status: string | null | undefined): boo
 /** Host of the public tours viewer. The fixed embed contract uses the same host. */
 export const TOURS_WEB_ORIGIN = 'https://tours.360ghar.com'
 
-/** Public viewer link of a tour. The viewer shows a flagged or rejected tour only after an admin approves it. */
+/**
+ * Public viewer link of a tour. The viewer opens only a tour that the public can see, so the card shows it only
+ * when `tourPreviewUnavailableReason` gives null.
+ */
 export function tourPreviewUrl(tourId: string): string {
   return `${TOURS_WEB_ORIGIN}/view/${encodeURIComponent(tourId)}`
+}
+
+export const TOUR_PREVIEW_HIDDEN_TEXT = 'Preview is not available for hidden tours yet'
+export const TOUR_PREVIEW_NOT_PUBLIC_TEXT = 'Preview is not available for tours that are not public'
+
+/**
+ * Why the viewer link cannot open a tour, or null when it can. The backend (`get_tour`) gives 404 to every caller
+ * except the owner, admins too, unless the tour is published, not private, and not flagged or rejected. The admin
+ * API has no read path for a hidden tour yet (gap G3 of the plan).
+ */
+export function tourPreviewUnavailableReason(
+  item: Pick<AdminTourModerationItem, 'status' | 'visibility' | 'moderation_status'>,
+): string | null {
+  if (isHiddenModerationStatus(item.moderation_status)) return TOUR_PREVIEW_HIDDEN_TEXT
+  if (item.status !== 'published' || item.visibility === 'private') return TOUR_PREVIEW_NOT_PUBLIC_TEXT
+  return null
 }

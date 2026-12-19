@@ -121,7 +121,7 @@ export function TourModerationPage() {
     <div className="space-y-6">
       <PageHeader
         title="Tour moderation"
-        description="Review flagged tours. Open each tour in the viewer, then approve or reject it. Flagged and rejected tours are hidden on public paths."
+        description="Review flagged tours, then approve or reject them. Flagged and rejected tours are hidden on public paths. Only a tour that the public can see opens in the viewer."
         icon={ShieldCheck}
         badge={page ? `${page.items.length} on this page` : undefined}
       />

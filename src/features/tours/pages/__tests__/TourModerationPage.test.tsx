@@ -139,14 +139,47 @@ describe('TourModerationPage', () => {
     expect(within(card).queryByRole('button', { name: 'Flag' })).not.toBeInTheDocument()
   })
 
-  it('links to the public viewer in a new tab and says that the viewer hides the tour', () => {
+  it('gives a flagged tour no live viewer link, because the viewer gives not found for a hidden tour', () => {
     renderAt()
     const card = cardOf('Sunny 3 BHK in Sector 45')
+    expect(within(card).queryByRole('link', { name: 'Open in viewer' })).not.toBeInTheDocument()
+    expect(card.querySelector('a[href^="https://tours.360ghar.com"]')).toBeNull()
+    expect(within(card).getByRole('button', { name: 'Preview is not available for hidden tours yet' })).toBeDisabled()
+    expect(within(card).getByText('The public viewer hides this tour until you approve it.')).toBeInTheDocument()
+  })
+
+  it('gives a rejected tour no live viewer link', () => {
+    mocks.list = () => ({
+      currentData: pageOf([{ ...flaggedTour, moderation_status: 'rejected' }]),
+      isFetching: false,
+      refetch: mocks.refetch,
+    })
+    renderAt('/tours/moderation?status=rejected')
+    const card = cardOf('Sunny 3 BHK in Sector 45')
+    expect(card.querySelector('a[href^="https://tours.360ghar.com"]')).toBeNull()
+    expect(within(card).getByRole('button', { name: 'Preview is not available for hidden tours yet' })).toBeDisabled()
+  })
+
+  it('links an approved public tour to the viewer in a new tab', () => {
+    renderAt('/tours/moderation?status=approved')
+    const card = cardOf('Garden villa')
     const preview = within(card).getByRole('link', { name: 'Open in viewer' })
-    expect(preview).toHaveAttribute('href', 'https://tours.360ghar.com/view/t-1')
+    expect(preview).toHaveAttribute('href', 'https://tours.360ghar.com/view/t-2')
     expect(preview).toHaveAttribute('target', '_blank')
     expect(preview).toHaveAttribute('rel', 'noopener noreferrer')
-    expect(within(card).getByText('The public viewer hides this tour until you approve it.')).toBeInTheDocument()
+    expect(within(card).queryByRole('button', { name: /Preview is not available/ })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['a draft', { status: 'draft' }],
+    ['an archived', { status: 'archived' }],
+    ['a private', { visibility: 'private' }],
+  ] as const)('gives %s approved tour no live viewer link', (_label, patch) => {
+    mocks.list = () => ({ currentData: pageOf([{ ...approvedTour, ...patch }]), isFetching: false, refetch: mocks.refetch })
+    renderAt('/tours/moderation?status=approved')
+    const card = cardOf('Garden villa')
+    expect(card.querySelector('a[href^="https://tours.360ghar.com"]')).toBeNull()
+    expect(within(card).getByRole('button', { name: 'Preview is not available for tours that are not public' })).toBeDisabled()
   })
 
   it('does not say that the viewer hides an approved tour, and offers flag and reject', () => {
