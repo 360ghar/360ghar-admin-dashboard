@@ -103,6 +103,10 @@ export default function CountUp({
 
     if (isInView && startWhen) {
       if (hasAnimatedRef.current) {
+        // The spring can run for some seconds after the first count. Stop it at the new value, or its next
+        // frame writes a value of the first count again.
+        motionValue.jump(to);
+        springValue.jump(to);
         if (ref.current) ref.current.textContent = formatValue(to);
         return;
       }
@@ -130,7 +134,7 @@ export default function CountUp({
         clearTimeout(durationTimeoutId);
       };
     }
-  }, [isInView, startWhen, motionValue, direction, from, to, delay, onStart, onEnd, duration, prefersReducedMotion]);
+  }, [isInView, startWhen, motionValue, springValue, direction, from, to, delay, onStart, onEnd, duration, prefersReducedMotion]);
 
   useEffect(() => {
     const unsubscribe = springValue.on('change', (latest: number) => {
