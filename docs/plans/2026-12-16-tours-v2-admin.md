@@ -243,10 +243,10 @@ path ids pass through `encodeURIComponent`.
   characters"); approve accepts an empty note, else 3 to 1000.
 - `toTourModerationRequest(values): AdminTourModerationRequest` omits an empty
   note.
-- `tourModerateByIdSchema` (D44): `tour_id` trimmed, 1 to 36 characters, no
-  whitespace, `/`, `?` or `#` ("Enter a tour id of 1 to 36 characters, with
-  no spaces or slashes"); `note` trimmed, 3 to 1000 characters (always
-  required, because the form offers only flag and reject).
+- `tourModerateByIdSchema` (D44): `tour_id` trimmed, 1 to 36 letters,
+  digits, `-` or `_` ("Enter a tour id of 1 to 36 letters, digits, - or _");
+  `note` trimmed, 3 to 1000 characters (always required, because the form
+  offers only flag and reject).
 - Export the input and output types (`z.input` / `z.output`) for each schema.
 - `ADJUST_NOTE_MAX` and `MODERATION_NOTE_MAX` are exported (the forms use them
   as `maxLength`). The other limits are local to the file (D37).
@@ -516,14 +516,16 @@ Tests added by this lane:
   `ec69c6c..0db1794` reported F1 to F3; all three were real (F1 with one
   detail changed: `users.id` is `BIGINT`, so only the jobs filter gives 500;
   the credits routes give 404). `6fc5566` F1 (D43), `18c2ab2` F3 (D45),
-  `710b448` F2 (D44). Before the fixes, `npm run api:sync && npm run
+  `710b448` F2 (D44), `4b39daa` the tour id rule of the by-id form
+  (D44). Before the fixes, `npm run api:sync && npm run
   api:types` gave no diff. Tests: new cases in `jobFilters.test.ts`,
   `TourUserPicker.test.tsx`, `TourCreditsPage.test.tsx`, `TourModerationPage.test.tsx`,
   `TourJobsPage.test.tsx` and `validations.test.ts`; the browser spec checks
   that the by-id form shows. Mutation checks (each change made, run, then
   restored): F1 without the int4 cap, 8 tests failed; F3 without the
   later-page branch, 2 moderation tests failed and 1 jobs test failed; F2
-  without the tab switch and the 404 branch, 3 tests failed. Full gates
+  without the tab switch and the 404 branch, 3 tests failed; the old tour
+  id rule, 4 tests failed (`.`, `..`, `a%2Fb`). Full gates
   pass (see Outcomes). Logs: `tours-v2/lanes/admin/fix2_*.log`.
 
 ## Decision Log
@@ -807,8 +809,12 @@ Tests added by this lane:
   with no search, so the admin still could not find one reported tour (D9
   stays). The form has the tour id and a required reason, and two buttons:
   "Flag tour" and "Reject tour" (no approve: a tour that needs approval is
-  in a tab). The id is a path segment, so the schema refuses whitespace,
-  `/`, `?` and `#`; a pasted viewer link is refused, not parsed. A 404 goes
+  in a tab). The id is a path segment and tour ids are UUIDs, so the
+  schema allows only letters, digits, `-` and `_`. This also refuses `.` and
+  `..`: `encodeURIComponent` keeps dots and the URL parser removes dot
+  segments, so `..` would send the POST to `/admin/moderation` (fixed in
+  `4b39daa` after a self-check). A pasted viewer link is refused, not
+  parsed. A 404 goes
   to the tour id field ("No tour has this id, or the tour is deleted."), a
   422 maps onto the reason. The admin cannot see the tour first (G3), so
   the success toast names the tour that changed ("title (id)"), and the page
@@ -903,7 +909,7 @@ about 3). Logs: `tours-v2/lanes/admin/fix_full_*.log` and
 
 The browser runs logged the same known messages as above.
 
-Full gates after the second review fixes (repo HEAD `710b448`, backend
+Full gates after the second review fixes (repo HEAD `4b39daa`, backend
 `360ghar-backend` HEAD `d7258b4`, same `docs/openapi.json`). Logs:
 `tours-v2/lanes/admin/fix2_full_*.log` (`fix2_full_summary.log` has the
 order, times and exit codes), `fix2_browser_tours.log` and
@@ -916,7 +922,7 @@ order, times and exit codes), `fix2_browser_tours.log` and
 | `npm run typecheck` | pass |
 | `npm run typecheck:tests` | pass |
 | `npm run lint` | pass (0 warnings) |
-| `npm test` | pass, 679 tests in 111 files (650 before these fixes) |
+| `npm test` | pass, 683 tests in 111 files (650 before these fixes) |
 | `npm run build` | pass |
 | `npx playwright test tests/browser/tours.spec.ts` | pass, 7 tests |
 | `npm run test:browser` | pass, 35 tests |
@@ -927,9 +933,9 @@ Commits of this lane, oldest first: `81bcb05` plan, `81042a3` T1, `c65fd34`
 T2, `f701e1a` T3, `3654e18` T4, `7981129` and `6d6e790` T5, `3ad740b`,
 `76127b9` and `3a63a27` T6, `b627712` T7 code, `16f601b` T7 docs, the
 review fixes `47d1bce`, `7526327` and `3d1014e`, the docs commit
-`0db1794`, the second review fixes `6fc5566`, `18c2ab2` and `710b448`, and
-the docs commit "docs(tours-admin): record the second review fixes F1 to
-F3". `1b84ffa` is the
+`0db1794`, the second review fixes `6fc5566`, `18c2ab2`, `710b448` and
+`4b39daa`, the docs commit `2450e3d`, and the docs commit
+"docs(tours-admin): record the gate results of the second review fixes". `1b84ffa` is the
 owner's build-config commit, not lane work.
 
 Known limits (not fixed in this lane):
@@ -1029,12 +1035,12 @@ which changes only Markdown), backend OpenAPI from `360ghar-backend`
 - NOT-RUN: the same items as above.
 
 2026-12-21, second review fixes F1 to F3, `360ghar-admin-dashboard` at
-`710b448` (plus the docs commit, which changes only Markdown), same backend
+`4b39daa` (plus the docs commits, which change only Markdown), same backend
 OpenAPI (`360ghar-backend` HEAD `d7258b4`):
 
 - `npm run api:sync && npm run api:types`: pass; generated files clean.
 - `npm run typecheck`, `npm run typecheck:tests`, `npm run lint`: pass.
-- `npm test`: pass, 679 tests in 111 files.
+- `npm test`: pass, 683 tests in 111 files.
 - `npm run build`: pass.
 - `npx playwright test tests/browser/tours.spec.ts`: pass, 7 tests.
 - `npm run test:browser`: pass, 35 tests.
