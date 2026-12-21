@@ -336,23 +336,35 @@ describe('TourCreditsPage', () => {
     expect(mocks.setEntitlement).toHaveBeenCalledOnce()
   })
 
-  /** Saves a grant of 500, then gives the page `next` and renders it again through a credit adjustment. */
-  const saveThenRead = async (next: Omit<CreditsResult, 'refetch'>) => {
+  /** Saves a grant of 500 for user 5. */
+  const saveGrant500 = async () => {
     renderAt('/tours/credits/5')
-    const grant = screen.getByLabelText('Monthly grant')
-    fireEvent.change(grant, { target: { value: '500' } })
+    fireEvent.change(screen.getByLabelText('Monthly grant'), { target: { value: '500' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save tier' }))
     await waitFor(() => expect(mocks.toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Tier saved' })))
-
+  }
+  /** Gives the page `next` and renders it again through a credit adjustment. */
+  const readAgain = async (next: Omit<CreditsResult, 'refetch'>) => {
     mocks.credits = () => ({ ...next, refetch: mocks.refetch })
-    fireEvent.change(screen.getByLabelText('Credits to add or take away'), { target: { value: '10' } })
+    const adjusted = mocks.adjust.mock.calls.length
+    const delta = screen.getByLabelText('Credits to add or take away')
+    fireEvent.change(delta, { target: { value: '10' } })
     fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Goodwill credits' } })
     fireEvent.click(screen.getByRole('button', { name: 'Adjust credits' }))
-    expect(await screen.findByRole('table', { name: 'Adjustments in this session' })).toBeInTheDocument()
-
-    fireEvent.change(grant, { target: { value: '' } })
+    await waitFor(() => expect(mocks.adjust).toHaveBeenCalledTimes(adjusted + 1))
+    // The form is empty again after the session row is added, so the page rendered again.
+    await waitFor(() => expect(delta).toHaveValue(''))
+  }
+  /** Sends an empty grant and returns the confirm dialog. */
+  const confirmEmptyGrant = () => {
+    fireEvent.change(screen.getByLabelText('Monthly grant'), { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save tier' }))
     return screen.findByRole('alertdialog')
+  }
+  const saveThenRead = async (next: Omit<CreditsResult, 'refetch'>) => {
+    await saveGrant500()
+    await readAgain(next)
+    return confirmEmptyGrant()
   }
   // Another admin set 800.
   const otherAdminGrant = summaryOf(5, { monthly_grant: 800, granted_by: 2 })
@@ -367,6 +379,19 @@ describe('TourCreditsPage', () => {
   it('keeps the saved grant when a read that started before the save ends after it', async () => {
     const confirm = await saveThenRead({ currentData: otherAdminGrant, isFetching: false, startedTimeStamp: Date.now() - 1000 })
     expect(confirm).toHaveTextContent('The current grant is 500 credits a month.')
+  })
+
+  it.each([
+    ['runs', { isFetching: true }],
+    ['fails', { isFetching: false, error: { status: 500, data: { error: { code: 'INTERNAL_ERROR', message: 'Database is busy' } } } }],
+  ] as const)('keeps a newer summary when a later read %s', async (_label, state) => {
+    await saveGrant500()
+    await readAgain({ currentData: otherAdminGrant, isFetching: false, startedTimeStamp: Date.now() + 1000 })
+    // The next read runs or fails. RTK Query keeps the summary of the newer read.
+    await readAgain({ currentData: otherAdminGrant, startedTimeStamp: Date.now() + 2000, ...state })
+    const confirm = await confirmEmptyGrant()
+    expect(confirm).toHaveTextContent('The current grant is 800 credits a month.')
+    expect(confirm).not.toHaveTextContent('500')
   })
 
   it.each([

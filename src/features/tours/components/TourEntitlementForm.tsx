@@ -84,12 +84,13 @@ export function TourEntitlementForm({ userId, summary, summaryReadAt }: TourEnti
   // The body that waits for the confirm step. It stays set while the dialog closes, so the text does not change.
   const [pendingDefault, setPendingDefault] = useState<TourEntitlementFormValues | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
-  // The last entitlement that this form saved, and when the form sent it. The summary wins only when its read started
-  // after the save was sent. A read that started before the save, a read that still runs and a failed read keep the
-  // save: the refetch after the save can fail or still run, and an older read can end after the save.
+  // The last entitlement that this form saved, and when the form sent it. The refetch after the save can fail or still
+  // run, and a read that started before the save can end after it: until then the confirm step reads the save. When a
+  // read that started after the save gives the summary, the save is old and the form forgets it. RTK Query applies the
+  // result of the latest read only, so no older read can follow, and a later read that runs or fails keeps that summary.
   const [saved, setSaved] = useState<{ entitlement: TourEntitlementResponse; sentAt: number } | null>(null)
-  const summaryIsNewer = saved !== null && summaryReadAt !== undefined && summaryReadAt > saved.sentAt
-  const lastSave = saved !== null && !summaryIsNewer ? saved.entitlement : null
+  if (saved !== null && summaryReadAt !== undefined && summaryReadAt > saved.sentAt) setSaved(null)
+  const lastSave = saved !== null && !(summaryReadAt !== undefined && summaryReadAt > saved.sentAt) ? saved.entitlement : null
   // A save in this form makes the entitlement admin-set, also when the response has no granted_by.
   const adminSet = summary.granted_by != null || lastSave !== null
   const current: CurrentGrant =
