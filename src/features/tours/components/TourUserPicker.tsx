@@ -1,8 +1,11 @@
 import { useId, useState } from 'react'
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ErrorState } from '@/components/ui/error-state'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { LoadingState } from '@/components/ui/loading-state'
 import { useGetUsersQuery } from '@/features/users/api/usersApi'
 import { useDebounce } from '@/hooks/useDebounce'
 import type { AdminUser } from '@/types'
@@ -47,7 +50,9 @@ export function TourUserPicker({ value, onChange, label = 'User', id }: TourUser
   // The debounced query lags the input. Show results only for the text in the input, so a click cannot pick a user
   // of an older text.
   const settled = showSearch && q === term
-  const searching = showSearch && (!settled || (search.error === undefined && !search.currentData))
+  // A retry after a failed search keeps the error until the new result: show the loading state for it.
+  const failed = settled && search.error !== undefined && !search.isFetching
+  const searching = showSearch && (!settled || (search.error === undefined && !search.currentData) || (search.error !== undefined && search.isFetching))
   const users = search.currentData?.items ?? []
 
   const pick = (userId: number, userLabel?: string) => {
@@ -97,16 +102,20 @@ export function TourUserPicker({ value, onChange, label = 'User', id }: TourUser
                 Use user #{typedId}
               </button>
             )}
-            {settled && search.error !== undefined && (
-              <p role="alert" className="px-2 py-1.5 text-xs text-destructive">Could not search users.</p>
+            {failed && (
+              <ErrorState
+                size="sm"
+                title="Could not search users"
+                error={search.error}
+                onRetry={() => { void search.refetch() }}
+                retryLabel="Search again"
+              />
             )}
-            {searching && (
-              <p className="px-2 py-1.5 text-xs text-muted-foreground" aria-live="polite">Searching users…</p>
+            {searching && <LoadingState type="spinner" text="Searching users…" className="p-2" />}
+            {settled && !failed && !searching && search.currentData && users.length === 0 && (
+              <EmptyState size="sm" title="No users found" description={`No users match “${q}”.`} />
             )}
-            {settled && search.currentData && users.length === 0 && (
-              <p className="px-2 py-1.5 text-xs text-muted-foreground">No users match “{q}”.</p>
-            )}
-            {settled && users.length > 0 && (
+            {settled && !failed && !searching && users.length > 0 && (
               <ul aria-label="Matching users" className="max-h-64 overflow-y-auto">
                 {users.map((user) => {
                   const userLabel = tourUserLabel(user)

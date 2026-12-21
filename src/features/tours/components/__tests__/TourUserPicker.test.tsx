@@ -5,7 +5,7 @@ import { TourUserPicker } from '../TourUserPicker'
 
 const mocks = vi.hoisted(() => ({
   usersArgs: vi.fn(),
-  result: { currentData: undefined as unknown, error: undefined as unknown },
+  result: { currentData: undefined as unknown, error: undefined as unknown, isFetching: false, refetch: vi.fn() },
 }))
 
 vi.mock('@/features/users/api/usersApi', () => ({
@@ -35,7 +35,7 @@ describe('TourUserPicker', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     mocks.usersArgs.mockReset()
-    mocks.result = { currentData: undefined, error: undefined }
+    mocks.result = { ...mocks.result, currentData: undefined, error: undefined, isFetching: false, refetch: vi.fn() }
   })
 
   afterEach(() => {
@@ -60,6 +60,7 @@ describe('TourUserPicker', () => {
 
   it('calls onChange with the id of the picked user', () => {
     mocks.result = {
+      ...mocks.result,
       currentData: { items: [user(5, 'Rahul Sharma', 'user'), user(6, null, 'agent')], has_more: false },
       error: undefined,
     }
@@ -75,7 +76,7 @@ describe('TourUserPicker', () => {
   })
 
   it('hides the results of an older text while the debounce of the new text runs', () => {
-    mocks.result = { currentData: { items: [user(5, 'Rahul Sharma', 'user')], has_more: false }, error: undefined }
+    mocks.result = { ...mocks.result, currentData: { items: [user(5, 'Rahul Sharma', 'user')], has_more: false }, error: undefined }
     const { input, onChange } = renderPicker()
     fireEvent.change(input, { target: { value: 'Rahul' } })
     act(() => { vi.advanceTimersByTime(300) })
@@ -84,13 +85,13 @@ describe('TourUserPicker', () => {
     // The query still has "Rahul" for 300 ms. Its result must not show next to "Ravi".
     fireEvent.change(input, { target: { value: 'Ravi' } })
     expect(screen.queryByRole('button', { name: 'Rahul Sharma · #5 · user' })).not.toBeInTheDocument()
-    expect(screen.getByText('Searching users…')).toBeInTheDocument()
+    expect(screen.getByRole('status', { name: 'Searching users…' })).toBeInTheDocument()
     expect(onChange).not.toHaveBeenCalled()
 
-    mocks.result = { currentData: { items: [user(6, 'Ravi Kumar', 'user')], has_more: false }, error: undefined }
+    mocks.result = { ...mocks.result, currentData: { items: [user(6, 'Ravi Kumar', 'user')], has_more: false }, error: undefined }
     act(() => { vi.advanceTimersByTime(300) })
     expect(screen.getByRole('button', { name: 'Ravi Kumar · #6 · user' })).toBeInTheDocument()
-    expect(screen.queryByText('Searching users…')).not.toBeInTheDocument()
+    expect(screen.queryByRole('status', { name: 'Searching users…' })).not.toBeInTheDocument()
   })
 
   it('offers the typed id "#12" and does not search for it', () => {
@@ -104,7 +105,7 @@ describe('TourUserPicker', () => {
   })
 
   it('searches a 10-digit phone number and does not offer it as a user id', () => {
-    mocks.result = { currentData: { items: [user(9, 'Phone Owner', 'user')], has_more: false }, error: undefined }
+    mocks.result = { ...mocks.result, currentData: { items: [user(9, 'Phone Owner', 'user')], has_more: false }, error: undefined }
     const { input, onChange } = renderPicker()
     fireEvent.change(input, { target: { value: '9876543210' } })
     act(() => { vi.advanceTimersByTime(300) })
@@ -124,17 +125,35 @@ describe('TourUserPicker', () => {
     expect(screen.queryByRole('button', { name: /^Use user #/ })).not.toBeInTheDocument()
   })
 
-  it('shows the empty and error texts of the search', () => {
-    mocks.result = { currentData: { items: [], has_more: false }, error: undefined }
+  it('shows the shared empty state for a search with no users', () => {
+    mocks.result = { ...mocks.result, currentData: { items: [], has_more: false }, error: undefined }
     const { input } = renderPicker()
     fireEvent.change(input, { target: { value: 'zz' } })
     act(() => { vi.advanceTimersByTime(300) })
+    expect(screen.getByRole('heading', { name: 'No users found' })).toBeInTheDocument()
     expect(screen.getByText('No users match “zz”.')).toBeInTheDocument()
+  })
 
-    mocks.result = { currentData: undefined, error: { status: 500 } }
+  it('shows the shared error state, and searches the same text again', () => {
+    mocks.result = { ...mocks.result, currentData: undefined, error: { status: 500 } }
+    const { input } = renderPicker()
     fireEvent.change(input, { target: { value: 'zzz' } })
     act(() => { vi.advanceTimersByTime(300) })
-    expect(screen.getByRole('alert')).toHaveTextContent('Could not search users.')
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not search users')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Search again' }))
+    expect(mocks.result.refetch).toHaveBeenCalledTimes(1)
+    expect(input).toHaveValue('zzz')
+
+    // While the retry runs, the error of the last try stays in the result: show the loading state.
+    mocks.result = { ...mocks.result, isFetching: true }
+    fireEvent.change(input, { target: { value: 'zzz ' } })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByRole('status', { name: 'Searching users…' })).toBeInTheDocument()
+
+    mocks.result = { ...mocks.result, isFetching: false, currentData: { items: [user(9, 'Zara Khan', 'user')], has_more: false }, error: undefined }
+    fireEvent.change(input, { target: { value: 'zzz' } })
+    expect(screen.getByRole('button', { name: 'Zara Khan · #9 · user' })).toBeInTheDocument()
   })
 
   it('shows the selected user and clears it', () => {
