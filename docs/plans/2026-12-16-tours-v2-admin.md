@@ -1,7 +1,8 @@
 # Tours v2 P0: admin pages for tour jobs, credits and moderation
 
-Status: done for P0 (T1 to T7 and the review fixes F1 to F5, 2026-12-19).
-Gaps G1 to G5 go to the backend lane (P1). Phase: tours v2 P0 (continuation run). Lane: `admin`.
+Status: done for P0 (T1 to T7, the review fixes F1 to F5 on 2026-12-19, and
+the second review fixes F1 to F3 on 2026-12-21).
+Gaps G1 to G7 go to the backend lane (P1). Phase: tours v2 P0 (continuation run). Lane: `admin`.
 Design: `360-tours/docs/design/2026-12-15-tours-v2-design.md`, WS0 item 6
 ("Admin") and WS6 P1 ("Moderation before a self-serve tour goes public").
 
@@ -242,6 +243,10 @@ path ids pass through `encodeURIComponent`.
   characters"); approve accepts an empty note, else 3 to 1000.
 - `toTourModerationRequest(values): AdminTourModerationRequest` omits an empty
   note.
+- `tourModerateByIdSchema` (D44): `tour_id` trimmed, 1 to 36 characters, no
+  whitespace, `/`, `?` or `#` ("Enter a tour id of 1 to 36 characters, with
+  no spaces or slashes"); `note` trimmed, 3 to 1000 characters (always
+  required, because the form offers only flag and reject).
 - Export the input and output types (`z.input` / `z.output`) for each schema.
 - `ADJUST_NOTE_MAX` and `MODERATION_NOTE_MAX` are exported (the forms use them
   as `maxLength`). The other limits are local to the file (D37).
@@ -251,11 +256,13 @@ path ids pass through `encodeURIComponent`.
 - `TourJobFilters = { status?: AIJobStatus; job_type?: AIJobType; queue?:
   AIJobQueue; user_id?: number; tour_id?: string }`.
 - `parseTourJobFilters(params: URLSearchParams): TourJobFilters`: drops
-  unknown enum values, a user id that is not a positive safe integer, and a
+  unknown enum values, a user id that `parseUserIdParam` refuses, and a
   tour id that is empty or longer than 36 characters.
 - `tourJobFiltersToSearchParams(filters): URLSearchParams`.
 - `tourJobFiltersKey(filters): string`: stable key for `resetKey`.
-- `parseUserIdParam(value: string | null | undefined): number | null`.
+- `parseUserIdParam(value: string | null | undefined): number | null`: decimal
+  digits only, from 1 to `TOUR_USER_ID_MAX` (2147483647, the int4 maximum;
+  D43).
 - `TOUR_ID_MAX_LENGTH` (36), added in T2 (D16).
 
 ### Credit helpers: `src/features/tours/lib/credits.ts` (T4, D24)
@@ -280,7 +287,8 @@ path ids pass through `encodeURIComponent`.
   `components/CreditLedgerPanel.tsx`, `pages/TourCreditsPage.tsx`.
 - Moderation: `components/TourModerationCard.tsx` (also exports
   `TOUR_MODERATION_ACTION_VARIANTS`; D28),
-  `components/TourModerationDialog.tsx`, `pages/TourModerationPage.tsx`.
+  `components/TourModerationDialog.tsx`,
+  `components/TourModerateByIdForm.tsx` (D44), `pages/TourModerationPage.tsx`.
 - Each page has a default export and a named export (flatmates pattern).
   Each component file stays under 300 lines.
 
@@ -392,6 +400,19 @@ Tests added by this lane:
   number), or the default grant of each tier. Today the summary gives only
   the effective grant, so the form cannot show if an admin set the grant
   (D40).
+- G6 (second review F1, D43): the `user_id` path and query parameters of
+  `/admin/tours/*` have no upper limit (only `gt=0` on the jobs filter).
+  `ai_jobs.user_id` and `tour_entitlements.user_id` are `INTEGER`, so
+  `GET /admin/tours/jobs?user_id=9876543210` fails with 500. The reviewer
+  reproduced the DataError "integer out of range" with a SQLAlchemy probe on
+  the local test database; this lane did not run a backend. Add
+  `le=2147483647` (a 422 instead of a 500).
+  `users.id` is `BIGINT`, so the entitlement and adjust routes give 404
+  `USER_NOT_FOUND` for such an id before they touch the `INTEGER` columns.
+- G7 (second review F2, D44): nothing in P0 flags a tour. `flag_tour` in
+  `app/services/tour/moderation.py` has no caller; only the admin POST
+  writes moderation state. The Flagged tab fills only from admin actions
+  until a user report route or the vision check calls `flag_tour`.
 - Backend note (not a gap today): the moderation item has no actor kind for
   `moderated_by`. The card shows "by admin #n" (D31). If a later phase lets
   users flag tours, the item must tell an admin action from a user flag.
@@ -491,6 +512,19 @@ Tests added by this lane:
   Outcomes). Logs: `tours-v2/lanes/admin/fix_*.log`. The repo pre-commit
   hook did not run on commit (Husky is not the git hooks path in this
   clone), so every gate ran by hand.
+- [x] 2026-12-21 Second review fixes. An independent review of
+  `ec69c6c..0db1794` reported F1 to F3; all three were real (F1 with one
+  detail changed: `users.id` is `BIGINT`, so only the jobs filter gives 500;
+  the credits routes give 404). `6fc5566` F1 (D43), `18c2ab2` F3 (D45),
+  `710b448` F2 (D44). Before the fixes, `npm run api:sync && npm run
+  api:types` gave no diff. Tests: new cases in `jobFilters.test.ts`,
+  `TourUserPicker.test.tsx`, `TourCreditsPage.test.tsx`, `TourModerationPage.test.tsx`,
+  `TourJobsPage.test.tsx` and `validations.test.ts`; the browser spec checks
+  that the by-id form shows. Mutation checks (each change made, run, then
+  restored): F1 without the int4 cap, 8 tests failed; F3 without the
+  later-page branch, 2 moderation tests failed and 1 jobs test failed; F2
+  without the tab switch and the 404 branch, 3 tests failed. Full gates
+  pass (see Outcomes). Logs: `tours-v2/lanes/admin/fix2_*.log`.
 
 ## Decision Log
 
@@ -760,6 +794,37 @@ Tests added by this lane:
   filters or a URL change from outside: the pending debounce still holds the
   old id for 300 ms and must not write it back.
 
+- D43 (2026-12-21, second review F1) `parseUserIdParam` accepts 1 to
+  `TOUR_USER_ID_MAX` (2147483647). Reason: `ai_jobs.user_id` and
+  `tour_entitlements.user_id` are `INTEGER`, so no tour data can belong to a
+  larger id, and the jobs filter gave 500 for one (G6). The user picker
+  searches a 10-digit phone number such as `9876543210` and does not offer
+  "Use user #9876543210". A larger id in `?user_id=` or in
+  `/tours/credits/:userId` is dropped, so the page shows the picker only.
+- D44 (2026-12-21, second review F2) The moderation page gets a "Flag or
+  reject a tour by id" form between the header and the tabs, not a "Not
+  reviewed" tab. Reason: the `none` list holds every tour, oldest first,
+  with no search, so the admin still could not find one reported tour (D9
+  stays). The form has the tour id and a required reason, and two buttons:
+  "Flag tour" and "Reject tour" (no approve: a tour that needs approval is
+  in a tab). The id is a path segment, so the schema refuses whitespace,
+  `/`, `?` and `#`; a pasted viewer link is refused, not parsed. A 404 goes
+  to the tour id field ("No tour has this id, or the tour is deleted."), a
+  422 maps onto the reason. The admin cannot see the tour first (G3), so
+  the success toast names the tour that changed ("title (id)"), and the page
+  selects the tab that now holds the tour. The Flagged empty state points to
+  the form. The button names end with "tour", so they differ from the card
+  buttons "Flag" and "Reject".
+- D45 (2026-12-21, second review F3) When a page is empty and a previous
+  page exists, the moderation page shows "No more <status> tours on this
+  page" and the jobs page shows "No more jobs on this page", each with a
+  "Go to the first page" button (`pager.reset`). The pager stays. The full
+  empty state shows only on page 1. Reason: after the last tours of page 2
+  are moderated (or the jobs of page 2 leave a status filter), the refetch
+  gives no items, but earlier pages still hold items. A render branch, not
+  an automatic `pager.prev()`: an effect would need guards for the refetch
+  window. The jobs page had the same branch, so it got the same fix.
+
 ## Outcomes
 
 Lane result (2026-12-19): done. The three admin pages work against the
@@ -791,7 +856,9 @@ What works:
   public can see has an "Open in viewer" link; a flagged, rejected, draft,
   archived or private tour has a disabled control with the reason (D39).
   Approve, reject and flag go through one dialog; reject and flag need a
-  note. A 422 maps onto the note field.
+  note. A 422 maps onto the note field. A "Flag or reject a tour by id"
+  form handles a tour that no admin reviewed, which is in no tab (D44). An
+  empty later page says "No more ... tours on this page" (D45).
 - **Navigation and access:** the "360 Tours" group is the last child of
   `Admin Tools` (sidebar, command palette, breadcrumbs). An agent does not see
   it, and a direct URL sends an agent to `/access-denied`.
@@ -836,11 +903,33 @@ about 3). Logs: `tours-v2/lanes/admin/fix_full_*.log` and
 
 The browser runs logged the same known messages as above.
 
+Full gates after the second review fixes (repo HEAD `710b448`, backend
+`360ghar-backend` HEAD `d7258b4`, same `docs/openapi.json`). Logs:
+`tours-v2/lanes/admin/fix2_full_*.log` (`fix2_full_summary.log` has the
+order, times and exit codes), `fix2_browser_tours.log` and
+`fix2_browser_all.log`.
+
+| Gate | Result |
+| --- | --- |
+| `npm run api:sync && npm run api:types` | pass |
+| `git diff --stat -- openapi/openapi.json src/lib/api/schema.gen.ts` | clean |
+| `npm run typecheck` | pass |
+| `npm run typecheck:tests` | pass |
+| `npm run lint` | pass (0 warnings) |
+| `npm test` | pass, 679 tests in 111 files (650 before these fixes) |
+| `npm run build` | pass |
+| `npx playwright test tests/browser/tours.spec.ts` | pass, 7 tests |
+| `npm run test:browser` | pass, 35 tests |
+
+The browser runs logged the same known messages as above.
+
 Commits of this lane, oldest first: `81bcb05` plan, `81042a3` T1, `c65fd34`
 T2, `f701e1a` T3, `3654e18` T4, `7981129` and `6d6e790` T5, `3ad740b`,
 `76127b9` and `3a63a27` T6, `b627712` T7 code, `16f601b` T7 docs, the
-review fixes `47d1bce`, `7526327` and `3d1014e`, and the docs commit
-"docs(tours-admin): record the review fixes F1 to F5". `1b84ffa` is the
+review fixes `47d1bce`, `7526327` and `3d1014e`, the docs commit
+`0db1794`, the second review fixes `6fc5566`, `18c2ab2` and `710b448`, and
+the docs commit "docs(tours-admin): record the second review fixes F1 to
+F3". `1b84ffa` is the
 owner's build-config commit, not lane work.
 
 Known limits (not fixed in this lane):
@@ -857,6 +946,11 @@ Known limits (not fixed in this lane):
 - The ledger panel is not the full history (G1).
 - "by admin #n" assumes that only admins moderate (D31, backend note).
 - A person has not looked at the screenshots yet (NOT-RUN).
+- Nothing in P0 flags tours automatically (G7). The Flagged tab fills only
+  when an admin flags a tour, for example with the by-id form (D44), until
+  the backend vision check or a user report route lands.
+- The backend gives 500, not 422, for a user id above the int4 maximum in
+  the jobs filter (G6). The dashboard never sends one (D43).
 
 ## Docs notes for the phase docs step
 
@@ -897,6 +991,11 @@ Admin dashboard (`360ghar-admin-dashboard`), admin role only. Sidebar:
    it. "Open in viewer" shows only for a tour that the public can see. For a
    flagged, rejected, draft, archived or private tour, the card shows why
    the preview is not available.
+   - A tour that no admin reviewed is in no tab. To hide it, enter its id
+     and a reason in "Flag or reject a tour by id", then click "Flag tour"
+     or "Reject tour". The page then shows the tab that holds the tour. In
+     P0 nothing flags tours automatically, so the Flagged tab fills only from
+     admin actions.
 4. **Agents** do not see "360 Tours". A direct URL opens `/access-denied`.
 
 ### For `360-tours/docs/VERIFICATION_LOG.md`
@@ -928,3 +1027,16 @@ which changes only Markdown), backend OpenAPI from `360ghar-backend`
 - `npx playwright test tests/browser/tours.spec.ts`: pass, 7 tests.
 - `npm run test:browser`: pass, 35 tests.
 - NOT-RUN: the same items as above.
+
+2026-12-21, second review fixes F1 to F3, `360ghar-admin-dashboard` at
+`710b448` (plus the docs commit, which changes only Markdown), same backend
+OpenAPI (`360ghar-backend` HEAD `d7258b4`):
+
+- `npm run api:sync && npm run api:types`: pass; generated files clean.
+- `npm run typecheck`, `npm run typecheck:tests`, `npm run lint`: pass.
+- `npm test`: pass, 679 tests in 111 files.
+- `npm run build`: pass.
+- `npx playwright test tests/browser/tours.spec.ts`: pass, 7 tests.
+- `npm run test:browser`: pass, 35 tests.
+- NOT-RUN: the same items as above, and the by-id form against a live
+  backend.
