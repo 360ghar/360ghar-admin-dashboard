@@ -136,8 +136,7 @@ On existing schemas that the dashboard uses:
 
 ### Baseline (HEAD `1b84ffa`, 2026-12-18)
 
-Ran in this lane before the plan; logs in
-`/Users/sakshammittal/.claude-personal/projects/-Users-sakshammittal-Documents-Personal--360ghar-360ghar/97b1365b-cb9c-42d8-bb52-8c93438da179/tours-v2/lanes/admin/`:
+Ran in this lane before the plan; the logs are kept outside the repo:
 
 - `npm run typecheck`: pass.
 - `npm run typecheck:tests`: pass.
@@ -310,8 +309,8 @@ path ids pass through `encodeURIComponent`.
 
 Each task ends with its gates green and its own paths committed with explicit
 paths (`git add <new paths>` first, then `git commit -m "..." -- <paths>`).
-Check `git config user.email` prints `saksham1991999@gmail.com` before each
-commit. Per-task gates, from the repo root:
+Check that `git config user.email` prints the commit identity of the repo
+owner before each commit. Per-task gates, from the repo root:
 `npm run typecheck && npm run typecheck:tests && npm run lint && npm test`.
 
 1. **T1 Sync the backend OpenAPI.** Run `npm run api:sync && npm run

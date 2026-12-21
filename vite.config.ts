@@ -79,6 +79,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     build: {
+      // The lazy Beams chunk (three.js, auth screens only) is about 920 kB. Other chunks are below 500 kB.
       chunkSizeWarningLimit: 1000,
       rollupOptions: {
         output: {
