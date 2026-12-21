@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AdminTourJobsQuery } from '@/types/tours'
 import {
+  TOUR_USER_ID_MAX,
   parseTourJobFilters,
   parseUserIdParam,
   tourJobFiltersKey,
@@ -40,7 +41,7 @@ describe('tour job filters in the URL', () => {
     expect(parseTourJobFilters(new URLSearchParams('job_type=future_type&status=failed'))).toEqual({ status: 'failed' })
   })
 
-  it.each(['0', '-3', '1.5', '1e3', 'abc', '', '9007199254740993', ' 5x'])('drops the user id %j', (userId) => {
+  it.each(['0', '-3', '1.5', '1e3', 'abc', '', '9007199254740993', ' 5x', '9876543210', '2147483648'])('drops the user id %j', (userId) => {
     expect(parseTourJobFilters(new URLSearchParams({ user_id: userId, queue: 'cpu' }))).toEqual({ queue: 'cpu' })
   })
 
@@ -71,13 +72,18 @@ describe('tourJobFiltersKey', () => {
 })
 
 describe('parseUserIdParam', () => {
-  it('reads a positive whole number', () => {
+  it('reads a positive whole number up to the int4 maximum of the tours tables', () => {
     expect(parseUserIdParam('5')).toBe(5)
     expect(parseUserIdParam(' 42 ')).toBe(42)
-    expect(parseUserIdParam(String(Number.MAX_SAFE_INTEGER))).toBe(Number.MAX_SAFE_INTEGER)
+    expect(TOUR_USER_ID_MAX).toBe(2_147_483_647)
+    expect(parseUserIdParam('2147483647')).toBe(TOUR_USER_ID_MAX)
   })
 
-  it.each([null, undefined, '', '  ', '0', '-1', '+5', '1.5', '1e3', '0x10', '#5', 'abc', '9007199254740993'])(
+  it.each([
+    null, undefined, '', '  ', '0', '-1', '+5', '1.5', '1e3', '0x10', '#5', 'abc',
+    // Above the int4 maximum: a 10-digit phone number, the maximum + 1, the largest safe integer and more.
+    '9876543210', '2147483648', String(Number.MAX_SAFE_INTEGER), '9007199254740993',
+  ])(
     'gives null for %j',
     (value) => {
       expect(parseUserIdParam(value)).toBeNull()

@@ -16,12 +16,22 @@ export const TOUR_ID_MAX_LENGTH = 36
 /** Fixed order of the URL keys, so the same filters always give the same URL and the same key. */
 const FILTER_KEYS = ['status', 'job_type', 'queue', 'user_id', 'tour_id'] as const satisfies readonly (keyof TourJobFilters)[]
 
-/** A positive safe integer written in decimal digits, else null. `#5`, `+5`, `1e3` and `0x10` give null. */
+/**
+ * The largest user id of the tours tables. `ai_jobs.user_id` and `tour_entitlements.user_id` are `INTEGER`
+ * (int4) columns, so no tour data can belong to a larger id. The backend does not limit the `user_id`
+ * parameters: a larger id in the jobs filter makes `GET /admin/tours/jobs` fail with 500.
+ */
+export const TOUR_USER_ID_MAX = 2_147_483_647
+
+/**
+ * A user id from 1 to `TOUR_USER_ID_MAX`, written in decimal digits, else null. `#5`, `+5`, `1e3` and `0x10`
+ * give null. A 10-digit phone number such as `9876543210` is larger than the maximum, so it gives null too.
+ */
 export function parseUserIdParam(value: string | null | undefined): number | null {
   const text = value?.trim() ?? ''
   if (!/^\d+$/.test(text)) return null
   const id = Number(text)
-  return Number.isSafeInteger(id) && id > 0 ? id : null
+  return id > 0 && id <= TOUR_USER_ID_MAX ? id : null
 }
 
 /** Read the filters from the URL. Unknown enum values, a bad user id and a bad tour id are dropped. */

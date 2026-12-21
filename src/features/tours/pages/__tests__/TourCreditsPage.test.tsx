@@ -374,8 +374,9 @@ describe('TourCreditsPage', () => {
     expect(screen.queryByRole('button', { name: 'Save tier' })).not.toBeInTheDocument()
   })
 
-  it('shows the picker for a user id that is not a number', () => {
-    renderAt('/tours/credits/abc')
+  it.each(['abc', '9876543210'])('shows the picker only for the user id %j', (userId) => {
+    // 9876543210 is larger than the int4 maximum of the tours tables, so no tour data can belong to it.
+    renderAt(`/tours/credits/${userId}`)
     expect(screen.getByLabelText('User')).toBeInTheDocument()
     expect(screen.getByText('Find a user to see tour credits')).toBeInTheDocument()
     expect(mocks.creditsArgs).not.toHaveBeenCalled()

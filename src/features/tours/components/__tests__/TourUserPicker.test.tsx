@@ -84,6 +84,27 @@ describe('TourUserPicker', () => {
     expect(onChange).toHaveBeenCalledWith(12)
   })
 
+  it('searches a 10-digit phone number and does not offer it as a user id', () => {
+    mocks.result = { currentData: { items: [user(9, 'Phone Owner', 'user')], has_more: false }, error: undefined }
+    const { input, onChange } = renderPicker()
+    fireEvent.change(input, { target: { value: '9876543210' } })
+    act(() => { vi.advanceTimersByTime(300) })
+
+    // The number is larger than the int4 maximum of the tours tables, so it cannot be a user id.
+    expect(mocks.usersArgs).toHaveBeenLastCalledWith({ q: '9876543210', limit: 10 }, { skip: false })
+    expect(screen.queryByRole('button', { name: /^Use user #/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Phone Owner · #9 · user' }))
+    expect(onChange).toHaveBeenCalledWith(9)
+  })
+
+  it('offers an id up to the int4 maximum only', () => {
+    const { input } = renderPicker()
+    fireEvent.change(input, { target: { value: '#2147483647' } })
+    expect(screen.getByRole('button', { name: 'Use user #2147483647' })).toBeInTheDocument()
+    fireEvent.change(input, { target: { value: '#2147483648' } })
+    expect(screen.queryByRole('button', { name: /^Use user #/ })).not.toBeInTheDocument()
+  })
+
   it('shows the empty and error texts of the search', () => {
     mocks.result = { currentData: { items: [], has_more: false }, error: undefined }
     const { input } = renderPicker()
