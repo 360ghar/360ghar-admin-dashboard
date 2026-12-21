@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { scheduleVisitSchema, visitFormSchema } from '../validations'
 
 describe.each([
-  [visitFormSchema, 'Date is required'],
-  [scheduleVisitSchema, 'Date and time are required'],
-] as const)('visit scheduling', (schema, required) => {
+  ['visitFormSchema', visitFormSchema, 'Date is required'],
+  ['scheduleVisitSchema', scheduleVisitSchema, 'Date and time are required'],
+] as const)('visit scheduling (%s)', (_name, schema, required) => {
   const fields = { user_id: 1, property_id: 2 }
 
   it.each([

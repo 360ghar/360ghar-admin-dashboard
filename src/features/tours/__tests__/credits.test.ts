@@ -24,4 +24,13 @@ describe('grantThisMonth', () => {
     } satisfies AdminTourCreditSummary
     expect(grantThisMonth(summary)).toBe(200)
   })
+
+  it('takes the refunds and the admin adjustments away from the balance', () => {
+    // 300 granted - 220 used + 40 refunded + 10 adjusted = 130.
+    const summary = {
+      tier: 'agent', monthly_grant: 500, period: '2026-12', balance: 130, used: 220, refunded: 40, adjusted: 10,
+      resets_at: '2027-01-01T00:00:00Z', costs: {}, user_id: 5, granted_by: 1,
+    } satisfies AdminTourCreditSummary
+    expect(grantThisMonth(summary)).toBe(300)
+  })
 })
