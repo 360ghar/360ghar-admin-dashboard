@@ -50,6 +50,7 @@ export const TOUR_JOB_TYPE_LABELS: Record<AIJobType, string> = {
   pano_derive: 'Make panorama tiles',
   tour_media_purge: 'Delete tour media',
   pano_stitch_v3: 'Stitch panorama v3 (GPU)',
+  pano_preprocess: 'Prepare panorama',
   floorplan_build: 'Build floor plan (GPU)',
   floorplan_render: 'Render floor plan (GPU)',
   video_to_tour: 'Video to tour (GPU)',
