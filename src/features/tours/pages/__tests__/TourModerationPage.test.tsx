@@ -380,12 +380,13 @@ describe('TourModerationPage', () => {
       ['an id longer than 36 characters', 'x'.repeat(37)],
       ['an id with a space', 'tour 1'],
       ['a link', 'https://tours.360ghar.com/view/t-1'],
+      ['the dot segment ..', '..'],
     ])('does not send %s or a short reason', async (_label, tourId) => {
       renderAt()
       fill(tourId, 'ab')
       fireEvent.click(within(form()).getByRole('button', { name: 'Flag tour' }))
 
-      expect(await within(form()).findByText('Enter a tour id of 1 to 36 characters, with no spaces or slashes')).toBeInTheDocument()
+      expect(await within(form()).findByText('Enter a tour id of 1 to 36 letters, digits, - or _')).toBeInTheDocument()
       expect(within(form()).getByText('Give a reason of 3 to 1000 characters')).toBeInTheDocument()
       expect(within(form()).getByLabelText('Tour id')).toHaveAttribute('aria-invalid', 'true')
       expect(mocks.moderate).not.toHaveBeenCalled()

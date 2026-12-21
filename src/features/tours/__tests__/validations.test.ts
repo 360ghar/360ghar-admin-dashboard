@@ -15,7 +15,7 @@ const GRANT_MESSAGE = 'Enter a whole number from 0 to 1,000,000, or leave it emp
 const DELTA_MESSAGE = 'Enter a whole number from -100,000 to 100,000, not 0'
 const ADJUST_NOTE_MESSAGE = 'Give a reason of 3 to 500 characters'
 const MODERATION_NOTE_MESSAGE = 'Give a reason of 3 to 1000 characters'
-const TOUR_ID_MESSAGE = 'Enter a tour id of 1 to 36 characters, with no spaces or slashes'
+const TOUR_ID_MESSAGE = 'Enter a tour id of 1 to 36 letters, digits, - or _'
 
 /** Messages of the issues on one field. */
 function fieldErrors(result: { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } }, field: string) {
@@ -123,7 +123,7 @@ describe('tourModerateByIdSchema', () => {
     expect(parse(uuid).success).toBe(true)
   })
 
-  it.each(['', '   ', 'x'.repeat(37), 'tour 1', 'a/b', 'a?b', 'a#b', 'https://tours.360ghar.com/view/t-1'])(
+  it.each(['', '   ', 'x'.repeat(37), 'tour 1', 'a/b', 'a?b', 'a#b', '.', '..', 'a%2Fb', 'https://tours.360ghar.com/view/t-1'])(
     'rejects the tour id %j',
     (tourId) => {
       expect(fieldErrors(parse(tourId), 'tour_id')[0]).toBe(TOUR_ID_MESSAGE)

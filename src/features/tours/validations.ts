@@ -18,7 +18,7 @@ const GRANT_MESSAGE = 'Enter a whole number from 0 to 1,000,000, or leave it emp
 const DELTA_MESSAGE = 'Enter a whole number from -100,000 to 100,000, not 0'
 const ADJUST_NOTE_MESSAGE = 'Give a reason of 3 to 500 characters'
 const MODERATION_NOTE_MESSAGE = 'Give a reason of 3 to 1000 characters'
-const TOUR_ID_MESSAGE = 'Enter a tour id of 1 to 36 characters, with no spaces or slashes'
+const TOUR_ID_MESSAGE = 'Enter a tour id of 1 to 36 letters, digits, - or _'
 
 /**
  * A whole number written in decimal digits, with an optional sign. `Number()` alone also accepts
@@ -73,14 +73,16 @@ export const tourModerationSchema = z
   })
 
 // `POST /admin/tours/{tour_id}/moderation` for a tour that is in no tab of the queue (not reviewed).
-// The form offers only flag and reject, so the reason is always required. The tour id is a path segment.
+// The form offers only flag and reject, so the reason is always required. The tour id is a path segment, and
+// tour ids are UUIDs, so only letters, digits, `-` and `_` pass. The URL parser removes `.` and `..` segments,
+// so those values would send the POST to another path.
 export const tourModerateByIdSchema = z.object({
   tour_id: z
     .string()
     .trim()
     .min(1, TOUR_ID_MESSAGE)
     .max(TOUR_ID_MAX_LENGTH, TOUR_ID_MESSAGE)
-    .regex(/^[^\s/?#]+$/, TOUR_ID_MESSAGE),
+    .regex(/^[A-Za-z0-9_-]+$/, TOUR_ID_MESSAGE),
   note: z
     .string()
     .trim()
