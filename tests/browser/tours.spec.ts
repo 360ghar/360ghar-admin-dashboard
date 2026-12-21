@@ -252,6 +252,7 @@ const VIEWS = [
     heading: 'Tour moderation',
     checkRow: async (page: Page) => {
       await expect(page.getByRole('article', { name: flaggedTour.title })).toBeVisible()
+      await expect(page.getByRole('form', { name: 'Flag or reject a tour by id' })).toBeVisible()
     },
   },
 ] as const

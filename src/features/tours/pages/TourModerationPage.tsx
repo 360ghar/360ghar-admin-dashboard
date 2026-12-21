@@ -12,6 +12,7 @@ import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { cn } from '@/lib/utils'
 import type { AdminTourModerationItem, TourModerationAction } from '@/types/tours'
 import { useListTourModerationQuery } from '../api/toursAdminApi'
+import { TourModerateByIdForm } from '../components/TourModerateByIdForm'
 import { TourModerationCard } from '../components/TourModerationCard'
 import { TourModerationDialog } from '../components/TourModerationDialog'
 import {
@@ -24,9 +25,14 @@ type QueueStatus = (typeof TOUR_MODERATION_QUEUE_STATUSES)[number]
 
 const DEFAULT_STATUS: QueueStatus = 'flagged'
 
+/** A status of the queue tabs, else undefined. */
+function findQueueStatus(value: string | null | undefined): QueueStatus | undefined {
+  return TOUR_MODERATION_QUEUE_STATUSES.find((status) => status === value)
+}
+
 /** `?status=` of the queue. `none` and unknown values give `flagged` (D9). */
 function parseQueueStatus(value: string | null): QueueStatus {
-  return TOUR_MODERATION_QUEUE_STATUSES.find((status) => status === value) ?? DEFAULT_STATUS
+  return findQueueStatus(value) ?? DEFAULT_STATUS
 }
 
 const EMPTY_TITLES: Record<QueueStatus, string> = {
@@ -36,7 +42,8 @@ const EMPTY_TITLES: Record<QueueStatus, string> = {
 }
 
 const EMPTY_DESCRIPTIONS: Record<QueueStatus, string> = {
-  flagged: 'A tour that is flagged shows here until an admin approves or rejects it.',
+  flagged:
+    'A tour that is flagged shows here until an admin approves or rejects it. To flag a tour that is not reviewed, enter its id above.',
   rejected: 'Rejected tours stay hidden on public paths. They show here so you can approve them later.',
   approved: 'Approved tours show on public paths. They show here so you can flag or reject them later.',
 }
@@ -71,6 +78,11 @@ export function TourModerationPage() {
     const params = new URLSearchParams(searchParams)
     params.set('status', next)
     setSearchParams(params, { replace: true })
+  }
+  // After an action by id, show the tab that now holds the tour.
+  const showTabOf = (item: AdminTourModerationItem) => {
+    const next = findQueueStatus(item.moderation_status)
+    if (next && next !== status) selectStatus(next)
   }
   const openAction = useCallback((item: AdminTourModerationItem, action: TourModerationAction) => {
     setDialog((previous) => ({ item, action, open: true, serial: (previous?.serial ?? 0) + 1 }))
@@ -136,6 +148,8 @@ export function TourModerationPage() {
         icon={ShieldCheck}
         badge={page ? `${page.items.length} on this page` : undefined}
       />
+
+      <TourModerateByIdForm onModerated={showTabOf} />
 
       <div
         role="tablist"

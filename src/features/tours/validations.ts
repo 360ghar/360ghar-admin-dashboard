@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { AdminTourModerationRequest } from '@/types/tours'
 import { TOUR_MODERATION_ACTIONS, TOUR_TIERS } from './constants'
+import { TOUR_ID_MAX_LENGTH } from './lib/jobFilters'
 
 // Form inputs are strings (text inputs), so `z.input` is a concrete type for React Hook Form.
 // The schemas trim, check and convert them to the wire body (`z.output`).
@@ -17,6 +18,7 @@ const GRANT_MESSAGE = 'Enter a whole number from 0 to 1,000,000, or leave it emp
 const DELTA_MESSAGE = 'Enter a whole number from -100,000 to 100,000, not 0'
 const ADJUST_NOTE_MESSAGE = 'Give a reason of 3 to 500 characters'
 const MODERATION_NOTE_MESSAGE = 'Give a reason of 3 to 1000 characters'
+const TOUR_ID_MESSAGE = 'Enter a tour id of 1 to 36 characters, with no spaces or slashes'
 
 /**
  * A whole number written in decimal digits, with an optional sign. `Number()` alone also accepts
@@ -70,6 +72,22 @@ export const tourModerationSchema = z
     }
   })
 
+// `POST /admin/tours/{tour_id}/moderation` for a tour that is in no tab of the queue (not reviewed).
+// The form offers only flag and reject, so the reason is always required. The tour id is a path segment.
+export const tourModerateByIdSchema = z.object({
+  tour_id: z
+    .string()
+    .trim()
+    .min(1, TOUR_ID_MESSAGE)
+    .max(TOUR_ID_MAX_LENGTH, TOUR_ID_MESSAGE)
+    .regex(/^[^\s/?#]+$/, TOUR_ID_MESSAGE),
+  note: z
+    .string()
+    .trim()
+    .min(MODERATION_NOTE_MIN, MODERATION_NOTE_MESSAGE)
+    .max(MODERATION_NOTE_MAX, MODERATION_NOTE_MESSAGE),
+})
+
 // Export inferred types
 export type TourEntitlementFormInput = z.input<typeof tourEntitlementSchema>
 export type TourEntitlementFormValues = z.output<typeof tourEntitlementSchema>
@@ -77,6 +95,8 @@ export type TourCreditAdjustFormInput = z.input<typeof tourCreditAdjustSchema>
 export type TourCreditAdjustFormValues = z.output<typeof tourCreditAdjustSchema>
 export type TourModerationFormInput = z.input<typeof tourModerationSchema>
 export type TourModerationFormValues = z.output<typeof tourModerationSchema>
+export type TourModerateByIdFormInput = z.input<typeof tourModerateByIdSchema>
+export type TourModerateByIdFormValues = z.output<typeof tourModerateByIdSchema>
 
 /** The wire body of a moderation action. An empty note is omitted, because the backend needs 3 or more characters. */
 export function toTourModerationRequest(values: TourModerationFormValues): AdminTourModerationRequest {

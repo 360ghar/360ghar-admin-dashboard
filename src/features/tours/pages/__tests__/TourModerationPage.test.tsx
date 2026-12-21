@@ -321,6 +321,114 @@ describe('TourModerationPage', () => {
     expect(mocks.refetch).toHaveBeenCalledOnce()
   })
 
+  describe('flag or reject a tour by id', () => {
+    const form = () => screen.getByRole('form', { name: 'Flag or reject a tour by id' })
+    const fill = (tourId: string, reason: string) => {
+      fireEvent.change(within(form()).getByLabelText('Tour id'), { target: { value: tourId } })
+      fireEvent.change(within(form()).getByLabelText('Reason'), { target: { value: reason } })
+    }
+    const notReviewedTour: AdminTourModerationItem = {
+      ...approvedTour,
+      tour_id: '3f2b9c1e-0000-4000-8000-000000000009',
+      title: 'Corner flat with a face in view',
+      visibility: 'public',
+      moderation_status: 'none',
+      moderated_at: null,
+    }
+
+    it('flags a tour that is not reviewed, with the trimmed id and reason, and shows the Flagged tab', async () => {
+      mocks.moderate.mockImplementation(({ body }: { body: { note: string } }) =>
+        resolved({ ...notReviewedTour, moderation_status: 'flagged', moderation_note: body.note }),
+      )
+      renderAt('/tours/moderation?status=approved')
+      fill(`  ${notReviewedTour.tour_id}  `, '  A user reported a face in scene 2  ')
+      fireEvent.click(within(form()).getByRole('button', { name: 'Flag tour' }))
+
+      await waitFor(() => expect(mocks.moderate).toHaveBeenCalledOnce())
+      expect(mocks.moderate.mock.calls[0][0]).toStrictEqual({
+        tourId: notReviewedTour.tour_id,
+        body: { action: 'flag', note: 'A user reported a face in scene 2' },
+      })
+      // The admin cannot see the tour first, so the toast names the tour that changed.
+      expect(mocks.toast).toHaveBeenLastCalledWith(
+        expect.objectContaining({ title: 'Tour flagged', description: `${notReviewedTour.title} (${notReviewedTour.tour_id})` }),
+      )
+      await waitFor(() => expect(screen.getByRole('tab', { name: 'Flagged' })).toHaveAttribute('aria-selected', 'true'))
+      expect(screen.getByTestId('location')).toHaveTextContent('/tours/moderation?status=flagged')
+      expect(within(form()).getByLabelText('Tour id')).toHaveValue('')
+      expect(within(form()).getByLabelText('Reason')).toHaveValue('')
+    })
+
+    it('rejects a tour by id and shows the Rejected tab', async () => {
+      mocks.moderate.mockImplementation(() => resolved({ ...notReviewedTour, moderation_status: 'rejected' }))
+      renderAt()
+      fill(notReviewedTour.tour_id, 'Shows the face of a person')
+      fireEvent.click(within(form()).getByRole('button', { name: 'Reject tour' }))
+
+      await waitFor(() =>
+        expect(mocks.moderate).toHaveBeenCalledWith({
+          tourId: notReviewedTour.tour_id,
+          body: { action: 'reject', note: 'Shows the face of a person' },
+        }),
+      )
+      expect(mocks.toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Tour rejected' }))
+      await waitFor(() => expect(screen.getByRole('tab', { name: 'Rejected' })).toHaveAttribute('aria-selected', 'true'))
+    })
+
+    it.each([
+      ['an empty id', '   '],
+      ['an id longer than 36 characters', 'x'.repeat(37)],
+      ['an id with a space', 'tour 1'],
+      ['a link', 'https://tours.360ghar.com/view/t-1'],
+    ])('does not send %s or a short reason', async (_label, tourId) => {
+      renderAt()
+      fill(tourId, 'ab')
+      fireEvent.click(within(form()).getByRole('button', { name: 'Flag tour' }))
+
+      expect(await within(form()).findByText('Enter a tour id of 1 to 36 characters, with no spaces or slashes')).toBeInTheDocument()
+      expect(within(form()).getByText('Give a reason of 3 to 1000 characters')).toBeInTheDocument()
+      expect(within(form()).getByLabelText('Tour id')).toHaveAttribute('aria-invalid', 'true')
+      expect(mocks.moderate).not.toHaveBeenCalled()
+    })
+
+    it('shows not found on the tour id field and keeps the typed values', async () => {
+      mocks.moderate.mockImplementation(() =>
+        rejected({ status: 404, data: { error: { code: 'TOUR_NOT_FOUND', message: 'Tour not found' } } }),
+      )
+      renderAt()
+      fill('no-such-tour', 'Shows the face of a person')
+      fireEvent.click(within(form()).getByRole('button', { name: 'Reject tour' }))
+
+      expect(await within(form()).findByText('No tour has this id, or the tour is deleted.')).toBeInTheDocument()
+      expect(mocks.toast).toHaveBeenLastCalledWith(
+        expect.objectContaining({ title: 'Could not moderate the tour', description: 'Tour not found', variant: 'destructive' }),
+      )
+      expect(within(form()).getByLabelText('Tour id')).toHaveValue('no-such-tour')
+      expect(screen.getByRole('tab', { name: 'Flagged' })).toHaveAttribute('aria-selected', 'true')
+    })
+
+    it('puts a 422 on the reason field', async () => {
+      mocks.moderate.mockImplementation(() =>
+        rejected({
+          status: 422,
+          data: {
+            error: {
+              code: 'VALIDATION_ERROR',
+              message: 'Invalid',
+              details: { fields: [{ field: 'body.note', msg: 'flag needs a note', type: 'value_error' }] },
+            },
+          },
+        }),
+      )
+      renderAt()
+      fill('t-9', 'Shows the face of a person')
+      fireEvent.click(within(form()).getByRole('button', { name: 'Flag tour' }))
+
+      expect(await within(form()).findByText('Flag needs a note')).toBeInTheDocument()
+      expect(within(form()).getByLabelText('Reason')).toHaveAttribute('aria-invalid', 'true')
+    })
+  })
+
   it('shows a toast and the error in the dialog when the tour no longer exists', async () => {
     mocks.moderate.mockImplementation(() =>
       rejected({ status: 404, data: { error: { code: 'TOUR_NOT_FOUND', message: 'Tour not found' } } }),
