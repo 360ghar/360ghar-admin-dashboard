@@ -96,8 +96,10 @@ export default function CountUp({
   }, [from, to, direction, formatValue]);
 
   useEffect(() => {
+    // The value where the count ends: `from` when the count goes down.
+    const end = direction === 'down' ? from : to;
     if (prefersReducedMotion) {
-      if (ref.current) ref.current.textContent = formatValue(direction === 'down' ? from : to);
+      if (ref.current) ref.current.textContent = formatValue(end);
       return;
     }
 
@@ -105,9 +107,9 @@ export default function CountUp({
       if (hasAnimatedRef.current) {
         // The spring can run for some seconds after the first count. Stop it at the new value, or its next
         // frame writes a value of the first count again.
-        motionValue.jump(to);
-        springValue.jump(to);
-        if (ref.current) ref.current.textContent = formatValue(to);
+        motionValue.jump(end);
+        springValue.jump(end);
+        if (ref.current) ref.current.textContent = formatValue(end);
         return;
       }
 
@@ -117,7 +119,7 @@ export default function CountUp({
 
       const timeoutId = setTimeout(() => {
         hasAnimatedRef.current = true;
-        motionValue.set(direction === 'down' ? from : to);
+        motionValue.set(end);
       }, delay * 1000);
 
       const durationTimeoutId = setTimeout(
