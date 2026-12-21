@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Button } from '@/components/ui/button'
@@ -25,6 +25,11 @@ export interface TourEntitlementFormProps {
   userId: number
   /** The current credits of the user. The tier select starts at `summary.tier`. */
   summary: AdminTourCreditSummary
+  /**
+   * When the read that gave `summary` started (ms since the epoch). Undefined when it is not known: while a read runs,
+   * after a failed read, or before the first read.
+   */
+  summaryReadAt?: number
 }
 
 const KNOWN_FIELDS = ['tier', 'monthly_grant'] as const
@@ -53,10 +58,6 @@ function defaultGrantWarning(userId: number, current: CurrentGrant, tier: TourEn
   )
 }
 
-/** True when two summaries have the same entitlement. A credit adjustment changes the balance only. */
-const sameEntitlement = (a: AdminTourCreditSummary, b: AdminTourCreditSummary) =>
-  a.tier === b.tier && a.monthly_grant === b.monthly_grant && a.granted_by === b.granted_by
-
 /**
  * Set the tier and the monthly grant of a user (`PUT /admin/tours/entitlements/{user_id}`).
  * The grant input starts empty: the summary cannot tell a grant that an admin set from the tier default
@@ -64,7 +65,7 @@ const sameEntitlement = (a: AdminTourCreditSummary, b: AdminTourCreditSummary) =
  * entitlement before (`granted_by`, or a save in this form), an empty grant can remove a grant that an admin set, so
  * the form asks to confirm before it sends `monthly_grant: null`.
  */
-export function TourEntitlementForm({ userId, summary }: TourEntitlementFormProps) {
+export function TourEntitlementForm({ userId, summary, summaryReadAt }: TourEntitlementFormProps) {
   const formId = useId()
   const tierId = `${formId}-tier`
   const grantId = `${formId}-grant`
@@ -83,14 +84,12 @@ export function TourEntitlementForm({ userId, summary }: TourEntitlementFormProp
   // The body that waits for the confirm step. It stays set while the dialog closes, so the text does not change.
   const [pendingDefault, setPendingDefault] = useState<TourEntitlementFormValues | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
-  // The last entitlement that this form saved, and the summary of the page when the save ended. The refetch after the
-  // save can fail or still run: while the summary has the same entitlement as then, the save is newer, so the confirm
-  // step reads the save. A summary with another entitlement arrived after the save (the refetch, or a change by another
-  // admin), so it wins.
-  const [saved, setSaved] = useState<{ entitlement: TourEntitlementResponse; summary: AdminTourCreditSummary } | null>(null)
-  const summaryRef = useRef(summary)
-  useEffect(() => { summaryRef.current = summary }, [summary])
-  const lastSave = saved !== null && sameEntitlement(saved.summary, summary) ? saved.entitlement : null
+  // The last entitlement that this form saved, and when the form sent it. The summary wins only when its read started
+  // after the save was sent. A read that started before the save, a read that still runs and a failed read keep the
+  // save: the refetch after the save can fail or still run, and an older read can end after the save.
+  const [saved, setSaved] = useState<{ entitlement: TourEntitlementResponse; sentAt: number } | null>(null)
+  const summaryIsNewer = saved !== null && summaryReadAt !== undefined && summaryReadAt > saved.sentAt
+  const lastSave = saved !== null && !summaryIsNewer ? saved.entitlement : null
   // A save in this form makes the entitlement admin-set, also when the response has no granted_by.
   const adminSet = summary.granted_by != null || lastSave !== null
   const current: CurrentGrant =
@@ -100,8 +99,9 @@ export function TourEntitlementForm({ userId, summary }: TourEntitlementFormProp
   const save = async (body: TourEntitlementFormValues) => {
     form.clearErrors()
     try {
+      const sentAt = Date.now()
       const result = await setTourEntitlement({ userId, body }).unwrap()
-      setSaved({ entitlement: result, summary: summaryRef.current })
+      setSaved({ entitlement: result, sentAt })
       const grant = result.monthly_grant == null ? 'the tier default grant' : `${formatNumber(result.monthly_grant)} credits a month`
       toast({ title: 'Tier saved', description: `User #${userId} is on ${TOUR_TIER_LABELS[result.tier] ?? result.tier} with ${grant}.` })
     } catch (error) {

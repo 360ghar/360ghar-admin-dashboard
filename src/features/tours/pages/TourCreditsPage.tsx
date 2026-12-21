@@ -45,7 +45,10 @@ function TourCreditsDetail({ userId }: { userId: number }) {
   const [entries, setEntries] = useState<CreditLedgerEntry[]>([])
   const addEntry = useCallback((entry: CreditLedgerEntry) => setEntries((previous) => [entry, ...previous]), [])
   // currentData: a new user id never shows the credits of the previous user.
-  const { currentData: summary, error, refetch } = useGetTourCreditsQuery(userId)
+  const { currentData: summary, error, refetch, isFetching, startedTimeStamp } = useGetTourCreditsQuery(userId)
+  // RTK Query keeps the result of the latest read only. When no read runs and the last read did not fail,
+  // startedTimeStamp is the start of the read that gave the summary.
+  const summaryReadAt = !isFetching && error === undefined ? startedTimeStamp : undefined
   const retry = () => { void refetch() }
 
   if (error !== undefined && !summary) {
@@ -82,7 +85,7 @@ function TourCreditsDetail({ userId }: { userId: number }) {
         </div>
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
-        <TourEntitlementForm userId={userId} summary={summary} />
+        <TourEntitlementForm userId={userId} summary={summary} summaryReadAt={summaryReadAt} />
         <TourCreditAdjustForm userId={userId} onAdjusted={addEntry} />
       </div>
     </div>

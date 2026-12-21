@@ -43,7 +43,13 @@ const ledgerEntry: CreditLedgerEntry = {
   created_at: '2026-12-19T10:00:00Z',
 }
 
-type CreditsResult = { currentData?: AdminTourCreditSummary; error?: unknown; refetch: () => void }
+type CreditsResult = {
+  currentData?: AdminTourCreditSummary
+  error?: unknown
+  refetch: () => void
+  isFetching?: boolean
+  startedTimeStamp?: number
+}
 
 const mocks = vi.hoisted(() => ({
   creditsArgs: vi.fn(),
@@ -330,15 +336,15 @@ describe('TourCreditsPage', () => {
     expect(mocks.setEntitlement).toHaveBeenCalledOnce()
   })
 
-  it('reads a newer summary after a save, not the saved grant (another admin set 800)', async () => {
+  /** Saves a grant of 500, then gives the page `next` and renders it again through a credit adjustment. */
+  const saveThenRead = async (next: Omit<CreditsResult, 'refetch'>) => {
     renderAt('/tours/credits/5')
     const grant = screen.getByLabelText('Monthly grant')
     fireEvent.change(grant, { target: { value: '500' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save tier' }))
     await waitFor(() => expect(mocks.toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Tier saved' })))
 
-    // Another admin sets 800. A credit adjustment renders the page again with the refreshed summary.
-    mocks.credits = (userId) => ({ currentData: summaryOf(userId, { monthly_grant: 800, granted_by: 2 }), error: undefined, refetch: mocks.refetch })
+    mocks.credits = () => ({ ...next, refetch: mocks.refetch })
     fireEvent.change(screen.getByLabelText('Credits to add or take away'), { target: { value: '10' } })
     fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Goodwill credits' } })
     fireEvent.click(screen.getByRole('button', { name: 'Adjust credits' }))
@@ -346,9 +352,29 @@ describe('TourCreditsPage', () => {
 
     fireEvent.change(grant, { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save tier' }))
-    const confirm = await screen.findByRole('alertdialog')
+    return screen.findByRole('alertdialog')
+  }
+  // Another admin set 800.
+  const otherAdminGrant = summaryOf(5, { monthly_grant: 800, granted_by: 2 })
+
+  it('reads a newer summary after a save, not the saved grant (another admin set 800)', async () => {
+    // The read started after the save was sent.
+    const confirm = await saveThenRead({ currentData: otherAdminGrant, isFetching: false, startedTimeStamp: Date.now() + 1000 })
     expect(confirm).toHaveTextContent('The current grant is 800 credits a month.')
     expect(confirm).not.toHaveTextContent('500')
+  })
+
+  it('keeps the saved grant when a read that started before the save ends after it', async () => {
+    const confirm = await saveThenRead({ currentData: otherAdminGrant, isFetching: false, startedTimeStamp: Date.now() - 1000 })
+    expect(confirm).toHaveTextContent('The current grant is 500 credits a month.')
+  })
+
+  it.each([
+    ['still runs', { isFetching: true }],
+    ['failed', { isFetching: false, error: { status: 500, data: { error: { code: 'INTERNAL_ERROR', message: 'Database is busy' } } } }],
+  ] as const)('keeps the saved grant while the read after the save %s', async (_label, state) => {
+    const confirm = await saveThenRead({ currentData: otherAdminGrant, startedTimeStamp: Date.now() + 1000, ...state })
+    expect(confirm).toHaveTextContent('The current grant is 500 credits a month.')
   })
 
   it('names no number after a save of the tier default grant, while the summary is not refreshed', async () => {
