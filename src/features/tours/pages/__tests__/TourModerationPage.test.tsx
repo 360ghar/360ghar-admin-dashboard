@@ -257,6 +257,27 @@ describe('TourModerationPage', () => {
     expect(screen.getByRole('tab', { name: 'Rejected' })).toHaveAttribute('aria-selected', 'true')
   })
 
+  it('moves between the tabs with the arrow keys, Home and End', () => {
+    renderAt()
+    const tab = (name: string) => screen.getByRole('tab', { name })
+    expect(tab('Flagged')).toHaveAttribute('tabindex', '0')
+    expect(tab('Rejected')).toHaveAttribute('tabindex', '-1')
+    expect(tab('Approved')).toHaveAttribute('tabindex', '-1')
+
+    const press = (from: string, key: string, to: string, search: string) => {
+      fireEvent.keyDown(tab(from), { key })
+      expect(tab(to)).toHaveFocus()
+      expect(tab(to)).toHaveAttribute('aria-selected', 'true')
+      expect(tab(to)).toHaveAttribute('tabindex', '0')
+      expect(screen.getByTestId('location')).toHaveTextContent(`/tours/moderation?status=${search}`)
+    }
+    press('Flagged', 'ArrowRight', 'Rejected', 'rejected')
+    press('Rejected', 'End', 'Approved', 'approved')
+    press('Approved', 'ArrowRight', 'Flagged', 'flagged')
+    press('Flagged', 'ArrowLeft', 'Approved', 'approved')
+    press('Approved', 'Home', 'Flagged', 'flagged')
+  })
+
   it('shows the empty state of each status', () => {
     mocks.list = () => ({ currentData: pageOf([]), isFetching: false, refetch: mocks.refetch })
     renderAt()
@@ -267,6 +288,12 @@ describe('TourModerationPage', () => {
     expect(screen.getByText('No rejected tours')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('tab', { name: 'Approved' }))
     expect(screen.getByText('No approved tours')).toBeInTheDocument()
+    // Approved does not mean public: a draft, archived or private tour can be approved.
+    expect(
+      screen.getByText(
+        'Moderation does not hide approved tours. Only a published tour that is not private shows on public paths. Approved tours show here so you can flag or reject them later.',
+      ),
+    ).toBeInTheDocument()
   })
 
   it('does not call the whole queue empty when a later page is empty', () => {

@@ -1,4 +1,4 @@
-import { useCallback, useId, useState, type ReactNode } from 'react'
+import { useCallback, useId, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ShieldCheck } from 'lucide-react'
 import FadeContent from '@/components/reactbits/FadeContent'
@@ -45,7 +45,8 @@ const EMPTY_DESCRIPTIONS: Record<QueueStatus, string> = {
   flagged:
     'A tour that is flagged shows here until an admin approves or rejects it. To flag a tour that is not reviewed, enter its id above.',
   rejected: 'Rejected tours stay hidden on public paths. They show here so you can approve them later.',
-  approved: 'Approved tours show on public paths. They show here so you can flag or reject them later.',
+  approved:
+    'Moderation does not hide approved tours. Only a published tour that is not private shows on public paths. Approved tours show here so you can flag or reject them later.',
 }
 
 /** The dialog of one action. A new `serial` for each open mounts a new dialog, so the form starts empty. */
@@ -78,6 +79,23 @@ export function TourModerationPage() {
     const params = new URLSearchParams(searchParams)
     params.set('status', next)
     setSearchParams(params, { replace: true })
+  }
+  // The tabs pattern of WAI-ARIA: the arrow keys, Home and End move the focus and select the tab.
+  const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, value: QueueStatus) => {
+    const statuses = TOUR_MODERATION_QUEUE_STATUSES
+    const index = statuses.indexOf(value)
+    const moves: Record<string, number> = {
+      ArrowRight: (index + 1) % statuses.length,
+      ArrowLeft: (index - 1 + statuses.length) % statuses.length,
+      Home: 0,
+      End: statuses.length - 1,
+    }
+    const nextIndex = moves[event.key]
+    if (nextIndex === undefined) return
+    event.preventDefault()
+    const next = statuses[nextIndex]
+    document.getElementById(tabId(next))?.focus()
+    if (next !== status) selectStatus(next)
   }
   // After an action by id, show the tab that now holds the tour.
   const showTabOf = (item: AdminTourModerationItem) => {
@@ -157,7 +175,9 @@ export function TourModerationPage() {
               role="tab"
               aria-selected={active}
               aria-controls={panelId}
+              tabIndex={active ? 0 : -1}
               onClick={() => { if (!active) selectStatus(value) }}
+              onKeyDown={(event) => onTabKeyDown(event, value)}
               className={cn(
                 'whitespace-nowrap rounded-cohere-pill px-4 py-1.5 text-sm font-medium transition-colors',
                 active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
