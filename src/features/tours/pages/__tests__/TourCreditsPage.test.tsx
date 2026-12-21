@@ -278,6 +278,88 @@ describe('TourCreditsPage', () => {
     expect(mocks.toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Tier saved' }))
   })
 
+  it('says that the current grant of an admin-set tier can be the tier default', async () => {
+    mocks.credits = (userId) => ({
+      currentData: summaryOf(userId, { tier: 'team', monthly_grant: 5000, granted_by: 1 }),
+      refetch: mocks.refetch,
+    })
+    renderAt('/tours/credits/5')
+    fireEvent.click(screen.getByRole('button', { name: 'Save tier' }))
+    const confirm = await screen.findByRole('alertdialog')
+    expect(confirm).toHaveTextContent('An admin set the tier of user #5.')
+    expect(confirm).toHaveTextContent('It can be a grant that an admin typed or the default grant of the tier.')
+    expect(confirm).toHaveTextContent('To set a specific grant, select Cancel and type the number in Monthly grant.')
+    expect(confirm).not.toHaveTextContent('An admin set the grant')
+  })
+
+  it('keeps the confirm dialog open when the confirmed save fails, and saves on the next try', async () => {
+    mocks.credits = (userId) => ({
+      currentData: summaryOf(userId, { tier: 'team', monthly_grant: 5000, granted_by: 1 }),
+      refetch: mocks.refetch,
+    })
+    mocks.setEntitlement.mockImplementationOnce(() =>
+      rejected({ status: 500, data: { error: { code: 'INTERNAL_ERROR', message: 'Database is busy' } } }),
+    )
+    renderAt('/tours/credits/5')
+    fireEvent.click(screen.getByRole('button', { name: 'Save tier' }))
+    const confirm = await screen.findByRole('alertdialog')
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Use tier default' }))
+
+    expect(await within(confirm).findByRole('alert')).toHaveTextContent('Database is busy')
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+    expect(mocks.toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Could not save the tier', variant: 'destructive' }))
+
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Use tier default' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(mocks.setEntitlement).toHaveBeenCalledTimes(2)
+    expect(mocks.toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Tier saved' }))
+  })
+
+  it('asks to confirm an empty grant after this form saved a grant, also when the summary is not refreshed', async () => {
+    // The summary stays at granted_by null: the refetch after the save failed or did not end.
+    renderAt('/tours/credits/5')
+    const grant = screen.getByLabelText('Monthly grant')
+    fireEvent.change(grant, { target: { value: '500' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save tier' }))
+    await waitFor(() => expect(mocks.toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Tier saved' })))
+
+    fireEvent.change(grant, { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save tier' }))
+    const confirm = await screen.findByRole('alertdialog')
+    expect(confirm).toHaveTextContent('The current grant is 500 credits a month.')
+    expect(mocks.setEntitlement).toHaveBeenCalledOnce()
+  })
+
+  it('links the grant error and the tier error to their fields', async () => {
+    renderAt('/tours/credits/5')
+    const grant = screen.getByLabelText('Monthly grant')
+    fireEvent.change(grant, { target: { value: 'abc' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save tier' }))
+    await waitFor(() =>
+      expect(grant).toHaveAccessibleDescription(
+        'Current grant: 200 credits a month. Leave it empty to use the tier default. Enter a whole number from 0 to 1,000,000, or leave it empty',
+      ),
+    )
+
+    mocks.setEntitlement.mockImplementationOnce(() =>
+      rejected({
+        status: 422,
+        data: {
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'Validation failed',
+            details: { fields: [{ field: 'body.tier', msg: 'input should be a known tier', type: 'enum' }] },
+          },
+        },
+      }),
+    )
+    fireEvent.change(grant, { target: { value: '500' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save tier' }))
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Tier' })).toHaveAccessibleDescription('Input should be a known tier'),
+    )
+  })
+
   it('saves a typed grant at once, also when an admin set the grant before', async () => {
     mocks.credits = (userId) => ({
       currentData: summaryOf(userId, { tier: 'team', monthly_grant: 5000, granted_by: 1 }),

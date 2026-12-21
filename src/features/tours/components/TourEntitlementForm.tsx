@@ -12,7 +12,7 @@ import { useToast } from '@/hooks/use-toast'
 import { getErrorMessage } from '@/lib/errors'
 import { applyServerValidation } from '@/lib/formErrors'
 import { formatNumber } from '@/lib/format'
-import type { AdminTourCreditSummary } from '@/types/tours'
+import type { AdminTourCreditSummary, TourEntitlementResponse } from '@/types/tours'
 import { useSetTourEntitlementMutation } from '../api/toursAdminApi'
 import { TOUR_TIER_LABELS, TOUR_TIERS } from '../constants'
 import {
@@ -32,13 +32,17 @@ const KNOWN_FIELDS = ['tier', 'monthly_grant'] as const
 const ENTITLEMENT_HELP =
   "After you save, the tier no longer follows the user role. If the user already has this month's grant, the new grant starts next month. Use Adjust credits to give credits now."
 
-/** The confirm text before an empty grant replaces a grant that an admin set. */
+/**
+ * The confirm text before an empty grant is sent for a user whose entitlement an admin set. `granted_by` tells that an
+ * admin set the tier, not that the admin typed a grant, so the text does not say that the current grant is a typed grant.
+ */
 function defaultGrantWarning(userId: number, currentGrant: number, tier: TourEntitlementFormValues['tier']): string {
   const grant = formatNumber(currentGrant)
   return (
-    `An admin set the grant of user #${userId}. The current grant is ${grant} credits a month. ` +
+    `An admin set the tier of user #${userId}. The current grant is ${grant} credits a month. ` +
+    `It can be a grant that an admin typed or the default grant of the tier. ` +
     `An empty grant gives the default grant of the ${TOUR_TIER_LABELS[tier]} tier. ` +
-    `To keep ${grant} credits, select Cancel and type the number in Monthly grant.`
+    `To set a specific grant, select Cancel and type the number in Monthly grant.`
   )
 }
 
@@ -46,13 +50,16 @@ function defaultGrantWarning(userId: number, currentGrant: number, tier: TourEnt
  * Set the tier and the monthly grant of a user (`PUT /admin/tours/entitlements/{user_id}`).
  * The grant input starts empty: the summary cannot tell a grant that an admin set from the tier default
  * (`summary.monthly_grant` is the effective grant). The hint shows the current grant. When an admin set the
- * entitlement before (`granted_by`), an empty grant can remove a grant that an admin set, so the form asks
- * to confirm before it sends `monthly_grant: null`.
+ * entitlement before (`granted_by`, or a save in this form), an empty grant can remove a grant that an admin set, so
+ * the form asks to confirm before it sends `monthly_grant: null`.
  */
 export function TourEntitlementForm({ userId, summary }: TourEntitlementFormProps) {
   const formId = useId()
   const tierId = `${formId}-tier`
   const grantId = `${formId}-grant`
+  const tierErrorId = `${tierId}-error`
+  const grantHintId = `${grantId}-hint`
+  const grantErrorId = `${grantId}-error`
   const helpId = `${formId}-help`
   const { toast } = useToast()
   const [setTourEntitlement, { isLoading }] = useSetTourEntitlementMutation()
@@ -65,26 +72,35 @@ export function TourEntitlementForm({ userId, summary }: TourEntitlementFormProp
   // The body that waits for the confirm step. It stays set while the dialog closes, so the text does not change.
   const [pendingDefault, setPendingDefault] = useState<TourEntitlementFormValues | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
+  // The last entitlement that this form saved. The summary can be older than it (the refetch can fail or still run),
+  // so the confirm step also reads it.
+  const [saved, setSaved] = useState<TourEntitlementResponse | null>(null)
+  const adminSet = summary.granted_by != null || saved?.granted_by != null
+  const currentGrant = saved?.monthly_grant ?? summary.monthly_grant
 
+  /** Sends the body. On an error it marks the form, shows a toast and throws the error again. */
   const save = async (body: TourEntitlementFormValues) => {
     form.clearErrors()
     try {
-      const saved = await setTourEntitlement({ userId, body }).unwrap()
-      const grant = saved.monthly_grant == null ? 'the tier default grant' : `${formatNumber(saved.monthly_grant)} credits a month`
-      toast({ title: 'Tier saved', description: `User #${userId} is on ${TOUR_TIER_LABELS[saved.tier] ?? saved.tier} with ${grant}.` })
+      const result = await setTourEntitlement({ userId, body }).unwrap()
+      setSaved(result)
+      const grant = result.monthly_grant == null ? 'the tier default grant' : `${formatNumber(result.monthly_grant)} credits a month`
+      toast({ title: 'Tier saved', description: `User #${userId} is on ${TOUR_TIER_LABELS[result.tier] ?? result.tier} with ${grant}.` })
     } catch (error) {
       applyServerValidation(error, form.setError, { knownFields: KNOWN_FIELDS, fallback: 'Could not save the tier.' })
       toast({ title: 'Could not save the tier', description: getErrorMessage(error, 'Try again.'), variant: 'destructive' })
+      throw error
     }
   }
 
   const submit = async (body: TourEntitlementFormValues) => {
-    if (summary.granted_by != null && body.monthly_grant === null) {
+    if (adminSet && body.monthly_grant === null) {
       setPendingDefault(body)
       setConfirmOpen(true)
       return
     }
-    await save(body)
+    // The form shows the error. Only the confirm dialog needs the throw.
+    await save(body).catch(() => undefined)
   }
 
   return (
@@ -103,7 +119,13 @@ export function TourEntitlementForm({ userId, summary }: TourEntitlementFormProp
               name="tier"
               render={({ field }) => (
                 <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger id={tierId} aria-label="Tier" aria-invalid={errors.tier ? true : undefined} onBlur={field.onBlur}>
+                  <SelectTrigger
+                    id={tierId}
+                    aria-label="Tier"
+                    aria-invalid={errors.tier ? true : undefined}
+                    aria-describedby={errors.tier ? tierErrorId : undefined}
+                    onBlur={field.onBlur}
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -114,7 +136,7 @@ export function TourEntitlementForm({ userId, summary }: TourEntitlementFormProp
                 </Select>
               )}
             />
-            {errors.tier && <p className="text-sm text-destructive">{errors.tier.message}</p>}
+            {errors.tier && <p id={tierErrorId} className="text-sm text-destructive">{errors.tier.message}</p>}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor={grantId}>Monthly grant</Label>
@@ -124,13 +146,13 @@ export function TourEntitlementForm({ userId, summary }: TourEntitlementFormProp
               autoComplete="off"
               placeholder="Tier default"
               aria-invalid={errors.monthly_grant ? true : undefined}
-              aria-describedby={`${grantId}-hint`}
+              aria-describedby={errors.monthly_grant ? `${grantHintId} ${grantErrorId}` : grantHintId}
               {...form.register('monthly_grant')}
             />
-            <p id={`${grantId}-hint`} className="text-xs text-muted-foreground">
+            <p id={grantHintId} className="text-xs text-muted-foreground">
               {`Current grant: ${formatNumber(summary.monthly_grant)} credits a month. Leave it empty to use the tier default.`}
             </p>
-            {errors.monthly_grant && <p className="text-sm text-destructive">{errors.monthly_grant.message}</p>}
+            {errors.monthly_grant && <p id={grantErrorId} className="text-sm text-destructive">{errors.monthly_grant.message}</p>}
           </div>
           <Button type="submit" disabled={busy} className="rounded-cohere-pill">
             {busy ? 'Saving…' : 'Save tier'}
@@ -140,9 +162,10 @@ export function TourEntitlementForm({ userId, summary }: TourEntitlementFormProp
           open={confirmOpen}
           onOpenChange={setConfirmOpen}
           title="Use the tier default grant?"
-          description={pendingDefault ? defaultGrantWarning(userId, summary.monthly_grant, pendingDefault.tier) : ''}
+          description={pendingDefault ? defaultGrantWarning(userId, currentGrant, pendingDefault.tier) : ''}
           confirmLabel="Use tier default"
           onConfirm={async () => {
+            // A failed save throws, so the dialog stays open with the error and the admin can try again.
             if (pendingDefault) await save(pendingDefault)
           }}
         />
