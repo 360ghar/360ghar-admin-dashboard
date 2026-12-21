@@ -37,6 +37,8 @@ export function TourCreditAdjustForm({ userId, onAdjusted }: TourCreditAdjustFor
   const formId = useId()
   const deltaId = `${formId}-delta`
   const noteId = `${formId}-note`
+  const deltaErrorId = `${deltaId}-error`
+  const noteErrorId = `${noteId}-error`
   const { toast } = useToast()
   const [adjustTourCredits, { isLoading }] = useAdjustTourCreditsMutation()
   const form = useForm<TourCreditAdjustFormInput, unknown, TourCreditAdjustFormValues>({
@@ -49,11 +51,14 @@ export function TourCreditAdjustForm({ userId, onAdjusted }: TourCreditAdjustFor
 
   const submit = async (body: TourCreditAdjustFormValues) => {
     form.clearErrors()
+    // The inputs stay open during the request. Keep a value that the admin types before the request ends.
+    const sent = form.getValues()
     try {
       const entry = await adjustTourCredits({ userId, body }).unwrap()
       onAdjusted(entry)
       toast({ title: 'Credits adjusted', description: `${formatSignedCredits(entry.delta)} credits for user #${userId}.` })
-      form.reset(EMPTY_VALUES)
+      const now = form.getValues()
+      if (now.delta === sent.delta && now.note === sent.note) form.reset(EMPTY_VALUES)
     } catch (error) {
       applyServerValidation(error, form.setError, { knownFields: KNOWN_FIELDS, fallback: 'Could not adjust the credits.' })
       toast({ title: 'Could not adjust the credits', description: getErrorMessage(error, 'Try again.'), variant: 'destructive' })
@@ -80,9 +85,11 @@ export function TourCreditAdjustForm({ userId, onAdjusted }: TourCreditAdjustFor
               autoComplete="off"
               placeholder="50 or -10"
               aria-invalid={errors.delta ? true : undefined}
+              aria-describedby={errors.delta ? deltaErrorId : undefined}
+              aria-required
               {...form.register('delta')}
             />
-            {errors.delta && <p className="text-sm text-destructive">{errors.delta.message}</p>}
+            {errors.delta && <p id={deltaErrorId} className="text-sm text-destructive">{errors.delta.message}</p>}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor={noteId}>Reason</Label>
@@ -92,9 +99,11 @@ export function TourCreditAdjustForm({ userId, onAdjusted }: TourCreditAdjustFor
               maxLength={ADJUST_NOTE_MAX}
               placeholder="For example: refund for a failed stitch"
               aria-invalid={errors.note ? true : undefined}
+              aria-describedby={errors.note ? noteErrorId : undefined}
+              aria-required
               {...form.register('note')}
             />
-            {errors.note && <p className="text-sm text-destructive">{errors.note.message}</p>}
+            {errors.note && <p id={noteErrorId} className="text-sm text-destructive">{errors.note.message}</p>}
           </div>
           <Button type="submit" disabled={busy} className="rounded-cohere-pill">
             {busy ? 'Saving…' : 'Adjust credits'}

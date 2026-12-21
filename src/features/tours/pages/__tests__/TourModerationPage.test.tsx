@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AdminTourModerationItem, AdminTourModerationQuery } from '@/types/tours'
@@ -390,6 +390,58 @@ describe('TourModerationPage', () => {
       expect(within(form()).getByText('Give a reason of 3 to 1000 characters')).toBeInTheDocument()
       expect(within(form()).getByLabelText('Tour id')).toHaveAttribute('aria-invalid', 'true')
       expect(mocks.moderate).not.toHaveBeenCalled()
+    })
+
+    it('links each error message to its field and marks both fields as required', async () => {
+      renderAt()
+      fill('', 'ab')
+      fireEvent.click(within(form()).getByRole('button', { name: 'Flag tour' }))
+
+      const tourId = within(form()).getByLabelText('Tour id')
+      const reason = within(form()).getByLabelText('Reason')
+      await waitFor(() => expect(tourId).toHaveAccessibleDescription('Enter a tour id of 1 to 36 letters, digits, - or _'))
+      expect(reason).toHaveAccessibleDescription('Give a reason of 3 to 1000 characters')
+      expect(tourId).toBeRequired()
+      expect(reason).toBeRequired()
+    })
+
+    /** A moderate call that ends when the test calls finish. */
+    const pendingModerate = () => {
+      let finish: (item: AdminTourModerationItem) => void = () => undefined
+      mocks.moderate.mockImplementation(() => ({
+        unwrap: () => new Promise<AdminTourModerationItem>((resolve) => { finish = resolve }),
+      }))
+      return (item: AdminTourModerationItem) => act(() => { finish(item) })
+    }
+
+    it('keeps a value that the admin types while the request runs', async () => {
+      const finish = pendingModerate()
+      renderAt()
+      fill(notReviewedTour.tour_id, 'Shows the face of a person')
+      fireEvent.click(within(form()).getByRole('button', { name: 'Flag tour' }))
+      await waitFor(() => expect(mocks.moderate).toHaveBeenCalledOnce())
+
+      fireEvent.change(within(form()).getByLabelText('Tour id'), { target: { value: 'next-tour' } })
+      finish({ ...notReviewedTour, moderation_status: 'flagged' })
+
+      await waitFor(() => expect(mocks.toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Tour flagged' })))
+      expect(within(form()).getByLabelText('Tour id')).toHaveValue('next-tour')
+      expect(within(form()).getByLabelText('Reason')).toHaveValue('Shows the face of a person')
+    })
+
+    it('shows the tab of the tour also when the admin selects another tab during the request', async () => {
+      const finish = pendingModerate()
+      renderAt()
+      fill(notReviewedTour.tour_id, 'Shows the face of a person')
+      fireEvent.click(within(form()).getByRole('button', { name: 'Flag tour' }))
+      await waitFor(() => expect(mocks.moderate).toHaveBeenCalledOnce())
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Approved' }))
+      expect(screen.getByTestId('location')).toHaveTextContent('/tours/moderation?status=approved')
+      finish({ ...notReviewedTour, moderation_status: 'flagged' })
+
+      await waitFor(() => expect(screen.getByRole('tab', { name: 'Flagged' })).toHaveAttribute('aria-selected', 'true'))
+      expect(screen.getByTestId('location')).toHaveTextContent('/tours/moderation?status=flagged')
     })
 
     it('shows not found on the tour id field and keeps the typed values', async () => {

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Flag, XCircle } from 'lucide-react'
@@ -53,6 +53,8 @@ export function TourModerateByIdForm({ onModerated }: TourModerateByIdFormProps)
   const formId = useId()
   const tourIdId = `${formId}-tour-id`
   const noteId = `${formId}-note`
+  const tourIdErrorId = `${tourIdId}-error`
+  const noteErrorId = `${noteId}-error`
   const { toast } = useToast()
   const [moderateTour, { isLoading }] = useModerateTourMutation()
   const [lastAction, setLastAction] = useState<ByIdAction | null>(null)
@@ -62,15 +64,24 @@ export function TourModerateByIdForm({ onModerated }: TourModerateByIdFormProps)
   })
   const { errors, isSubmitting } = form.formState
   const busy = isLoading || isSubmitting
+  // The request can end after a later render, for example after a tab change. Call the callback of that render,
+  // so the page reads its current URL and not the URL of the click.
+  const onModeratedRef = useRef(onModerated)
+  useEffect(() => {
+    onModeratedRef.current = onModerated
+  }, [onModerated])
 
   const submit = async (values: TourModerateByIdFormValues, action: ByIdAction) => {
     form.clearErrors()
+    // The inputs stay open during the request. Keep a value that the admin types before the request ends.
+    const sent = form.getValues()
     try {
       const saved = await moderateTour({ tourId: values.tour_id, body: { action, note: values.note } }).unwrap()
       // The admin cannot see the tour before the action (gap G3), so the toast names the tour that changed.
       toast({ title: DONE_TITLES[action], description: `${saved.title} (${saved.tour_id})` })
-      form.reset(EMPTY_VALUES)
-      onModerated?.(saved)
+      const now = form.getValues()
+      if (now.tour_id === sent.tour_id && now.note === sent.note) form.reset(EMPTY_VALUES)
+      onModeratedRef.current?.(saved)
     } catch (error) {
       if (isApiError(error) && error.status === 404) {
         form.setError('tour_id', { type: 'server', message: NOT_FOUND_MESSAGE })
@@ -111,9 +122,11 @@ export function TourModerateByIdForm({ onModerated }: TourModerateByIdFormProps)
               placeholder="3f2b9c1e-…"
               className="font-mono"
               aria-invalid={errors.tour_id ? true : undefined}
+              aria-describedby={errors.tour_id ? tourIdErrorId : undefined}
+              aria-required
               {...form.register('tour_id')}
             />
-            {errors.tour_id && <p className="text-sm text-destructive">{errors.tour_id.message}</p>}
+            {errors.tour_id && <p id={tourIdErrorId} className="text-sm text-destructive">{errors.tour_id.message}</p>}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor={noteId}>Reason</Label>
@@ -123,10 +136,11 @@ export function TourModerateByIdForm({ onModerated }: TourModerateByIdFormProps)
               maxLength={MODERATION_NOTE_MAX}
               placeholder="Why? 3 to 1000 characters."
               aria-invalid={errors.note ? true : undefined}
+              aria-describedby={errors.note ? noteErrorId : undefined}
               aria-required
               {...form.register('note')}
             />
-            {errors.note && <p className="text-sm text-destructive">{errors.note.message}</p>}
+            {errors.note && <p id={noteErrorId} className="text-sm text-destructive">{errors.note.message}</p>}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">

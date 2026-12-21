@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AdminUser } from '@/types'
@@ -335,6 +335,38 @@ describe('TourCreditsPage', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/tours/credits/7')
     expect(screen.queryByRole('table', { name: 'Adjustments in this session' })).not.toBeInTheDocument()
     expect(screen.getByText('No adjustments in this session')).toBeInTheDocument()
+  })
+
+  it('links each adjust error to its field and marks both fields as required', async () => {
+    renderAt('/tours/credits/5')
+    fireEvent.click(screen.getByRole('button', { name: 'Adjust credits' }))
+    const delta = screen.getByLabelText('Credits to add or take away')
+    const reason = screen.getByLabelText('Reason')
+    await waitFor(() => expect(delta).toHaveAccessibleDescription('Enter a whole number from -100,000 to 100,000, not 0'))
+    expect(reason).toHaveAccessibleDescription('Give a reason of 3 to 500 characters')
+    expect(delta).toBeRequired()
+    expect(reason).toBeRequired()
+    expect(mocks.adjust).not.toHaveBeenCalled()
+  })
+
+  it('keeps an adjustment that the admin types while the previous one is saved', async () => {
+    let finish: (entry: CreditLedgerEntry) => void = () => undefined
+    mocks.adjust.mockImplementation(() => ({ unwrap: () => new Promise<CreditLedgerEntry>((resolve) => { finish = resolve }) }))
+    renderAt('/tours/credits/5')
+    const delta = screen.getByLabelText('Credits to add or take away')
+    const reason = screen.getByLabelText('Reason')
+    fireEvent.change(delta, { target: { value: '-10' } })
+    fireEvent.change(reason, { target: { value: 'Refund was paid twice' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Adjust credits' }))
+    await waitFor(() => expect(mocks.adjust).toHaveBeenCalledOnce())
+
+    fireEvent.change(delta, { target: { value: '25' } })
+    fireEvent.change(reason, { target: { value: 'Goodwill credits' } })
+    act(() => { finish(ledgerEntry) })
+
+    expect(await screen.findByRole('table', { name: 'Adjustments in this session' })).toBeInTheDocument()
+    expect(delta).toHaveValue('25')
+    expect(reason).toHaveValue('Goodwill credits')
   })
 
   it('maps a 422 field error onto the grant input', async () => {
