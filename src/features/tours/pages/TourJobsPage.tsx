@@ -92,9 +92,13 @@ export function TourJobsPage() {
       <div className="space-y-4 border-t border-cohere-card-border/60 pt-4">
         {/* A failed refresh keeps the cached page, also an empty one. Say that it can be out of date. */}
         {error !== undefined && page && (
-          <p role="alert" className="text-sm text-destructive">
-            Could not refresh the list. The results below can be out of date.
-          </p>
+          <ErrorState
+            size="sm"
+            title="Could not refresh the list"
+            description="The results below can be out of date."
+            onRetry={retry}
+            retryLabel="Refresh list"
+          />
         )}
         {results}
       </div>

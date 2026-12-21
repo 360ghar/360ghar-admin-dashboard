@@ -63,10 +63,15 @@ function TourCreditsDetail({ userId }: { userId: number }) {
 
   return (
     <div className="space-y-6">
+      {/* The page has no polling and no Refresh button, so the notice offers the retry. */}
       {error !== undefined && (
-        <p role="alert" className="text-sm text-destructive">
-          Could not refresh the credits. The numbers below can be out of date.
-        </p>
+        <ErrorState
+          size="sm"
+          title="Could not refresh the credits"
+          description="The numbers below can be out of date."
+          onRetry={retry}
+          retryLabel="Refresh credits"
+        />
       )}
       <div className="grid gap-6 xl:grid-cols-5">
         <div className="xl:col-span-3">

@@ -192,9 +192,13 @@ export function TourModerationPage() {
       <div role="tabpanel" id={panelId} aria-labelledby={tabId(status)} className="space-y-4">
         {/* A failed refresh keeps the cached page, also an empty one. Say that it can be out of date. */}
         {error !== undefined && page && (
-          <p role="alert" className="text-sm text-destructive">
-            Could not refresh the queue. The results below can be out of date.
-          </p>
+          <ErrorState
+            size="sm"
+            title="Could not refresh the queue"
+            description="The results below can be out of date."
+            onRetry={retry}
+            retryLabel="Refresh queue"
+          />
         )}
         {results}
         {page && (page.items.length > 0 || pager.canPrev) && (

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Button } from '@/components/ui/button'
@@ -12,7 +12,7 @@ import { useToast } from '@/hooks/use-toast'
 import { getErrorMessage } from '@/lib/errors'
 import { applyServerValidation } from '@/lib/formErrors'
 import { formatNumber } from '@/lib/format'
-import type { AdminTourCreditSummary, TourEntitlementResponse } from '@/types/tours'
+import type { AdminTourCreditSummary, TourEntitlementResponse, TourTier } from '@/types/tours'
 import { useSetTourEntitlementMutation } from '../api/toursAdminApi'
 import { TOUR_TIER_LABELS, TOUR_TIERS } from '../constants'
 import {
@@ -32,19 +32,30 @@ const KNOWN_FIELDS = ['tier', 'monthly_grant'] as const
 const ENTITLEMENT_HELP =
   "After you save, the tier no longer follows the user role. If the user already has this month's grant, the new grant starts next month. Use Adjust credits to give credits now."
 
+/** The current grant: a number, or null for the default grant of `tier` (a save of an empty grant). */
+type CurrentGrant = { grant: number | null; tier: TourTier }
+
 /**
  * The confirm text before an empty grant is sent for a user whose entitlement an admin set. `granted_by` tells that an
  * admin set the tier, not that the admin typed a grant, so the text does not say that the current grant is a typed grant.
+ * For a null grant the form does not know the number of the tier default, so the text gives no number.
  */
-function defaultGrantWarning(userId: number, currentGrant: number, tier: TourEntitlementFormValues['tier']): string {
-  const grant = formatNumber(currentGrant)
+function defaultGrantWarning(userId: number, current: CurrentGrant, tier: TourEntitlementFormValues['tier']): string {
+  const now =
+    current.grant === null
+      ? `The current grant is the default grant of the ${TOUR_TIER_LABELS[current.tier] ?? current.tier} tier. `
+      : `The current grant is ${formatNumber(current.grant)} credits a month. ` +
+        `It can be a grant that an admin typed or the default grant of the tier. `
   return (
-    `An admin set the tier of user #${userId}. The current grant is ${grant} credits a month. ` +
-    `It can be a grant that an admin typed or the default grant of the tier. ` +
+    `An admin set the tier of user #${userId}. ${now}` +
     `An empty grant gives the default grant of the ${TOUR_TIER_LABELS[tier]} tier. ` +
     `To set a specific grant, select Cancel and type the number in Monthly grant.`
   )
 }
+
+/** True when two summaries have the same entitlement. A credit adjustment changes the balance only. */
+const sameEntitlement = (a: AdminTourCreditSummary, b: AdminTourCreditSummary) =>
+  a.tier === b.tier && a.monthly_grant === b.monthly_grant && a.granted_by === b.granted_by
 
 /**
  * Set the tier and the monthly grant of a user (`PUT /admin/tours/entitlements/{user_id}`).
@@ -72,18 +83,25 @@ export function TourEntitlementForm({ userId, summary }: TourEntitlementFormProp
   // The body that waits for the confirm step. It stays set while the dialog closes, so the text does not change.
   const [pendingDefault, setPendingDefault] = useState<TourEntitlementFormValues | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
-  // The last entitlement that this form saved. The summary can be older than it (the refetch can fail or still run),
-  // so the confirm step also reads it.
-  const [saved, setSaved] = useState<TourEntitlementResponse | null>(null)
-  const adminSet = summary.granted_by != null || saved?.granted_by != null
-  const currentGrant = saved?.monthly_grant ?? summary.monthly_grant
+  // The last entitlement that this form saved, and the summary of the page when the save ended. The refetch after the
+  // save can fail or still run: while the summary has the same entitlement as then, the save is newer, so the confirm
+  // step reads the save. A summary with another entitlement arrived after the save (the refetch, or a change by another
+  // admin), so it wins.
+  const [saved, setSaved] = useState<{ entitlement: TourEntitlementResponse; summary: AdminTourCreditSummary } | null>(null)
+  const summaryRef = useRef(summary)
+  useEffect(() => { summaryRef.current = summary }, [summary])
+  const lastSave = saved !== null && sameEntitlement(saved.summary, summary) ? saved.entitlement : null
+  // A save in this form makes the entitlement admin-set, also when the response has no granted_by.
+  const adminSet = summary.granted_by != null || lastSave !== null
+  const current: CurrentGrant =
+    lastSave !== null ? { grant: lastSave.monthly_grant ?? null, tier: lastSave.tier } : { grant: summary.monthly_grant, tier: summary.tier }
 
   /** Sends the body. On an error it marks the form, shows a toast and throws the error again. */
   const save = async (body: TourEntitlementFormValues) => {
     form.clearErrors()
     try {
       const result = await setTourEntitlement({ userId, body }).unwrap()
-      setSaved(result)
+      setSaved({ entitlement: result, summary: summaryRef.current })
       const grant = result.monthly_grant == null ? 'the tier default grant' : `${formatNumber(result.monthly_grant)} credits a month`
       toast({ title: 'Tier saved', description: `User #${userId} is on ${TOUR_TIER_LABELS[result.tier] ?? result.tier} with ${grant}.` })
     } catch (error) {
@@ -162,7 +180,7 @@ export function TourEntitlementForm({ userId, summary }: TourEntitlementFormProp
           open={confirmOpen}
           onOpenChange={setConfirmOpen}
           title="Use the tier default grant?"
-          description={pendingDefault ? defaultGrantWarning(userId, currentGrant, pendingDefault.tier) : ''}
+          description={pendingDefault ? defaultGrantWarning(userId, current, pendingDefault.tier) : ''}
           confirmLabel="Use tier default"
           onConfirm={async () => {
             // A failed save throws, so the dialog stays open with the error and the admin can try again.

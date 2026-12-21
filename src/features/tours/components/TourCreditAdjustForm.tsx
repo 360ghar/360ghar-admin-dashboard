@@ -51,7 +51,8 @@ export function TourCreditAdjustForm({ userId, onAdjusted }: TourCreditAdjustFor
 
   const submit = async (body: TourCreditAdjustFormValues) => {
     form.clearErrors()
-    // The inputs stay open during the request. Keep a value that the admin types before the request ends.
+    // The inputs stay open during the request. Keep a value that the admin types before the request ends, and clear
+    // each field that still has the sent value, so the next submit cannot send the same delta again by accident.
     const sent = form.getValues()
     try {
       const entry = await adjustTourCredits({ userId, body }).unwrap()
@@ -59,6 +60,8 @@ export function TourCreditAdjustForm({ userId, onAdjusted }: TourCreditAdjustFor
       toast({ title: 'Credits adjusted', description: `${formatSignedCredits(entry.delta)} credits for user #${userId}.` })
       const now = form.getValues()
       if (now.delta === sent.delta && now.note === sent.note) form.reset(EMPTY_VALUES)
+      else if (now.delta === sent.delta) form.setValue('delta', EMPTY_VALUES.delta)
+      else if (now.note === sent.note) form.setValue('note', EMPTY_VALUES.note)
     } catch (error) {
       applyServerValidation(error, form.setError, { knownFields: KNOWN_FIELDS, fallback: 'Could not adjust the credits.' })
       toast({ title: 'Could not adjust the credits', description: getErrorMessage(error, 'Try again.'), variant: 'destructive' })

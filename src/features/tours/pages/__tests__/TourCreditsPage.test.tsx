@@ -330,6 +330,57 @@ describe('TourCreditsPage', () => {
     expect(mocks.setEntitlement).toHaveBeenCalledOnce()
   })
 
+  it('reads a newer summary after a save, not the saved grant (another admin set 800)', async () => {
+    renderAt('/tours/credits/5')
+    const grant = screen.getByLabelText('Monthly grant')
+    fireEvent.change(grant, { target: { value: '500' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save tier' }))
+    await waitFor(() => expect(mocks.toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Tier saved' })))
+
+    // Another admin sets 800. A credit adjustment renders the page again with the refreshed summary.
+    mocks.credits = (userId) => ({ currentData: summaryOf(userId, { monthly_grant: 800, granted_by: 2 }), error: undefined, refetch: mocks.refetch })
+    fireEvent.change(screen.getByLabelText('Credits to add or take away'), { target: { value: '10' } })
+    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Goodwill credits' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Adjust credits' }))
+    expect(await screen.findByRole('table', { name: 'Adjustments in this session' })).toBeInTheDocument()
+
+    fireEvent.change(grant, { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save tier' }))
+    const confirm = await screen.findByRole('alertdialog')
+    expect(confirm).toHaveTextContent('The current grant is 800 credits a month.')
+    expect(confirm).not.toHaveTextContent('500')
+  })
+
+  it('names no number after a save of the tier default grant, while the summary is not refreshed', async () => {
+    // The summary stays at 200 credits and granted_by null. The save sends and returns a null grant.
+    renderAt('/tours/credits/5')
+    fireEvent.click(screen.getByRole('button', { name: 'Save tier' }))
+    await waitFor(() => expect(mocks.setEntitlement).toHaveBeenCalledWith({ userId: 5, body: { tier: 'agent', monthly_grant: null } }))
+    await waitFor(() => expect(mocks.toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Tier saved' })))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save tier' }))
+    const confirm = await screen.findByRole('alertdialog')
+    expect(confirm).toHaveTextContent('The current grant is the default grant of the Agent tier.')
+    expect(confirm).not.toHaveTextContent('200 credits')
+    expect(mocks.setEntitlement).toHaveBeenCalledOnce()
+  })
+
+  it('asks to confirm an empty grant after a save whose response has no granted_by', async () => {
+    mocks.setEntitlement.mockImplementation(({ userId, body }: { userId: number; body: { tier: string; monthly_grant: number | null } }) =>
+      resolved({ user_id: userId, ...body }),
+    )
+    renderAt('/tours/credits/5')
+    const grant = screen.getByLabelText('Monthly grant')
+    fireEvent.change(grant, { target: { value: '500' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save tier' }))
+    await waitFor(() => expect(mocks.toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Tier saved' })))
+
+    fireEvent.change(grant, { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save tier' }))
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('The current grant is 500 credits a month.')
+    expect(mocks.setEntitlement).toHaveBeenCalledOnce()
+  })
+
   it('links the grant error and the tier error to their fields', async () => {
     renderAt('/tours/credits/5')
     const grant = screen.getByLabelText('Monthly grant')
@@ -449,6 +500,45 @@ describe('TourCreditsPage', () => {
     expect(await screen.findByRole('table', { name: 'Adjustments in this session' })).toBeInTheDocument()
     expect(delta).toHaveValue('25')
     expect(reason).toHaveValue('Goodwill credits')
+  })
+
+  it.each([
+    ['the reason', '-10', 'Goodwill credits', '', 'Goodwill credits'],
+    ['the delta', '25', 'Refund was paid twice', '25', ''],
+  ] as const)('clears only the unchanged field when the admin changes %s during the save', async (_label, deltaNow, noteNow, deltaAfter, noteAfter) => {
+    let finish: (entry: CreditLedgerEntry) => void = () => undefined
+    mocks.adjust.mockImplementation(() => ({ unwrap: () => new Promise<CreditLedgerEntry>((resolve) => { finish = resolve }) }))
+    renderAt('/tours/credits/5')
+    const delta = screen.getByLabelText('Credits to add or take away')
+    const reason = screen.getByLabelText('Reason')
+    fireEvent.change(delta, { target: { value: '-10' } })
+    fireEvent.change(reason, { target: { value: 'Refund was paid twice' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Adjust credits' }))
+    await waitFor(() => expect(mocks.adjust).toHaveBeenCalledOnce())
+
+    fireEvent.change(delta, { target: { value: deltaNow } })
+    fireEvent.change(reason, { target: { value: noteNow } })
+    act(() => { finish(ledgerEntry) })
+
+    expect(await screen.findByRole('table', { name: 'Adjustments in this session' })).toBeInTheDocument()
+    await waitFor(() => expect(delta).toHaveValue(deltaAfter))
+    expect(reason).toHaveValue(noteAfter)
+  })
+
+  it('offers a retry when a refresh of the cached credits fails, and keeps the numbers', () => {
+    const cached = summaryOf(5)
+    mocks.credits = () => ({
+      currentData: cached,
+      error: { status: 500, data: { error: { code: 'INTERNAL_ERROR', message: 'Database is busy' } } },
+      refetch: mocks.refetch,
+    })
+    renderAt('/tours/credits/5')
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent('Could not refresh the credits')
+    expect(alert).toHaveTextContent('The numbers below can be out of date.')
+    expect(balanceTile()).toHaveTextContent('155')
+    fireEvent.click(within(alert).getByRole('button', { name: 'Refresh credits' }))
+    expect(mocks.refetch).toHaveBeenCalledOnce()
   })
 
   it('maps a 422 field error onto the grant input', async () => {

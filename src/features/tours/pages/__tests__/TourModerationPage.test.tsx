@@ -343,7 +343,12 @@ describe('TourModerationPage', () => {
     })
     renderAt()
     expect(screen.getByText('No flagged tours to review')).toBeInTheDocument()
-    expect(screen.getByRole('alert')).toHaveTextContent('Could not refresh the queue. The results below can be out of date.')
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent('Could not refresh the queue')
+    expect(alert).toHaveTextContent('The results below can be out of date.')
+    // The queue has no polling and no Refresh button: the notice offers the retry.
+    fireEvent.click(within(alert).getByRole('button', { name: 'Refresh queue' }))
+    expect(mocks.refetch).toHaveBeenCalledOnce()
   })
 
   it('shows the error state, keeps the tabs and retries', () => {

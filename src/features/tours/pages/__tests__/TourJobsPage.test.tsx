@@ -232,9 +232,13 @@ describe('TourJobsPage', () => {
       refetch: mocks.refetch,
     }
     renderAt()
-    expect(screen.getByRole('alert')).toHaveTextContent('Could not refresh the list. The results below can be out of date.')
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent('Could not refresh the list')
+    expect(alert).toHaveTextContent('The results below can be out of date.')
     if (empty) expect(screen.getByText(emptyTitle)).toBeInTheDocument()
     else expect(screen.getByRole('table')).toBeInTheDocument()
+    fireEvent.click(within(alert).getByRole('button', { name: 'Refresh list' }))
+    expect(mocks.refetch).toHaveBeenCalledOnce()
   })
 
   it('shows the error state and retries', () => {
