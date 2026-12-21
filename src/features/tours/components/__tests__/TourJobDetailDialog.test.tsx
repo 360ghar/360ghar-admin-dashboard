@@ -171,11 +171,14 @@ describe('TourJobDetailDialog', () => {
     // The retries wait a few seconds. Stop before the next poll.
     for (let turn = 0; turn < 6 && jobReads(fetchMock) < 5; turn += 1) await advance(2000)
     expect(jobReads(fetchMock)).toBe(5)
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('Could not refresh the job. The details below can be out of date.')
+    // The shared error state, above the cached job.
+    const alert = within(dialog).getByRole('alert')
+    expect(within(alert).getByRole('heading', { name: 'Could not refresh the job' })).toBeInTheDocument()
+    expect(alert).toHaveTextContent('The details below can be out of date.')
     // The cached job stays.
     expect(within(dialog).getByText('Processing')).toBeInTheDocument()
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Retry' }))
+    fireEvent.click(within(alert).getByRole('button', { name: 'Refresh job' }))
     await advance(0)
     expect(jobReads(fetchMock)).toBe(6)
     expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument()
