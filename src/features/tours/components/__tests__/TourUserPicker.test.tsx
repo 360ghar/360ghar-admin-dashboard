@@ -74,6 +74,25 @@ describe('TourUserPicker', () => {
     expect(input).toHaveValue('')
   })
 
+  it('hides the results of an older text while the debounce of the new text runs', () => {
+    mocks.result = { currentData: { items: [user(5, 'Rahul Sharma', 'user')], has_more: false }, error: undefined }
+    const { input, onChange } = renderPicker()
+    fireEvent.change(input, { target: { value: 'Rahul' } })
+    act(() => { vi.advanceTimersByTime(300) })
+    expect(screen.getByRole('button', { name: 'Rahul Sharma · #5 · user' })).toBeInTheDocument()
+
+    // The query still has "Rahul" for 300 ms. Its result must not show next to "Ravi".
+    fireEvent.change(input, { target: { value: 'Ravi' } })
+    expect(screen.queryByRole('button', { name: 'Rahul Sharma · #5 · user' })).not.toBeInTheDocument()
+    expect(screen.getByText('Searching users…')).toBeInTheDocument()
+    expect(onChange).not.toHaveBeenCalled()
+
+    mocks.result = { currentData: { items: [user(6, 'Ravi Kumar', 'user')], has_more: false }, error: undefined }
+    act(() => { vi.advanceTimersByTime(300) })
+    expect(screen.getByRole('button', { name: 'Ravi Kumar · #6 · user' })).toBeInTheDocument()
+    expect(screen.queryByText('Searching users…')).not.toBeInTheDocument()
+  })
+
   it('offers the typed id "#12" and does not search for it', () => {
     const { input, onChange } = renderPicker()
     fireEvent.change(input, { target: { value: '#12' } })

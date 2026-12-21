@@ -44,6 +44,10 @@ export function TourUserPicker({ value, onChange, label = 'User', id }: TourUser
   const search = useGetUsersQuery({ q, limit: RESULT_LIMIT }, { skip: q.length < MIN_QUERY_LENGTH })
   const typedId = parseUserIdParam(isIdOnly ? term.slice(1) : term)
   const showSearch = !isIdOnly && term.length >= MIN_QUERY_LENGTH && q.length >= MIN_QUERY_LENGTH
+  // The debounced query lags the input. Show results only for the text in the input, so a click cannot pick a user
+  // of an older text.
+  const settled = showSearch && q === term
+  const searching = showSearch && (!settled || (search.error === undefined && !search.currentData))
   const users = search.currentData?.items ?? []
 
   const pick = (userId: number, userLabel?: string) => {
@@ -93,16 +97,16 @@ export function TourUserPicker({ value, onChange, label = 'User', id }: TourUser
                 Use user #{typedId}
               </button>
             )}
-            {showSearch && search.error !== undefined && (
+            {settled && search.error !== undefined && (
               <p role="alert" className="px-2 py-1.5 text-xs text-destructive">Could not search users.</p>
             )}
-            {showSearch && search.error === undefined && !search.currentData && (
+            {searching && (
               <p className="px-2 py-1.5 text-xs text-muted-foreground" aria-live="polite">Searching users…</p>
             )}
-            {showSearch && search.currentData && users.length === 0 && (
+            {settled && search.currentData && users.length === 0 && (
               <p className="px-2 py-1.5 text-xs text-muted-foreground">No users match “{q}”.</p>
             )}
-            {showSearch && users.length > 0 && (
+            {settled && users.length > 0 && (
               <ul aria-label="Matching users" className="max-h-64 overflow-y-auto">
                 {users.map((user) => {
                   const userLabel = tourUserLabel(user)
