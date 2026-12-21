@@ -269,6 +269,44 @@ describe('TourModerationPage', () => {
     expect(screen.getByText('No approved tours')).toBeInTheDocument()
   })
 
+  it('does not call the whole queue empty when a later page is empty', () => {
+    // Page 1 still holds a flagged tour. Page 2 is empty, for example after an admin moderated its last tours.
+    mocks.list = (args) => ({
+      currentData: args.cursor === 'c2' ? pageOf([]) : pageOf([flaggedTour], 'c2'),
+      isFetching: false,
+      refetch: mocks.refetch,
+    })
+    renderAt()
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
+    expect(lastListArgs()).toEqual({ status: 'flagged', cursor: 'c2', limit: 20 })
+
+    expect(screen.getByText('No more flagged tours on this page')).toBeInTheDocument()
+    expect(screen.getByText('Earlier pages can still hold tours. Go to the first page to see them.')).toBeInTheDocument()
+    expect(screen.queryByText('No flagged tours to review')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Previous page' })).toBeEnabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Go to the first page' }))
+    expect(lastListArgs()).toEqual({ status: 'flagged', cursor: null, limit: 20 })
+    expect(cardOf('Sunny 3 BHK in Sector 45')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled()
+  })
+
+  it('goes back with Previous from an empty later page', () => {
+    mocks.list = (args) => ({
+      currentData: args.cursor === 'c2' ? pageOf([]) : pageOf([flaggedTour], 'c2'),
+      isFetching: false,
+      refetch: mocks.refetch,
+    })
+    renderAt('/tours/moderation?status=rejected')
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
+    expect(screen.getByText('No more rejected tours on this page')).toBeInTheDocument()
+    expect(screen.queryByText('No rejected tours')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Previous page' }))
+    expect(lastListArgs()).toEqual({ status: 'rejected', cursor: null, limit: 20 })
+    expect(cardOf('Sunny 3 BHK in Sector 45')).toBeInTheDocument()
+  })
+
   it('shows the error state, keeps the tabs and retries', () => {
     mocks.list = () => ({
       currentData: undefined,

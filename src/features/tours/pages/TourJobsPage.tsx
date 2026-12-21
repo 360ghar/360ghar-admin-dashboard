@@ -56,6 +56,16 @@ export function TourJobsPage() {
     results = <ErrorState title="Could not load tour jobs" error={error} onRetry={retry} />
   } else if (!page) {
     results = <LoadingState type="table" rows={6} columns={8} />
+  } else if (page.items.length === 0 && pager.canPrev) {
+    // A later page can be empty when its jobs left the filters (for example a status filter while jobs finish).
+    results = (
+      <EmptyState
+        icon={<Cpu className="h-12 w-12" />}
+        title="No more jobs on this page"
+        description="Earlier pages can still hold jobs. Go to the first page to see them."
+        action={{ label: 'Go to the first page', onClick: pager.reset, variant: 'outline' }}
+      />
+    )
   } else if (page.items.length === 0) {
     results = (
       <EmptyState

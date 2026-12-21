@@ -85,6 +85,17 @@ export function TourModerationPage() {
     results = <ErrorState title="Could not load the moderation queue" error={error} onRetry={retry} />
   } else if (!page) {
     results = <LoadingState type="cards" />
+  } else if (page.items.length === 0 && pager.canPrev) {
+    // A later page can be empty after an admin moderates its last tours. Earlier pages can still hold tours,
+    // so this is not the empty state of the whole queue.
+    results = (
+      <EmptyState
+        icon={<ShieldCheck className="h-12 w-12" />}
+        title={`No more ${TOUR_MODERATION_STATUS_LABELS[status].toLowerCase()} tours on this page`}
+        description="Earlier pages can still hold tours. Go to the first page to see them."
+        action={{ label: 'Go to the first page', onClick: pager.reset, variant: 'outline' }}
+      />
+    )
   } else if (page.items.length === 0) {
     results = (
       <EmptyState

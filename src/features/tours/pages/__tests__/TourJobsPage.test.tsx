@@ -193,6 +193,25 @@ describe('TourJobsPage', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
+  it('does not say that no job matches when a later page is empty', () => {
+    const firstPage = { ...mocks.list, currentData: page([failedJob], 'c2') }
+    mocks.list = firstPage
+    renderAt('/tours/jobs?status=pending')
+    // The jobs of page 2 left the status filter, for example because they finished.
+    mocks.list = { ...firstPage, currentData: page([]) }
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
+    expect(lastListCall()[0]).toEqual({ status: 'pending', cursor: 'c2', limit: 20 })
+
+    expect(screen.getByText('No more jobs on this page')).toBeInTheDocument()
+    expect(screen.queryByText('No jobs match these filters')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Previous page' })).toBeEnabled()
+
+    mocks.list = firstPage
+    fireEvent.click(screen.getByRole('button', { name: 'Go to the first page' }))
+    expect(lastListCall()[0]).toEqual({ status: 'pending', cursor: null, limit: 20 })
+    expect(screen.getByRole('table')).toBeInTheDocument()
+  })
+
   it('shows the error state and retries', () => {
     mocks.list = {
       currentData: undefined,
