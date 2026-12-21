@@ -124,19 +124,10 @@ export function TourModerationPage() {
         ))}
       </div>
     )
-    results = (
-      <>
-        {error !== undefined && (
-          <p role="alert" className="text-sm text-destructive">
-            Could not refresh the queue. The tours below can be out of date.
-          </p>
-        )}
-        {prefersReducedMotion ? cards : (
-          <FadeContent container="#main-content" threshold={0} duration={600}>
-            {cards}
-          </FadeContent>
-        )}
-      </>
+    results = prefersReducedMotion ? cards : (
+      <FadeContent container="#main-content" threshold={0} duration={600}>
+        {cards}
+      </FadeContent>
     )
   }
 
@@ -179,6 +170,12 @@ export function TourModerationPage() {
       </div>
 
       <div role="tabpanel" id={panelId} aria-labelledby={tabId(status)} className="space-y-4">
+        {/* A failed refresh keeps the cached page, also an empty one. Say that it can be out of date. */}
+        {error !== undefined && page && (
+          <p role="alert" className="text-sm text-destructive">
+            Could not refresh the queue. The results below can be out of date.
+          </p>
+        )}
         {results}
         {page && (page.items.length > 0 || pager.canPrev) && (
           <CursorPager

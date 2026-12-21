@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ErrorState } from '@/components/ui/error-state'
 import { LoadingState } from '@/components/ui/loading-state'
@@ -117,7 +118,16 @@ export function TourJobDetailDialog({ jobId, onOpenChange }: TourJobDetailDialog
         {error !== undefined && !job ? (
           <ErrorState title="Could not load the job" error={error} onRetry={() => { void refetch() }} />
         ) : job ? (
-          <JobFields job={job} />
+          <div className="space-y-4">
+            {/* A failed poll or reopen keeps the cached job. Say that it can be out of date. */}
+            {error !== undefined && (
+              <p role="alert" className="text-sm text-destructive">
+                Could not refresh the job. The details below can be out of date.{' '}
+                <Button variant="link" size="sm" className="h-auto p-0" onClick={() => { void refetch() }}>Retry</Button>
+              </p>
+            )}
+            <JobFields job={job} />
+          </div>
         ) : (
           <LoadingState type="detail" />
         )}

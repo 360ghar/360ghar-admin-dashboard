@@ -307,6 +307,18 @@ describe('TourModerationPage', () => {
     expect(cardOf('Sunny 3 BHK in Sector 45')).toBeInTheDocument()
   })
 
+  it('says that a cached empty page can be out of date when a refresh fails', () => {
+    mocks.list = () => ({
+      currentData: pageOf([]),
+      isFetching: false,
+      error: { status: 500, data: { error: { code: 'INTERNAL_ERROR', message: 'Database is busy' } } },
+      refetch: mocks.refetch,
+    })
+    renderAt()
+    expect(screen.getByText('No flagged tours to review')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not refresh the queue. The results below can be out of date.')
+  })
+
   it('shows the error state, keeps the tabs and retries', () => {
     mocks.list = () => ({
       currentData: undefined,

@@ -55,7 +55,7 @@ export function TourJobsPage() {
   if (error !== undefined && !page) {
     results = <ErrorState title="Could not load tour jobs" error={error} onRetry={retry} />
   } else if (!page) {
-    results = <LoadingState type="table" rows={6} columns={8} />
+    results = <LoadingState type="table" rows={6} columns={columns.length} />
   } else if (page.items.length === 0 && pager.canPrev) {
     // A later page can be empty when its jobs left the filters (for example a status filter while jobs finish).
     results = (
@@ -76,27 +76,28 @@ export function TourJobsPage() {
     )
   } else {
     results = (
-      <>
-        {error !== undefined && (
-          <p role="alert" className="text-sm text-destructive">
-            Could not refresh the list. The rows below can be out of date.
-          </p>
-        )}
-        <ResponsiveDataTable
-          columns={columns}
-          data={page.items}
-          viewStorageKey="tour-jobs"
-          onRowClick={openJob}
-          mobileCardRender={(job) => <TourJobCard job={job} onOpen={openJob} />}
-        />
-      </>
+      <ResponsiveDataTable
+        columns={columns}
+        data={page.items}
+        viewStorageKey="tour-jobs"
+        onRowClick={openJob}
+        mobileCardRender={(job) => <TourJobCard job={job} onOpen={openJob} />}
+      />
     )
   }
 
   const body = (
     <Card className="space-y-4 p-4 md:p-6">
       <TourJobsFilters filters={filters} onChange={setFilters} />
-      <div className="border-t border-cohere-card-border/60 pt-4">{results}</div>
+      <div className="space-y-4 border-t border-cohere-card-border/60 pt-4">
+        {/* A failed refresh keeps the cached page, also an empty one. Say that it can be out of date. */}
+        {error !== undefined && page && (
+          <p role="alert" className="text-sm text-destructive">
+            Could not refresh the list. The results below can be out of date.
+          </p>
+        )}
+        {results}
+      </div>
       {page && (page.items.length > 0 || pager.canPrev) && (
         <CursorPager
           hasMore={page.has_more}

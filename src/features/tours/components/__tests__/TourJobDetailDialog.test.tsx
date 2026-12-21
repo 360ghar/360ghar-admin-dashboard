@@ -1,5 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit'
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -116,7 +116,8 @@ describe('TourJobDetailDialog', () => {
     expect(within(first).getByText('No error')).toBeInTheDocument()
     expect(jobReads(fetchMock)).toBe(1)
 
-    // Close, then open the same job a few seconds later (the base API keeps a result for 60 s).
+    // Close, then open the same job again. The cached result is still fresh, but the dialog's
+    // refetchOnMountOrArgChange makes RTK Query read the job again.
     show(null)
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     show('job-1')
@@ -145,6 +146,40 @@ describe('TourJobDetailDialog', () => {
     // The job is failed (final), so no more reads.
     await advance(TOUR_JOB_DETAIL_POLLING_MS * 3)
     expect(jobReads(fetchMock)).toBe(2)
+  })
+
+  it('keeps the cached job after a failed poll, says that it can be out of date, and retries', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
+    const failure = () => new Response(JSON.stringify({ error: { code: 'INTERNAL_ERROR', message: 'Database is busy' } }), {
+      status: 500,
+      headers: { 'Content-Type': 'application/json' },
+    })
+    // Read 1 gives the job. The poll (read 2) and its 3 retries of a 5xx fail. Read 6 gives the failed job.
+    let reads = 0
+    const fetchMock = vi.fn(() => {
+      reads += 1
+      return Promise.resolve(reads === 1 ? json(processingJob) : reads <= 5 ? failure() : json(failedJob))
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    renderDialog(makeStore(), 'job-1')
+
+    await advance(0)
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument()
+
+    await advance(TOUR_JOB_DETAIL_POLLING_MS)
+    // The retries wait a few seconds. Stop before the next poll.
+    for (let turn = 0; turn < 6 && jobReads(fetchMock) < 5; turn += 1) await advance(2000)
+    expect(jobReads(fetchMock)).toBe(5)
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Could not refresh the job. The details below can be out of date.')
+    // The cached job stays.
+    expect(within(dialog).getByText('Processing')).toBeInTheDocument()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Retry' }))
+    await advance(0)
+    expect(jobReads(fetchMock)).toBe(6)
+    expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument()
+    expect(within(dialog).getByText(FULL_ERROR)).toBeInTheDocument()
   })
 
   it('does not poll a job that is already final', async () => {

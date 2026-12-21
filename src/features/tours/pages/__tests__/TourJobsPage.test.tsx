@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AdminAIJob } from '@/types/tours'
+import { tourJobColumns } from '../../components/tourJobColumns'
 import TourJobsPage from '../TourJobsPage'
 
 const FULL_ERROR =
@@ -210,6 +211,30 @@ describe('TourJobsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Go to the first page' }))
     expect(lastListCall()[0]).toEqual({ status: 'pending', cursor: null, limit: 20 })
     expect(screen.getByRole('table')).toBeInTheDocument()
+  })
+
+  it('shows a loading table with one column for each column of the jobs table', () => {
+    mocks.list = { currentData: undefined, isFetching: true, error: undefined, refetch: mocks.refetch }
+    renderAt()
+    const loading = screen.getByText('Loading content…').closest('[role="status"]')
+    const headerRow = loading?.querySelector('[aria-hidden="true"] > div > div')
+    expect(headerRow?.children).toHaveLength(tourJobColumns(() => undefined).length)
+  })
+
+  it.each([
+    ['a page with jobs', [failedJob], 'No jobs match these filters', false],
+    ['an empty page', [], 'No jobs match these filters', true],
+  ] as const)('says that %s can be out of date when a refresh fails', (_label, items, emptyTitle, empty) => {
+    mocks.list = {
+      currentData: page([...items]),
+      isFetching: false,
+      error: { status: 500, data: { error: { code: 'INTERNAL_ERROR', message: 'Database is busy' } } },
+      refetch: mocks.refetch,
+    }
+    renderAt()
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not refresh the list. The results below can be out of date.')
+    if (empty) expect(screen.getByText(emptyTitle)).toBeInTheDocument()
+    else expect(screen.getByRole('table')).toBeInTheDocument()
   })
 
   it('shows the error state and retries', () => {
