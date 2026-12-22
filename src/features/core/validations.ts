@@ -2,7 +2,6 @@ import { z } from 'zod'
 import { isValidJson, safeJsonObject } from '@/lib/json'
 import { isAppKey, isDevicePlatform, isPageFormat } from './constants'
 
-// Bug report form validation schema
 export const bugReportSchema = z.object({
   source: z.enum(['web', 'mobile', 'api']),
   bug_type: z.enum(['ui_bug', 'functionality_bug', 'performance_issue', 'crash', 'feature_request', 'other']),
@@ -23,13 +22,11 @@ export const bugReportSchema = z.object({
   tags: z.array(z.string()).optional(),
 })
 
-// Profile form validation schema (used in ProfilePage.tsx)
 export const profileSchema = z.object({
   full_name: z.string().optional(),
   phone: z.string().optional(),
 })
 
-// FAQ form validation (used in FaqsManagementPage.tsx)
 export const faqSchema = z.object({
   question: z.string().trim().min(1, 'Question is required').max(500, 'Keep the question under 500 characters'),
   answer: z.string().trim().min(1, 'Answer is required'),
@@ -39,7 +36,6 @@ export const faqSchema = z.object({
   is_active: z.boolean(),
 })
 
-// App update form validation (used in AppUpdateFormDialog.tsx)
 // Column limits match the backend: version 20, download_url 500, min_supported_version 20.
 export const appUpdateSchema = z.object({
   app: z.string().refine(isAppKey, 'Select an app'),
@@ -53,7 +49,6 @@ export const appUpdateSchema = z.object({
   min_supported_version: z.string().max(20, 'Keep the version under 20 characters').optional(),
 })
 
-// CMS page form validation (used in PageFormDialog.tsx)
 export const cmsPageSchema = z.object({
   title: z.string().min(1, 'Title is required').max(200, 'Keep the title under 200 characters'),
   unique_name: z.string().min(1, 'Unique name is required').max(100, 'Keep the unique name under 100 characters').regex(/^[a-z0-9-]+$/, 'Only lowercase letters, numbers, and hyphens'),
@@ -73,7 +68,6 @@ export const cmsPageSchema = z.object({
   }
 })
 
-// Export inferred types
 export type BugReportFormData = z.infer<typeof bugReportSchema>
 export type ProfileFormValues = z.infer<typeof profileSchema>
 export type FaqFormValues = z.infer<typeof faqSchema>

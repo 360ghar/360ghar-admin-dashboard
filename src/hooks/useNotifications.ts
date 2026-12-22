@@ -117,6 +117,11 @@ const TYPE_CATEGORY: Record<NotificationTypeKey, NotificationType> = {
   flatmate_report_dismissed: 'system_message',
   flatmate_visit_scheduled: 'visit_reminder',
   flatmate_visit_confirmed: 'visit_reminder',
+  auction_alert_match: 'property_available',
+  watchlist_new_filing: 'property_available',
+  watchlist_possession_change: 'property_available',
+  watchlist_price_change: 'property_available',
+  watchlist_stage_change: 'property_available',
   admin_broadcast: 'system_message',
 }
 

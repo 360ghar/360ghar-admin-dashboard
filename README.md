@@ -141,6 +141,12 @@ The browser checks use deterministic API fixtures and a test-only Supabase sessi
 - **Listing Queue**: Approve/reject/pause flatmate listings
 - **Report Queue**: Review and action user reports
 
+### 360 Tours (Admin Only)
+Sidebar: **Admin Tools > 360 Tours**. `/tours` opens the jobs page.
+- **Tour Jobs** (`/tours/jobs`): Every tour AI job of every user, newest first. Shows status, type, queue, owner, tour, attempts, credit cost, queue wait, run time, GPU time, GPU cost and error. Filter by status, job type, queue, user and tour; the filters stay in the URL. The list refreshes every 15 s. A detail dialog shows the full job; it reads the job each time it opens and refreshes every 15 s while the job is pending or processing. The admin API has no cancel or retry.
+- **Tour Credits** (`/tours/credits/:userId`): Find a user by name, email or phone, or type a user id. `#123` is an id only. `123` is offered as an id and is also a search. A number above 2147483647, the int4 maximum of the tours tables (for example a 10-digit mobile number), is a search only. See the tier, the monthly grant and the credits of this UTC month (balance, used, refunded, adjusted) and the credit cost of each job type. Set the tier and the monthly grant; the form shows the current grant and asks to confirm before it sends an empty grant (the tier default) for a user whose tier an admin set. Add or take away credits with a reason. The ledger panel shows the month sums and the adjustments of this session, not the full history.
+- **Tour Moderation** (`/tours/moderation`): Tabs for flagged (default), rejected and approved tours. Approve, reject or flag a tour with a note (reject and flag need a note). A card has an "Open in viewer" link only for a tour that the public can see. For a flagged, rejected, draft, archived or private tour, the card shows why the preview is not available. The public viewer hides a flagged or rejected tour until an admin approves it. A tour that no admin reviewed is in no tab: use "Flag or reject a tour by id" (tour id and reason). In P0 nothing flags tours automatically, so the Flagged tab fills only from admin actions.
+
 ### Blog & Content (Admin Only)
 - **Posts**: Create/edit blog posts with categories and tags
 - **Categories & Tags**: Manage content taxonomy
@@ -166,6 +172,7 @@ The browser checks use deterministic API fixtures and a test-only Supabase sessi
 - **PM**: `GET/POST /pm/properties/`, `GET/POST /pm/leases/`, `GET/POST /pm/expenses/`, `GET/POST /pm/maintenance/`, `GET/POST /pm/documents/`, `GET/POST /pm/inspections/`, `GET /pm/reports/*`, `GET/POST /pm/applications/`, `GET/POST /pm/owners/`
 - **Blog**: `GET/POST/PUT/DELETE /blog/posts/`, `GET/POST /blog/categories/`, `GET/POST /blog/tags/`
 - **Flatmates**: `GET/PUT /flatmates/listings/`, `GET/PUT /flatmates/reports/`
+- **360 Tours (admin)**: `GET /admin/tours/jobs`, `GET /admin/tours/jobs/{job_id}`, `GET/PUT /admin/tours/entitlements/{user_id}`, `POST /admin/tours/credits/{user_id}/adjust`, `GET /admin/tours/moderation`, `POST /admin/tours/{tour_id}/moderation`
 - **Swipes**: `GET /swipes/`, `POST /swipes/`, `POST /swipes/undo/`
 - **Core**: `POST /bugs/`, `GET/POST /pages/`, `GET/POST /app-updates/`
 

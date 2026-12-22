@@ -244,8 +244,8 @@ only from `@/components/reactbits/<Name>`.
 
 | Component | Usage sites | Treatment |
 |---|---|---|
-| `FadeContent` (21) | Most list/detail pages (blogs, bookings, visits, properties, users, PM dashboard/audit, swipes, flatmates, forms) | Scroll-triggered fade/slide reveal; reduced-motion → render final state immediately |
-| `CountUp` (10) | `StatCard`, `AgentStats`, `AgentProfilePage`, `PropertyQuickStats`, `UsersPage`, `PmExpensesPage`, `PmReportsPage`, `PmOwnerDetailPage`, `PmRentLedgerPage`, `PmPropertyDetailPage` | KPI count-up; pass `format` for `formatCurrency`/`formatNumber`; reduced-motion → final value, no recount |
+| `FadeContent` (23) | Most list/detail pages (blogs, bookings, visits, properties, users, PM dashboard/audit, swipes, flatmates, 360 Tours, forms) | Scroll-triggered fade/slide reveal; reduced-motion → render final state immediately |
+| `CountUp` (11) | `StatCard`, `AgentStats`, `AgentProfilePage`, `PropertyQuickStats`, `UsersPage`, `PmExpensesPage`, `PmReportsPage`, `PmOwnerDetailPage`, `PmRentLedgerPage`, `PmPropertyDetailPage`, `CreditSummaryCard` | KPI count-up; pass a stable `format` function for `formatCurrency`/`formatNumber`; a new value after the first count shows at once (no second count); reduced-motion → final value, no recount |
 | `SplitText` (4) | `PageHeader` (top-of-page titles), `BlogDetail`, `AuthBrandingPanel`, `AuthCardLayout` | Word-split headline animation; resolves the `#main-content` scroller; carries `aria-label={text}` |
 | `TiltedCard` (4) | `BookingCard`, `VisitCard`, `ModerationListingCard`, `PropertyDetail` | Subtle 3D tilt on hover; mouse handlers gated by reduced motion |
 | `ShinyText` (3) | `AuthBrandingPanel`, `AuthCardLayout`, `EmptyState` | Shimmering accent label |
@@ -286,6 +286,7 @@ animations; if a new one is needed, vendor it from reactbits.dev and keep the MI
 | Dashboard | Compact one-row header (SplitText title + quick actions) + CountUp KPIs (`StatCard`) |
 | Agents, Users, Blog, Bookings, Visits, Properties, Flatmates, Swipes | FadeContent page reveals; CountUp stats; TiltedCard list cards; BlurText swipe cards; SplitText detail titles |
 | PM portal | FadeContent on dashboards; CountUp on money/stats pages (currency-formatted) |
+| 360 Tours (jobs, credits, moderation; admin only) | FadeContent page reveals; status Badges (job status, moderation status, tier); CountUp on the credit summary (`CreditSummaryCard`) |
 | Error pages | GlitchText headlines on glass panels |
 
 ## Do's and Don'ts

@@ -61,7 +61,7 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), cspPlugin()],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, './src'),
+        '@': path.resolve(import.meta.dirname, './src'),
       },
     },
     server: {
@@ -79,6 +79,8 @@ export default defineConfig(({ mode }) => {
       },
     },
     build: {
+      // The lazy Beams chunk (three.js, auth screens only) is about 920 kB. Other chunks are below 500 kB.
+      chunkSizeWarningLimit: 1000,
       rollupOptions: {
         output: {
           // Split heavy, independently-cacheable vendors out of the main bundle.

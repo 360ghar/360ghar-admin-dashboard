@@ -1,6 +1,5 @@
 import { z } from 'zod'
 
-// Create booking form validation schema
 export const createBookingSchema = z.object({
   property_id: z.number().min(1, 'Property is required'),
   check_in_date: z.string().min(1, 'Check-in date is required'),
@@ -15,12 +14,10 @@ export const createBookingSchema = z.object({
   { message: 'Check-out must be after check-in', path: ['check_out_date'] },
 )
 
-// Booking review form validation schema
 export const bookingReviewSchema = z.object({
   guest_rating: z.number().min(1).max(5),
   guest_review: z.string().optional(),
 })
 
-// Export inferred types
 export type CreateBookingFormValues = z.infer<typeof createBookingSchema>
 export type BookingReviewFormValues = z.infer<typeof bookingReviewSchema>

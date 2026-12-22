@@ -1,5 +1,5 @@
 /**
- * Locale-aware display formatting (India / INR defaults).
+ * Locale-aware display formatting (India / INR defaults; `formatUsd` is en-US for GPU costs).
  *
  * Centralizes currency, number, percent, compact and date/relative-time
  * formatting so every screen renders values consistently. Parsing of server
@@ -25,6 +25,14 @@ const currencyFormatterPaise = new Intl.NumberFormat(LOCALE, {
   currency: 'INR',
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
+})
+
+// GPU costs are billed in US dollars and one job can cost less than one cent.
+const usdFormatter = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 4,
 })
 
 const numberFormatter = new Intl.NumberFormat(LOCALE)
@@ -74,6 +82,29 @@ export function formatCurrency(
   const n = toFiniteNumber(value)
   if (n === null) return options?.fallback ?? DEFAULT_FALLBACK
   return (options?.fractionDigits === 2 ? currencyFormatterPaise : currencyFormatter).format(n)
+}
+
+/** Format an amount as US dollars with 2 to 4 fraction digits (e.g. `$0.0123`, `$1.50`). */
+export function formatUsd(value: number | string | null | undefined, options?: { fallback?: string }): string {
+  const n = toFiniteNumber(value)
+  return n === null ? (options?.fallback ?? DEFAULT_FALLBACK) : usdFormatter.format(n)
+}
+
+/**
+ * Format a duration in seconds: `4.2 s` under 10 s, `42 s` under 1 min, `3 min 05 s` under 1 h,
+ * else `1 h 02 min`. The value is rounded to the display unit before the unit is selected,
+ * so 59.6 s shows `1 min 00 s`, not `60 s`. Null, negative or not finite gives the fallback.
+ */
+export function formatDurationSeconds(value: number | string | null | undefined, fallback = DEFAULT_FALLBACK): string {
+  const n = toFiniteNumber(value)
+  if (n === null || n < 0) return fallback
+  const tenths = Math.round(n * 10) / 10
+  if (tenths < 10) return `${tenths.toFixed(1)} s`
+  const total = Math.round(n)
+  if (total < 60) return `${total} s`
+  const pad = (part: number) => String(part).padStart(2, '0')
+  if (total < 3600) return `${Math.floor(total / 60)} min ${pad(total % 60)} s`
+  return `${Math.floor(total / 3600)} h ${pad(Math.floor((total % 3600) / 60))} min`
 }
 
 /** Group-separated integer/decimal (e.g. `1,20,000`). */

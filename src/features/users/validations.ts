@@ -1,6 +1,5 @@
 import { z } from 'zod'
 
-// User detail form validation schema (used in UserDetail.tsx).
 // `PUT /users/{id}` is `AdminUserUpdate`: no email (changes go through Supabase), no bio.
 export const userDetailSchema = z.object({
   full_name: z.string().optional(),
@@ -8,7 +7,6 @@ export const userDetailSchema = z.object({
   is_active: z.boolean().optional(),
 })
 
-// User profile form validation schema (used in UserProfilePage.tsx).
 // `PUT /users/profile` is `UserUpdate`: no email, bio, preferences or profile_image_url.
 export const userProfileSchema = z.object({
   full_name: z.string().min(1, 'Name is required'),
@@ -16,19 +14,15 @@ export const userProfileSchema = z.object({
   date_of_birth: z.string().optional(),
 })
 
-/** Counts the backend stores as integers (a decimal is a 422). */
+// Clearing a valueAsNumber input produces NaN.
+const clearedNumber = (value: unknown) => typeof value === 'number' && Number.isNaN(value) ? 0 : value
+const numeric = z.number({ error: 'Must be a number' })
 const nonNegInt = z.preprocess(
-  (v) => (typeof v === 'number' && Number.isNaN(v) ? 0 : v),
-  z.number({ error: 'Must be a number' }).int('Must be a whole number').min(0, 'Must be 0 or greater'),
+  clearedNumber,
+  numeric.int('Must be a whole number').min(0, 'Must be 0 or greater'),
 )
+const nonNegNumber = z.preprocess(clearedNumber, numeric.min(0, 'Must be 0 or greater'))
 
-// Coerce empty/NaN number inputs (common with valueAsNumber on cleared fields) to 0
-const nonNegNumber = z.preprocess(
-  (v) => (typeof v === 'number' && Number.isNaN(v) ? 0 : v),
-  z.number({ error: 'Must be a number' }).min(0, 'Must be 0 or greater'),
-)
-
-// User preferences form validation schema (used in UserProfilePage.tsx)
 export const userPreferencesSchema = z.object({
   property_type: z.array(z.string()).min(1, 'Select at least one property type'),
   // Optional: an unset purpose stays unset instead of falling back to a real value.
@@ -52,7 +46,6 @@ export const userPreferencesSchema = z.object({
   path: ['area_max'],
 })
 
-// Export inferred types
 export type UserDetailFormValues = z.infer<typeof userDetailSchema>
 export type UserProfileFormValues = z.infer<typeof userProfileSchema>
 export type UserPreferencesFormValues = z.infer<typeof userPreferencesSchema>

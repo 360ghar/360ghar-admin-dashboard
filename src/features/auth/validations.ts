@@ -1,8 +1,5 @@
 import { z } from 'zod'
 
-// --- Login state-machine schemas ---
-
-// Step 1: identifier (phone or email) entry
 export const identifierSchema = z.object({
   identifier: z.string().min(3, 'Enter your phone number or email'),
 })
@@ -69,10 +66,8 @@ export const forgotPasswordSchema = z.object({
 // Forgot password OTP step (phone channel only)
 export const forgotPasswordOtpSchema = otpSchema
 
-// Reset password form validation schema
 export const resetPasswordSchema = newPasswordSchema
 
-// Export inferred types
 export type SignupFormValues = z.infer<typeof signupSchema>
 export type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>
 export type ForgotPasswordOtpFormValues = z.infer<typeof forgotPasswordOtpSchema>

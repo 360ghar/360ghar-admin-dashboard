@@ -7,7 +7,7 @@ This is the **360Ghar Admin + Agent Portal**: a React-based admin dashboard for 
 - React + TypeScript SPA under `src/`.
 - `src/features/<domain>/` holds feature code with `api/`, `components/`, `pages/`, `slices/`, `validations.ts`, and `constants.ts` subdirectories.
 - `src/components/` holds shared UI (`ui/`), layout, common, map, and media components.
-- `src/store/api.ts` is the base RTK Query API; all 14 feature API modules inject endpoints via `api.injectEndpoints()`.
+- `src/store/api.ts` is the base RTK Query API; all 15 feature API modules inject endpoints via `api.injectEndpoints()`.
 - `src/store/index.ts` registers all API modules — every new API module MUST be imported here.
 - `src/hooks/`, `src/lib/`, and `src/types/` hold shared hooks, utilities, and type definitions.
 - `src/lib/config.ts` is the single source of truth for `API_BASE_URL`.
@@ -70,21 +70,23 @@ src/
 │   ├── pm/             # Property Management portal (17 pages, 53+ endpoints)
 │   ├── properties/     # Property CRUD, search
 │   ├── swipes/         # Swipe UI
+│   ├── tours/          # 360 Tours admin: jobs, credits, moderation (admin only)
 │   ├── users/          # User management
 │   └── visits/         # Visit scheduling & management
 ├── store/
 │   ├── api.ts          # Base RTK Query API with auth + tagTypes
-│   └── index.ts        # Store config (all 14 API modules registered)
+│   └── index.ts        # Store config (all 15 API modules registered)
 ├── hooks/              # Custom React hooks
 ├── lib/
 │   ├── config.ts       # Centralized API_BASE_URL (single source of truth)
 │   ├── auth.ts         # fetchUserProfileWithToken utility
 │   ├── errors.ts       # Error handling (400-504 status codes), getErrorMessage
 │   ├── formErrors.ts   # applyServerValidation: map FastAPI 422/400 errors onto RHF fields
-│   ├── format.ts       # formatCurrency/Number/Percent/Compact/Date(Time)/RelativeTime (en-IN/INR)
+│   ├── format.ts       # formatCurrency/Number/Percent/Compact/Date(Time)/RelativeTime (en-IN/INR),
+│   │                   #   formatUsd (en-US, GPU cost), formatDurationSeconds
 │   ├── dateTime.ts     # server timestamp parsing + API input conversion
 │   ├── supabase.ts     # Supabase client
-│   └── utils.ts        # cn(), handleAsync(), handleAsyncEvent()
+│   └── utils.ts        # cn(), getInitials()
 └── types/
     ├── api.ts          # Core domain types (User, Property, Visit, Booking, etc.)
     ├── blog.ts         # Blog-specific types
