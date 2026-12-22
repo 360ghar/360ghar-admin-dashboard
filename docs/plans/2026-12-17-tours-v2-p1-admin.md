@@ -53,12 +53,17 @@ Keep the user ID bound and correct the old 500 comment in
 ## Progress
 
 - [x] T1. Backend review and contract check (2026-12-22)
-- [ ] T2. Consumer checks
+- [x] T2. Consumer checks (2026-12-22)
 - [ ] T3. Documentation and full gates
 
 ## Surprises and discoveries
 
 The plan critic checked this lane against the source files. The corrections above apply to all tasks.
+
+The Phase 0 decision D17 used the GPU worker contract for the labels.
+That contract still includes stitch v3. The backend registers the handler
+in `app/services/tour_ai/handlers.py` on the CPU queue. The other seven
+GPU types keep their labels.
 
 ## Decision log
 
@@ -72,3 +77,15 @@ backend at line 21467. The new copy passed `cmp`. The generated types
 include eight new routes. The admin routes and job, queue and credit
 types did not change. The 22 job types already include `pano_stitch_v3`
 and `pano_preprocess`. The API limits a user ID to 1 through 2147483647.
+
+T2. Nine of 66 tests in three files failed with the old stitch label.
+After the fix, 206 Tours tests passed in ten files. The job list and
+details use the queue and credits from each job. The credit table shows
+the rates from the API, including zero for panorama preparation.
+Out-of-range user IDs still fail local validation. The API returns 422
+for these IDs.
+
+All eight Tours browser tests passed with local API mocks. The checks
+covered both queues, the theme switch and the job type filter. The four
+layout checks passed again after the tests scrolled the relevant rows
+into view for screenshots at 390 and 1280 pixels.

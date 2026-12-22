@@ -25,16 +25,17 @@ import {
 } from '../constants'
 
 describe('tour job labels', () => {
-  it('labels all 22 job types and marks the 8 GPU types', () => {
+  it('labels all 22 job types and marks the 7 GPU-only types', () => {
     expect(TOUR_JOB_TYPES).toHaveLength(22)
     const gpuTypes = TOUR_JOB_TYPES.filter((type) => TOUR_JOB_TYPE_LABELS[type].endsWith(' (GPU)'))
     expect(gpuTypes.sort()).toEqual(
-      ['blur', 'depth', 'floorplan_build', 'floorplan_render', 'inpaint', 'pano_stitch_v3', 'video_to_tour', 'video_to_world'],
+      ['blur', 'depth', 'floorplan_build', 'floorplan_render', 'inpaint', 'video_to_tour', 'video_to_world'],
     )
   })
 
   it('shows the label of a known type', () => {
-    expect(tourJobTypeLabel('pano_stitch_v3')).toBe(TOUR_JOB_TYPE_LABELS.pano_stitch_v3)
+    expect(tourJobTypeLabel('pano_stitch_v3')).toBe('Stitch panorama v3')
+    expect(tourJobTypeLabel('pano_preprocess')).toBe('Prepare panorama')
     expect(tourJobTypeLabel('analyze_scene')).toBe('Analyze scene')
   })
 

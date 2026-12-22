@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
+import type { AdminAIJob } from '@/types/tours'
 
 // Browser checks for the 360 Tours admin pages. Every `/api/v1` call is mocked: nothing reaches a real backend.
 
@@ -29,7 +30,7 @@ const KNOWN_CONSOLE_MESSAGES = [/Encountered a script tag while rendering React 
 
 const paged = (items: unknown[] = []) => ({ items, next_cursor: null, has_more: false, limit: 20, total: null })
 
-// GPU job types fail with `not_implemented` in P0, so the GPU values of a real row are null.
+// A historical stitch can have a GPU queue and no recorded GPU usage.
 const failedGpuJob = {
   id: 'job-gpu-failed',
   job_type: 'pano_stitch_v3',
@@ -41,7 +42,7 @@ const failedGpuJob = {
   progress: 0,
   attempts: 1,
   max_attempts: 3,
-  cost_credits: 4,
+  cost_credits: 4, // Use a different value from the current rate to check historical charges.
   gpu_seconds: null,
   gpu_cost_usd: null,
   external_id: null,
@@ -55,21 +56,32 @@ const failedGpuJob = {
   heartbeat_at: null,
   queue_wait_s: 4.2,
   run_s: 1.1,
-}
+} satisfies AdminAIJob
 
-const completedCpuJob = {
+const cpuStitch = {
   ...failedGpuJob,
   id: 'job-cpu-done',
-  job_type: 'analyze_scene',
+  job_type: 'pano_stitch_v3',
   status: 'completed',
   queue: 'cpu',
   user_id: 8,
   progress: 100,
-  cost_credits: 1,
+  max_attempts: 2,
+  cost_credits: 5,
   error_message: null,
   completed_at: '2026-12-18T09:00:30Z',
   run_s: 26,
-}
+} satisfies AdminAIJob
+
+const preprocess = {
+  ...cpuStitch,
+  id: 'job-prepare',
+  job_type: 'pano_preprocess',
+  max_attempts: 3,
+  cost_credits: 0,
+} satisfies AdminAIJob
+
+const jobs = [preprocess, cpuStitch, failedGpuJob]
 
 const ravi = {
   id: 5,
@@ -113,7 +125,7 @@ const summary = (state: ToursState) => ({
   refunded: 5,
   adjusted: state.adjusted,
   resets_at: '2027-01-01T00:00:00Z',
-  costs: { analyze_scene: 1, pano_stitch_v3: 4 },
+  costs: { analyze_scene: 1, pano_stitch_v3: 5, pano_preprocess: 0 },
   granted_by: null,
 })
 
@@ -174,9 +186,12 @@ async function installToursFixture(page: Page, role: Role, theme: Theme): Promis
     if (path === '/users/profile') reply = user
     else if (path === '/users/5') reply = ravi
     else if (path === '/users' && method === 'GET') reply = paged([ravi])
-    else if (path === '/admin/tours/jobs') reply = paged([failedGpuJob, completedCpuJob])
-    else if (path.startsWith('/admin/tours/jobs/')) {
-      const job = [failedGpuJob, completedCpuJob].find((item) => path === `/admin/tours/jobs/${item.id}`)
+    else if (path === '/admin/tours/jobs') {
+      reply = paged(jobs.filter((job) => (['user_id', 'job_type', 'queue'] as const).every((key) =>
+        !url.searchParams.has(key) || url.searchParams.get(key) === String(job[key]),
+      )))
+    } else if (path.startsWith('/admin/tours/jobs/')) {
+      const job = jobs.find((item) => path === `/admin/tours/jobs/${item.id}`)
       status = job ? 200 : 404
       reply = job ?? { error: { code: 'AI_JOB_NOT_FOUND', message: 'Job not found' } }
     } else if (path === '/admin/tours/entitlements/5' && method === 'GET') reply = summary(state)
@@ -233,8 +248,12 @@ const VIEWS = [
     heading: 'Tour jobs',
     checkRow: async (page: Page) => {
       await expect(page.getByRole('button', { name: `Details of job ${failedGpuJob.id}` })).toBeVisible()
-      await expect(page.getByText('Stitch panorama v3 (GPU)').first()).toBeVisible()
+      const stitches = page.getByText('Stitch panorama v3', { exact: true })
+      await expect(stitches).toHaveCount(2)
+      await expect(page.getByText('Prepare panorama', { exact: true })).toBeVisible()
       await expect(page.getByText('Failed', { exact: true }).first()).toBeVisible()
+      await stitches.first().scrollIntoViewIfNeeded()
+      await expect(stitches.first()).toBeInViewport()
     },
   },
   {
@@ -244,6 +263,10 @@ const VIEWS = [
     checkRow: async (page: Page) => {
       await expect(page.getByText('Ravi Kumar · #5 · agent')).toBeVisible()
       await expect(balanceValue(page)).toHaveText('155')
+      const costs = page.getByRole('table', { name: 'Credit cost of each job type' })
+      await expect(costs.getByRole('row', { name: 'Stitch panorama v3 5', exact: true })).toBeVisible()
+      await expect(costs.getByRole('row', { name: 'Prepare panorama 0', exact: true })).toBeVisible()
+      await costs.scrollIntoViewIfNeeded()
     },
   },
   {
@@ -279,6 +302,35 @@ for (const theme of ['dark', 'light'] as const) {
   }
 }
 
+test('the stitch type stays the same when the queue filter changes', async ({ page }) => {
+  const consoleGuard = watchConsole(page)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await installToursFixture(page, 'admin', 'dark')
+  await page.goto('/tours/jobs?job_type=pano_stitch_v3&queue=cpu')
+
+  const type = page.getByRole('combobox', { name: 'Job type' })
+  await expect(type).toHaveText('Stitch panorama v3')
+  const table = page.getByRole('table')
+  await expect(table.getByRole('cell', { name: 'Stitch panorama v3 CPU' })).toBeVisible()
+  await expect(table.getByRole('button', { name: /Details of job/ })).toHaveCount(1)
+  await table.getByRole('button', { name: `Details of job ${cpuStitch.id}` }).click()
+  const dialog = page.getByRole('dialog', { name: 'Tour job' })
+  await expect(fieldValue(dialog, 'Queue')).toHaveText('CPU')
+  await expect(fieldValue(dialog, 'Credits')).toHaveText('5')
+  await expect(fieldValue(dialog, 'GPU cost')).toHaveText('—')
+  await dialog.getByRole('button', { name: 'Close' }).click()
+
+  await page.getByRole('button', { name: 'Toggle theme' }).click()
+  await page.getByRole('menuitem', { name: 'Light' }).click()
+  await expect(page.locator('html')).toHaveClass(/light/)
+  await page.getByRole('combobox', { name: 'Queue' }).click()
+  await page.getByRole('option', { name: 'GPU', exact: true }).click()
+  await expect(type).toHaveText('Stitch panorama v3')
+  await expect(table.getByRole('cell', { name: 'Stitch panorama v3 GPU' })).toBeVisible()
+  await expect(table.getByRole('button', { name: /Details of job/ })).toHaveCount(1)
+  consoleGuard.expectClean()
+})
+
 test('jobs link to the credits of the owner, the credits link back to the jobs, and the sidebar opens moderation', async ({ page }) => {
   const consoleGuard = watchConsole(page)
   await page.setViewportSize({ width: 1280, height: 900 })
@@ -290,6 +342,8 @@ test('jobs link to the credits of the owner, the credits link back to the jobs, 
   await page.getByRole('button', { name: `Details of job ${failedGpuJob.id}` }).click()
   const dialog = page.getByRole('dialog', { name: 'Tour job' })
   await expect(dialog.locator('pre')).toHaveText(failedGpuJob.error_message)
+  await expect(fieldValue(dialog, 'Queue')).toHaveText('GPU')
+  await expect(fieldValue(dialog, 'Credits')).toHaveText('4')
   // Null GPU values show a dash, not $0.00 or 0 s.
   await expect(fieldValue(dialog, 'GPU cost')).toHaveText('—')
   await expect(fieldValue(dialog, 'GPU time')).toHaveText('—')

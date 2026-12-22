@@ -16,7 +16,7 @@ const summaryOf = (userId: number, patch: Partial<AdminTourCreditSummary> = {}):
   refunded: 5,
   adjusted: 10,
   resets_at: '2027-01-01T00:00:00Z',
-  costs: { analyze_scene: 1, pano_stitch_v3: 4 },
+  costs: { analyze_scene: 1, pano_stitch_v3: 5, pano_preprocess: 0 },
   granted_by: null,
   ...patch,
 })
@@ -189,7 +189,8 @@ describe('TourCreditsPage', () => {
     expect(screen.queryByText(/starts on/)).not.toBeInTheDocument()
 
     const costs = screen.getByRole('table', { name: 'Credit cost of each job type' })
-    expect(within(costs).getByText('Stitch panorama v3 (GPU)').closest('tr')).toHaveTextContent('4')
+    expect(within(costs).getByRole('row', { name: 'Stitch panorama v3 5' })).toBeInTheDocument()
+    expect(within(costs).getByRole('row', { name: 'Prepare panorama 0' })).toBeInTheDocument()
     expect(within(costs).getByText('Analyze scene')).toBeInTheDocument()
 
     expect(screen.getByRole('link', { name: 'Jobs of this user' })).toHaveAttribute('href', '/tours/jobs?user_id=5')

@@ -17,9 +17,8 @@ export const TOUR_ID_MAX_LENGTH = 36
 const FILTER_KEYS = ['status', 'job_type', 'queue', 'user_id', 'tour_id'] as const satisfies readonly (keyof TourJobFilters)[]
 
 /**
- * The largest user id of the tours tables. `ai_jobs.user_id` and `tour_entitlements.user_id` are `INTEGER`
- * (int4) columns, so no tour data can belong to a larger id. The backend does not limit the `user_id`
- * parameters: a larger id in the jobs filter makes `GET /admin/tours/jobs` fail with 500.
+ * The tours admin API accepts positive PostgreSQL INTEGER user IDs.
+ * A query or path value outside this range returns HTTP 422.
  */
 export const TOUR_USER_ID_MAX = 2_147_483_647
 
