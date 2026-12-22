@@ -52,7 +52,7 @@ Keep the user ID bound and correct the old 500 comment in
 
 ## Progress
 
-- [ ] T1. Backend review and contract check
+- [x] T1. Backend review and contract check (2026-12-22)
 - [ ] T2. Consumer checks
 - [ ] T3. Documentation and full gates
 
@@ -67,4 +67,8 @@ The Phase 1 design introduces no new public host.
 
 ## Outcomes and retrospective
 
-Pending validation.
+T1. Before the sync, the local OpenAPI copy differed from the reviewed
+backend at line 21467. The new copy passed `cmp`. The generated types
+include eight new routes. The admin routes and job, queue and credit
+types did not change. The 22 job types already include `pano_stitch_v3`
+and `pano_preprocess`. The API limits a user ID to 1 through 2147483647.
