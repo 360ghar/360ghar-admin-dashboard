@@ -54,7 +54,7 @@ Keep the user ID bound and correct the old 500 comment in
 
 - [x] T1. Backend review and contract check (2026-12-22)
 - [x] T2. Consumer checks (2026-12-22)
-- [ ] T3. Documentation and full gates
+- [x] T3. Documentation and full gates (2026-12-22)
 
 ## Surprises and discoveries
 
@@ -64,6 +64,12 @@ The Phase 0 decision D17 used the GPU worker contract for the labels.
 That contract still includes stitch v3. The backend registers the handler
 in `app/services/tour_ai/handlers.py` on the CPU queue. The other seven
 GPU types keep their labels.
+
+The baseline for this checkout was 715 unit tests in 112 files and
+35 browser tests. The unit count was five higher than the brief.
+The local browser run reproduced the baseline React console message
+about a script tag. The two HTTP 403 messages came from the existing
+profile tests. The list of known messages did not change.
 
 ## Decision log
 
@@ -89,3 +95,18 @@ All eight Tours browser tests passed with local API mocks. The checks
 covered both queues, the theme switch and the job type filter. The four
 layout checks passed again after the tests scrolled the relevant rows
 into view for screenshots at 390 and 1280 pixels.
+
+T3. The README now explains how to check a stitch queue, read a GPU
+charge and compare the recorded credits with the current rates. A local
+check found the stitch label missing before the update. Both job labels,
+both filter names and the job and credit routes now match the app.
+
+The full local checks passed on 2026-12-22. Both TypeScript checks and
+lint passed. All 719 unit tests in 112 files passed with two workers.
+The production build passed. The bundle contains both panorama labels
+and omits the old stitch suffix. All 36 Chromium tests passed with one
+worker. The OpenAPI copy still matches the backend byte for byte.
+
+NOT-RUN. The browser suite used local API and authentication mocks.
+This lane had no approval to test a hosted admin account, GPU worker
+or storage service.
