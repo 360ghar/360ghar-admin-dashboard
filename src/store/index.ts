@@ -1,3 +1,5 @@
+import '@/features/operations/api'
+import '@/features/customers/api'
 import { configureStore, type Middleware } from '@reduxjs/toolkit'
 import { setupListeners } from '@reduxjs/toolkit/query'
 import authReducer, {

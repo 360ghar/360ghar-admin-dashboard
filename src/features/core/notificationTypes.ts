@@ -10,6 +10,11 @@ export type MarketingTypeKey = S['MarketingNotification']['type_key']
 
 /** Labels for the admin "send notification to one user" form. Typed over the full union: a missing or extra key is a compile error. */
 export const NOTIFICATION_TYPE_LABELS: Record<NotificationTypeKey, string> = {
+  auction_alert_match: 'Auction alert match',
+  watchlist_price_change: 'Watchlist price change',
+  watchlist_stage_change: 'Watchlist stage change',
+  watchlist_possession_change: 'Watchlist possession change',
+  watchlist_new_filing: 'Watchlist new filing',
   booking_confirmed: 'Booking confirmed',
   payment_failed: 'Payment failed',
   document_approved: 'Document approved',

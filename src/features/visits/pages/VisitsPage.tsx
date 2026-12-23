@@ -14,7 +14,10 @@ const VisitsPage = ({ mode }: { mode?: 'create' | 'detail' }) => {
   const [searchParams, setSearchParams] = useSearchParams()
   const view = searchParams.get('view') === 'manage' ? 'manage' : 'list'
 
-  if (mode === 'create') return <VisitForm />
+  if (mode === 'create') {
+    const customer = Number(searchParams.get('customer'))
+    return <VisitForm initialCustomer={Number.isSafeInteger(customer) && customer > 0 ? customer : undefined} />
+  }
   if (mode === 'detail') return <VisitDetail id={Number(params.id)} />
 
   const setView = (next: 'list' | 'manage') => {

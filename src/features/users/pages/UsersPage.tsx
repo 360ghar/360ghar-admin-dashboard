@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useParams } from 'react-router-dom'
 import { Users, TrendingUp, Shield, Phone } from 'lucide-react'
 import UserList from '../components/UserList'
@@ -42,6 +43,7 @@ const UsersPage = ({ mode }: { mode?: 'detail' }) => {
         <div className="space-y-4">
           <PageHeader
             title="Users"
+            actions={role === "admin" ? <Link className="text-sm text-primary" to="/crm">Open customer CRM →</Link> : undefined}
             description={
               role === 'agent'
                 ? 'Manage users assigned to you and track their interactions'

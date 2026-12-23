@@ -47,6 +47,7 @@ export interface NavRoute {
 
 export const NAV_ROUTES: NavRoute[] = [
   { name: 'Dashboard', href: '/dashboard', icon: Home },
+  { name: 'Operations', href: '/operations', icon: ClipboardList },
   { name: 'All Properties', href: '/properties', icon: Building },
   { name: 'Visits', href: '/visits', icon: Calendar },
   { name: 'Bookings', href: '/bookings', icon: BookOpen },
@@ -84,6 +85,7 @@ export const NAV_ROUTES: NavRoute[] = [
       { name: 'Audit Log', href: '/pm/audit', icon: FileText, roles: ['admin'] },
     ],
   },
+  { name: 'Customer CRM', href: '/crm', icon: ClipboardList, roles: ['admin'] },
   { name: 'Users', href: '/users', icon: Users },
   { name: 'Agents', href: '/agents', icon: User, roles: ['admin'] },
   { name: 'Analytics', href: '/analytics', icon: BarChart3, roles: ['admin'] },
