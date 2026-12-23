@@ -399,7 +399,7 @@ test('with motion on, the balance counts to the real number and the moderation c
   // The first count takes about 4 s to show the final number. Allow more time on a loaded machine.
   await expect(balance).toHaveText('155', { timeout: 15_000 })
   await page.getByLabel('Credits to add or take away').fill('45')
-  await page.getByLabel('Reason').fill('Refund for a failed stitch')
+  await page.getByRole('textbox', { name: 'Reason', exact: true }).fill('Refund for a failed stitch')
   await page.getByRole('button', { name: 'Adjust credits' }).click()
   await expect(page.getByRole('table', { name: 'Adjustments in this session' })).toContainText('+45')
   await expect(balance).toHaveText('200')
