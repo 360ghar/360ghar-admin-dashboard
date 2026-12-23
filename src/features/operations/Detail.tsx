@@ -5,7 +5,7 @@ import { ops, url } from './api'
 import { Action } from './Action'
 export const actions = 'flex flex-wrap items-center gap-2 text-sm text-primary'
 export function Detail({ view, id, standalone = false }: { view: string; id: number; standalone?: boolean }) {
-  const query = ops.useOperationsQuery(view + '?target=' + id)
+  const query = ops.useOperationsQuery({ section: view, params: { target: id } })
   const data = query.currentData
   if (!data || query.isError) return <Pending query={query} />
   const { person: p, listing: l, work: w, items, access } = data
@@ -17,10 +17,10 @@ export function Detail({ view, id, standalone = false }: { view: string; id: num
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-            {p ? 'Customer journey' : l ? 'Property 360°' : w.category + ' · #' + id}
+            {p ? 'Customer journey' : l ? 'Property 360°' : w?.category + ' · #' + id}
           </p>
           <h2 className="mt-1 text-xl font-semibold">
-            {p ? p.full_name || 'Customer #' + id : l ? l.title : w.title}
+            {p ? p.full_name || 'Customer #' + id : l ? l.title : w?.title}
           </h2>
         </div>
         <div className={actions}>
@@ -29,7 +29,7 @@ export function Detail({ view, id, standalone = false }: { view: string; id: num
             <Link to={p ? '/users/' + id : '/properties/' + id + '/view'}>Full record</Link>
           )}
           {w ? (
-            !['Approved', 'Rejected', 'Resolved'].includes(w.status) && (
+            !['Approved', 'Rejected', 'Resolved'].includes(w.status ?? '') && (
               <Action label="Update work" row={w} cmd={{ action: 'Update', target: id }} />
             )
           ) : (

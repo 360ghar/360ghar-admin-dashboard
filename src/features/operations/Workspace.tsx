@@ -12,13 +12,13 @@ import { Action } from './Action'
 import { actions, Detail } from './Detail'
 import { RecordView } from './Record'
 const Map = lazy(() => import('./Map'))
-const day = (iso: string) =>
+const day = (iso?: string | null) =>
   parseServerTimestamp(iso)?.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium' })
 export default function Workspace() {
   const [filters, showFilters] = useState(false)
   const [params, setParams] = useSearchParams()
   const view = params.get('view') || 'inbox'
-  const accessQuery = ops.useOperationsQuery('access')
+  const accessQuery = ops.useOperationsQuery({ section: 'access' })
   const meta = accessQuery.currentData
   const role = meta?.access?.role
   const root = role === 'super_admin',
@@ -30,14 +30,31 @@ export default function Workspace() {
   )
   const search = new URLSearchParams(params)
   search.delete('view')
+  search.delete('limit')
+  const param = (k: string) => params.get(k) || undefined
   const raw = Number(params.get('offset'))
   const offset = Number.isSafeInteger(raw) && raw > 0 ? Math.min(1000000, Math.floor(raw / 25) * 25) : 0
-  search.set('offset', String(offset))
-  search.delete('limit')
-  const query = ops.useOperationsQuery(view + '?' + search.toString(), {
-    skip: !role || !tabs.includes(view),
-    refetchOnMountOrArgChange: true,
-  })
+  const query = ops.useOperationsQuery(
+    {
+      section: view,
+      params: {
+        offset,
+        q: param('q'),
+        city: param('city'),
+        state: param('state'),
+        product: param('product'),
+        platform: param('platform'),
+        source: param('source'),
+        start: param('start'),
+        end: param('end'),
+        agent: param('agent') ? Number(param('agent')) : undefined,
+      },
+    },
+    {
+      skip: !role || !tabs.includes(view),
+      refetchOnMountOrArgChange: true,
+    },
+  )
   if (!meta?.access || accessQuery.isError) return <Pending query={accessQuery} />
   if (['property', 'journey', 'work'].includes(view))
     return <Detail view={view} id={Number(params.get('target'))} standalone />
@@ -244,7 +261,7 @@ export default function Workspace() {
               <Map key={params.toString()} items={data.items} />
             </Suspense>
           )}
-          {view === 'health' && <p>Database size · {(data.size / 1048576).toFixed(1)} MiB</p>}
+          {view === 'health' && <p>Database size · {((data.size ?? 0) / 1048576).toFixed(1)} MiB</p>}
           {view === 'campaigns' && !data.enabled && <p>Delivery disabled · Drafts only</p>}
           {!data.items.length && (
             <EmptyState

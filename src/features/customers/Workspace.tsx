@@ -156,31 +156,33 @@ function Directory({ board }: { board: boolean }) {
     set(next, { state: { customerSearch: k === 'q' ? v : term } })
     choose([])
   }
-  const query = customers.useDirectoryQuery(
-    Object.fromEntries(
-      [
-        ...filters,
-        'q',
-        'stage',
-        'queue',
-        'sort',
-        'offset',
-        'verified',
-        'active',
-        'onboarded',
-        'joined_days',
-        'budget',
-      ]
-        .filter((k) => get(k))
-        .map((k) => [k, get(k)]),
-    ),
-  )
+  const query = customers.useDirectoryQuery({
+    q: term || undefined,
+    queue: get('queue') || undefined,
+    stage: get('stage') || undefined,
+    sort: get('sort') || undefined,
+    city: get('city') || undefined,
+    source: get('source') || undefined,
+    agent: get('agent') || undefined,
+    platform: get('platform') || undefined,
+    intent: get('intent') || undefined,
+    campaign: get('campaign') || undefined,
+    offset: offset || undefined,
+    joined_days: get('joined_days') ? Number(get('joined_days')) : undefined,
+    budget: get('budget') ? Number(get('budget')) : undefined,
+    verified: get('verified') ? get('verified') === 'true' : undefined,
+    active: get('active') ? get('active') === 'true' : undefined,
+    onboarded: get('onboarded') ? get('onboarded') === 'true' : undefined,
+  })
   const rows = query.currentData
   const selected = rows?.filter((p) => ids.includes(p.id)) ?? []
   const cols = prefs.columns.filter((k) => Object.prototype.hasOwnProperty.call(columns, k))
   const restore = (v: string) => {
-    set(v)
-    type(new URLSearchParams(v).get('q') ?? '')
+    const next = new URLSearchParams(v)
+    const restored = next.get('q') ?? ''
+    next.delete('q')
+    set(next, { state: { customerSearch: restored } })
+    type(restored)
     choose([])
   }
   return (
@@ -312,6 +314,8 @@ function Directory({ board }: { board: boolean }) {
             onClick={() => {
               const next = new URLSearchParams(params)
               next.delete('offset')
+              if (term) next.set('q', term)
+              else next.delete('q')
               save({
                 segments: [encodeURIComponent(name.trim()) + '|' + next.toString(), ...prefs.segments].slice(
                   0,

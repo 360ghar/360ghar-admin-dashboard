@@ -103,7 +103,7 @@ export function RecordView({ view, r, data }: { view: string; r: Row; data: Data
       </>
     )
   if (view === 'staff') {
-    const root = data.super_ids.includes(r.id)
+    const root = r.id != null && data.super_ids.includes(r.id)
     return (
       <>
         <strong>
@@ -113,7 +113,7 @@ export function RecordView({ view, r, data }: { view: string; r: Row; data: Data
         <p>Last authentication {time(r.last_auth_method_at)}</p>
         {!root && r.role === 'admin' && (
           <>
-            <p>{r.modules.join(' · ') || 'Core only'}</p>
+            <p>{r.modules?.join(' · ') || 'Core only'}</p>
             <Action row={r} cmd={{ action: 'Grant', target: r.id }} label="Edit modules" />
           </>
         )}
@@ -132,7 +132,7 @@ export function RecordView({ view, r, data }: { view: string; r: Row; data: Data
         <p>
           {r.views} views · {r.enquiries} enquiries · {r.visits} visits
         </p>
-        <Link className="text-primary" to={url('properties') + '&city=' + encodeURIComponent(r.city)}>
+        <Link className="text-primary" to={url('properties') + '&city=' + encodeURIComponent(r.city || '')}>
           City inventory →
         </Link>
       </>
@@ -165,7 +165,7 @@ export function RecordView({ view, r, data }: { view: string; r: Row; data: Data
           {data.enabled && r.status === 'Draft' && (
             <Action label="Approve delivery" cmd={{ action: 'Approve', target: r.id }} />
           )}
-          {['Scheduled', 'Draft'].includes(r.status) && (
+          {['Scheduled', 'Draft'].includes(r.status || '') && (
             <Action label="Cancel campaign" cmd={{ action: 'Cancel', target: r.id }} />
           )}
         </div>
@@ -204,7 +204,7 @@ export function RecordView({ view, r, data }: { view: string; r: Row; data: Data
         ? '/visits/' + r.ref
         : r.kind === 'Booking'
           ? '/bookings/' + r.ref
-          : routes[r.kind]
+          : routes[r.kind || '']
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground">
@@ -220,7 +220,9 @@ export function RecordView({ view, r, data }: { view: string; r: Row; data: Data
         {(r.attention || r.due) && (
           <span
             className={
-              r.attention && r.deadline < data.at ? 'font-semibold text-destructive' : 'text-muted-foreground'
+              r.attention && r.deadline && r.deadline < data.at
+                ? 'font-semibold text-destructive'
+                : 'text-muted-foreground'
             }
           >
             {r.attention ? 'Due' : 'Scheduled'} {time(view === 'calendar' ? r.due : r.deadline || r.due)}
@@ -228,7 +230,7 @@ export function RecordView({ view, r, data }: { view: string; r: Row; data: Data
         )}
       </div>
       <div className={actions}>
-        {to && <Link to={to}>Open {r.product === 'Inbox' ? 'task' : r.kind.toLowerCase()}</Link>}
+        {to && <Link to={to}>Open {r.product === 'Inbox' ? 'task' : r.kind?.toLowerCase()}</Link>}
         {r.customer_id && <Link to={url('journey', r.customer_id)}>Customer #{r.customer_id}</Link>}
         {r.property_id && (
           <Link to={admin ? url('property', r.property_id) : '/properties/' + r.property_id + '/view'}>
@@ -244,7 +246,7 @@ export function RecordView({ view, r, data }: { view: string; r: Row; data: Data
         {r.kind === 'Callback' && r.customer_id && (
           <Action
             label="Log contact"
-            cmd={{ action: 'Contact', customer: r.customer_id, agent: r.agent_id }}
+            cmd={{ action: 'Contact', target: Number(r.ref), customer: r.customer_id, agent: r.agent_id }}
           />
         )}
         {r.product !== 'Inbox' && (

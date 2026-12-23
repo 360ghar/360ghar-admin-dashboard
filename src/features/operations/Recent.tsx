@@ -5,7 +5,7 @@ import { Pending, panel } from '../customers/shared'
 import { formatCurrency, formatRelativeTime, formatDateTime } from '@/lib/format'
 import { ops, url, type Row } from './api'
 export function Identity({ r, home }: { r: Row; home: boolean }) {
-  const title = home ? r.title : r.full_name || 'Customer #' + r.id
+  const title = home ? r.title || 'Listing #' + r.id : r.full_name || 'Customer #' + r.id
   return (
     <Link
       to={url(home ? 'property' : 'journey', r.id)}
@@ -57,7 +57,7 @@ export function Identity({ r, home }: { r: Row; home: boolean }) {
 function List({ home, assigned }: { home: boolean; assigned: boolean }) {
   const view = home ? 'properties' : 'people',
     Icon = home ? Building2 : UsersRound
-  const query = ops.useOperationsQuery(view + '?limit=5', { pollingInterval: 120000 })
+  const query = ops.useOperationsQuery({ section: view, params: { limit: 5 } }, { pollingInterval: 120000 })
   return (
     <section className={panel}>
       <div className="flex items-center justify-between gap-2">
@@ -100,7 +100,7 @@ const counters = [
 ] as const
 
 export function Recent({ assigned }: { assigned: boolean }) {
-  const query = ops.useOperationsQuery('summary', { pollingInterval: 120000 })
+  const query = ops.useOperationsQuery({ section: 'summary' }, { pollingInterval: 120000 })
   const totals = query.currentData?.totals
   return (
     <div className="grid gap-4 xl:grid-cols-2">

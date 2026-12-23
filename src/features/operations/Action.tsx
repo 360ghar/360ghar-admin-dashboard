@@ -40,7 +40,7 @@ export function Action({
     toast({ title: getErrorMessage(error), variant: 'destructive' })
   }
   const a = cmd.action
-  const { data } = ops.useOperationsQuery('access')
+  const { data } = ops.useOperationsQuery({ section: 'access' })
   if (!data?.access) return null
   const { access, rules, agents, crm } = data
   const agent = access.role === 'agent'
@@ -53,7 +53,9 @@ export function Action({
     <label className="grid gap-1 capitalize">
       {name}
       <select
-        defaultValue={name === 'category' ? cmd.category : name === 'status' ? row?.status : undefined}
+        defaultValue={
+          name === 'category' ? cmd.category : name === 'status' ? (row?.status ?? undefined) : undefined
+        }
         name={name}
         className={field}
       >
@@ -63,7 +65,7 @@ export function Action({
       </select>
     </label>
   )
-  const num = (key: string, name: string, val?: number, min = 0, max = 100000) => (
+  const num = (key: string, name: string, val?: number | null, min = 0, max = 100000) => (
     <label className="grid gap-1">
       {name}
       <input
@@ -246,7 +248,7 @@ export function Action({
                   type="checkbox"
                   name="modules"
                   value={m}
-                  defaultChecked={row?.modules.some((x) => x === m)}
+                  defaultChecked={row?.modules?.some((x) => x === m)}
                 />{' '}
                 {m}
               </label>
@@ -283,13 +285,13 @@ export function Action({
               {state.data.items.map((r) => (
                 <Link
                   className="text-primary"
-                  key={r.product + r.kind}
+                  key={[r.product, r.kind].join('-')}
                   to={
                     url('inbox') +
                     '&product=' +
-                    encodeURIComponent(r.product) +
+                    encodeURIComponent(r.product ?? '') +
                     '&state=' +
-                    encodeURIComponent(r.kind)
+                    encodeURIComponent(r.kind ?? '')
                   }
                   onClick={() => set(false)}
                 >

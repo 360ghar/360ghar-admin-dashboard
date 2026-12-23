@@ -289,7 +289,7 @@ export function Reports({ initial = 30 }: { initial?: number }) {
                                 '&' +
                                 filters[section] +
                                 '=' +
-                                encodeURIComponent(r[k])
+                                encodeURIComponent(r[k] ?? '')
                               }
                             >
                               {r[k]} ↗

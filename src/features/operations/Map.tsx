@@ -20,7 +20,7 @@ export default function Map({ items }: { items: Row[] }) {
         <CircleMarker
           key={JSON.stringify([r.city, r.locality])}
           center={[Number(r.lat), Number(r.lng)]}
-          radius={6 + Math.min(24, Math.sqrt(r.enquiries))}
+          radius={6 + Math.min(24, Math.sqrt(r.enquiries ?? 0))}
           pathOptions={{ color: '#0d9488', fillOpacity: 0.45 }}
         >
           <Popup>
