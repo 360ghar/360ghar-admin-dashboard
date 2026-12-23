@@ -91,11 +91,6 @@ function saveLocalNotifications(accountId: string, items: NotificationItem[]) {
  * union: a key the backend adds fails the type check until it is placed here.
  */
 const TYPE_CATEGORY: Record<NotificationTypeKey, NotificationType> = {
-  auction_alert_match: 'general',
-  watchlist_price_change: 'general',
-  watchlist_stage_change: 'general',
-  watchlist_possession_change: 'general',
-  watchlist_new_filing: 'general',
   booking_confirmed: 'booking_update',
   payment_failed: 'booking_update',
   document_approved: 'system_message',
