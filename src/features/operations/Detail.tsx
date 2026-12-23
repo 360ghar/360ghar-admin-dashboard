@@ -7,7 +7,6 @@ export const actions = 'flex flex-wrap items-center gap-2 text-sm text-primary'
 export function Detail({ view, id, standalone = false }: { view: string; id: number; standalone?: boolean }) {
   const query = ops.useOperationsQuery(view + '?target=' + id)
   const data = query.currentData
-  if (!standalone && query.isError) return null
   if (!data || query.isError) return <Pending query={query} />
   const { person: p, listing: l, work: w, items, access } = data
   if (!p && !l && !w) return null

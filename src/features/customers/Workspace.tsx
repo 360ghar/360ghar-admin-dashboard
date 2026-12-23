@@ -38,6 +38,99 @@ function segmentLabel(s: string) {
     return 'Invalid saved segment'
   }
 }
+function Pipeline({ rows }: { rows: Person[] }) {
+  return (
+    <div className="flex overflow-x-auto gap-3 pb-4">
+      {stages.map((stage) => (
+        <div className="bg-muted/40 p-3 rounded-md min-w-60 flex-1 space-y-2" key={stage}>
+          <h3 className="text-sm font-semibold">
+            {stage} · {rows.filter((p) => p.stage === stage).length}
+          </h3>
+          {rows
+            .filter((p) => p.stage === stage)
+            .map((p) => (
+              <div className={panel} key={p.id}>
+                <Link className="text-primary" to={'/users/' + p.id}>
+                  {personName(p)}
+                </Link>
+                <p className="text-sm">
+                  {p.intent} · {p.score} pts
+                  <br />
+                  {p.agent || 'Unassigned'}
+                </p>
+                <Actions people={[p]} />
+              </div>
+            ))}
+        </div>
+      ))}
+    </div>
+  )
+}
+function CustomerTable({
+  rows,
+  ids,
+  selected,
+  cols,
+  choose,
+}: {
+  rows: Person[]
+  ids: number[]
+  selected: Person[]
+  cols: string[]
+  choose: (ids: number[]) => void
+}) {
+  return (
+    <div className="overflow-auto max-h-[65vh]">
+      <table className="text-left w-full text-sm whitespace-nowrap">
+        <thead className="sticky top-0 bg-card z-10 text-muted-foreground">
+          <tr>
+            <th className="p-3">
+              <input
+                aria-label="Select page"
+                type="checkbox"
+                checked={!!rows.length && selected.length === rows.length}
+                onChange={(e) => choose(e.target.checked ? rows.map((p) => p.id) : [])}
+              />
+            </th>
+            <th>Customer</th>
+            {cols.map((c) => (
+              <th key={c} className="p-3">
+                {c}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((p) => (
+            <tr key={p.id} className="border-t hover:bg-muted/40">
+              <td className="p-3">
+                <input
+                  type="checkbox"
+                  aria-label={'Select ' + personName(p)}
+                  checked={ids.includes(p.id)}
+                  onChange={(e) =>
+                    choose(e.target.checked ? [...ids, p.id] : ids.filter((id) => id !== p.id))
+                  }
+                />
+              </td>
+              <td>
+                <Link className="font-medium text-primary" to={'/users/' + p.id}>
+                  {personName(p)}
+                </Link>
+                <div className="text-xs text-muted-foreground">#{p.id}</div>
+              </td>
+              {cols.map((k) => (
+                <td className="p-3 max-w-64 truncate" key={k} title={columns[k](p) ?? ''}>
+                  {columns[k](p) ?? '—'}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
 function Directory({ board }: { board: boolean }) {
   const { user } = useUserRole()
   const { filters: prefs, setFilters: save } = useFilterPersistence({
@@ -278,80 +371,9 @@ function Directory({ board }: { board: boolean }) {
             )}
           </div>
           {board ? (
-            <div className="flex overflow-x-auto gap-3 pb-4">
-              {stages.map((stage) => (
-                <div className="bg-muted/40 p-3 rounded-md min-w-60 flex-1 space-y-2" key={stage}>
-                  <h3 className="text-sm font-semibold">
-                    {stage} · {rows.filter((p) => p.stage === stage).length}
-                  </h3>
-                  {rows
-                    .filter((p) => p.stage === stage)
-                    .map((p) => (
-                      <div className={panel} key={p.id}>
-                        <Link className="text-primary" to={'/users/' + p.id}>
-                          {personName(p)}
-                        </Link>
-                        <p className="text-sm">
-                          {p.intent} · {p.score} pts
-                          <br />
-                          {p.agent || 'Unassigned'}
-                        </p>
-                        <Actions people={[p]} />
-                      </div>
-                    ))}
-                </div>
-              ))}
-            </div>
+            <Pipeline rows={rows} />
           ) : (
-            <div className="overflow-auto max-h-[65vh]">
-              <table className="text-left w-full text-sm whitespace-nowrap">
-                <thead className="sticky top-0 bg-card z-10 text-muted-foreground">
-                  <tr>
-                    <th className="p-3">
-                      <input
-                        aria-label="Select page"
-                        type="checkbox"
-                        checked={!!rows.length && selected.length === rows.length}
-                        onChange={(e) => choose(e.target.checked ? rows.map((p) => p.id) : [])}
-                      />
-                    </th>
-                    <th>Customer</th>
-                    {cols.map((c) => (
-                      <th key={c} className="p-3">
-                        {c}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((p) => (
-                    <tr key={p.id} className="border-t hover:bg-muted/40">
-                      <td className="p-3">
-                        <input
-                          type="checkbox"
-                          aria-label={'Select ' + personName(p)}
-                          checked={ids.includes(p.id)}
-                          onChange={(e) =>
-                            choose(e.target.checked ? [...ids, p.id] : ids.filter((id) => id !== p.id))
-                          }
-                        />
-                      </td>
-                      <td>
-                        <Link className="font-medium text-primary" to={'/users/' + p.id}>
-                          {personName(p)}
-                        </Link>
-                        <div className="text-xs text-muted-foreground">#{p.id}</div>
-                      </td>
-                      {cols.map((k) => (
-                        <td className="p-3 max-w-64 truncate" key={k} title={columns[k](p) ?? ''}>
-                          {columns[k](p) ?? '—'}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <CustomerTable rows={rows} ids={ids} selected={selected} cols={cols} choose={choose} />
           )}
           <Pager
             offset={offset}

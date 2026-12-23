@@ -1,3 +1,4 @@
+import { customerActionSchema, type CustomerActionForm } from './validations'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
@@ -67,7 +68,7 @@ export function Actions({ people, task, done }: { people: Person[]; task?: numbe
   const [kind, select] = useState<Action['kind']>(task ? 'Complete' : 'Note')
   const [run, status] = customers.useActMutation()
   const { toast } = useToast()
-  const validation = useForm<Record<string, string>>()
+  const validation = useForm<CustomerActionForm>()
   const onFailure = (error: unknown) => {
     applyServerValidation(error, validation.setError, {
       knownFields: ['title', 'reason', 'due', 'value', 'agent', 'status', 'category', 'priority'],
@@ -131,11 +132,14 @@ export function Actions({ people, task, done }: { people: Person[]; task?: numbe
               const v = form.get(key)
               return typeof v === 'string' ? v.trim() : ''
             }
-            if (read('reason').length < 3 || !(fixed ?? read('value'))) {
-              toast({
-                title: 'Enter a value and a reason of at least three characters',
-                variant: 'destructive',
-              })
+            const parsed = customerActionSchema.safeParse({
+              value: fixed ?? read('value'),
+              reason: read('reason'),
+              due: kind === 'Task' ? localInputToServerTimestamp(read('due')) : null,
+            })
+            if (!parsed.success) {
+              const issue = parsed.error.issues[0]
+              validation.setError('root', { message: String(issue.path[0]) + ' · ' + issue.message })
               return
             }
             void (async () => {
@@ -143,9 +147,7 @@ export function Actions({ people, task, done }: { people: Person[]; task?: numbe
                 const result = await run({
                   ids: people.map((p) => p.id),
                   kind,
-                  value: fixed ?? read('value'),
-                  reason: read('reason'),
-                  due: kind === 'Task' ? localInputToServerTimestamp(read('due')) : null,
+                  ...parsed.data,
                 }).unwrap()
                 if (kind === 'Export') download(people)
                 toast({

@@ -1,3 +1,4 @@
+import { operationSchema, type OperationForm } from './validations'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -31,7 +32,7 @@ export function Action({
   const [open, set] = useState(false)
   const [send, state] = ops.useOperateMutation()
   const { toast } = useToast()
-  const validation = useForm<Record<string, string>>()
+  const validation = useForm<OperationForm>()
   const onFailure = (error: unknown) => {
     applyServerValidation(error, validation.setError, {
       knownFields: ['title', 'reason', 'due', 'value', 'agent', 'status', 'category', 'priority'],
@@ -135,7 +136,13 @@ export function Action({
                     : v
             })
             if (a === 'Grant') input.modules = fields.getAll('modules')
-            void send(input as Command)
+            const parsed = operationSchema.safeParse(input)
+            if (!parsed.success) {
+              const issue = parsed.error.issues[0]
+              validation.setError('root', { message: String(issue.path[0]) + ' · ' + issue.message })
+              return
+            }
+            void send({ ...cmd, ...parsed.data })
               .unwrap()
               .then(() => {
                 if (a === 'Ask') return
