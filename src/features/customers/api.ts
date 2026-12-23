@@ -19,10 +19,12 @@ export const customers = api.injectEndpoints({
         url: '/leads',
         params: { limit: 50, include_total: true, cursor: cursor ?? undefined },
       }),
+      providesTags: [{ type: 'User', id: 'LIST' }],
       keepUnusedDataFor: 0,
     }),
     customerAccess: b.query<components['schemas']['CustomerAccess'], void>({
       query: () => '/customers/access',
+      providesTags: [{ type: 'User', id: 'PROFILE' }],
       keepUnusedDataFor: 0,
     }),
     customerOverview: b.query<components['schemas']['CustomerOverview'], number>({
@@ -61,7 +63,17 @@ export const customers = api.injectEndpoints({
     }),
     act: b.mutation<components['schemas']['CustomerActionResult'], Action>({
       query: (body) => ({ url: '/customers/actions', method: 'POST', body }),
-      invalidatesTags: (_, error) => (error ? [] : ['User', 'Agent']),
+      invalidatesTags: (_, error, action) =>
+        error
+          ? []
+          : [
+              { type: 'User', id: 'LIST' },
+              ...action.ids.map((id) => ({ type: 'User' as const, id })),
+              ...(['Assign', 'Balance'].includes(action.kind)
+                ? [{ type: 'Agent' as const, id: 'LIST' }]
+                : []),
+              ...(action.kind === 'Assign' ? [{ type: 'Agent' as const, id: Number(action.value) }] : []),
+            ],
     }),
   }),
 })

@@ -49,7 +49,22 @@ export const ops = api.injectEndpoints({
     }),
     operate: b.mutation<components['schemas']['OperationsResult'], Command>({
       query: (body) => ({ url: '/operations', method: 'POST', body }),
-      invalidatesTags: (_, error) => (error ? [] : ['User', 'Agent']),
+      invalidatesTags: (_, error, cmd) =>
+        error
+          ? []
+          : [
+              { type: 'User', id: 'LIST' },
+              { type: 'Agent', id: 'LIST' },
+              ...(cmd.customer ? [{ type: 'User' as const, id: cmd.customer }] : []),
+              ...(cmd.action === 'Grant' && cmd.target
+                ? [
+                    { type: 'User' as const, id: cmd.target },
+                    { type: 'User' as const, id: 'PROFILE' },
+                  ]
+                : []),
+              ...(cmd.property_id ? [{ type: 'Property' as const, id: cmd.property_id }] : []),
+              ...(cmd.agent ? [{ type: 'Agent' as const, id: cmd.agent }] : []),
+            ],
     }),
   }),
 })
