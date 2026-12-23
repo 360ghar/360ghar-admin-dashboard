@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { RecordSearch } from '@/features/customers/RecordSearch'
 import { useNavigate } from 'react-router-dom'
 import {
   CommandDialog,
@@ -18,26 +20,33 @@ interface CommandPaletteProps {
 }
 
 export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
+  return open ? <OpenPalette open={open} onOpenChange={onOpenChange} /> : null
+}
+
+function OpenPalette({open,onOpenChange}:CommandPaletteProps) {
   const navigate = useNavigate()
+  const [term, setTerm] = useState('')
   const { role } = useUserRole()
   const isAdmin = role === 'admin'
   const isAgent = role === 'agent'
   const isStaff = isAdmin || isAgent
   const routes = filterByRole(NAV_ROUTES, role)
-  const workspace = routes.filter((route) => ['Dashboard', 'All Properties', 'Users', 'Agents', 'Analytics'].includes(route.name))
+  const workspace = routes.filter((route) => ['Dashboard', 'Operations', 'All Properties', 'Users', 'Customer CRM', 'Agents', 'Analytics'].includes(route.name))
   const engagement = routes.filter((route) => ['Visits', 'Bookings', 'Discover', 'Flatmates Moderation', 'Flatmates Reports'].includes(route.name))
   const propertyManagement = flattenRoutes(routes.find((route) => route.name === 'Property Management')?.children ?? [])
   const adminTools = flattenRoutes(routes.find((route) => route.name === 'Admin Tools')?.children ?? [])
 
-  const go = (path: string) => {
+  const go = (path: string, customerSearch?: string) => {
+    setTerm('')
     onOpenChange(false)
-    void navigate(path)
+    void navigate(path, customerSearch ? { state: { customerSearch } } : undefined)
   }
 
   return (
-    <CommandDialog open={open} onOpenChange={onOpenChange}>
-      <CommandInput placeholder="Search pages and actions…" autoFocus />
+    <CommandDialog open={open} onOpenChange={(next) => { if (!next) setTerm(''); onOpenChange(next) }}>
+      <CommandInput onValueChange={setTerm} placeholder="Search pages and actions…" autoFocus />
       <CommandList>
+        {open && isAdmin && term.trim().length >= 2 && <RecordSearch term={term} go={go} />}
         <CommandEmpty>No results found.</CommandEmpty>
         {isStaff && (
           <CommandGroup heading="Workspace">

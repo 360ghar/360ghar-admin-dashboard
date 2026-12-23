@@ -49,16 +49,17 @@ export const SidebarContent = ({ collapsed = false, onToggleCollapse }: SidebarC
 
     const sections: NavSection[] = role === 'admin'
         ? [
-            { items: [byName('Dashboard')] },
+            { items: [byName('Dashboard'), byName('Operations')] },
+            { label: 'Customers', items: [byName('Customer CRM'), byName('Users'), byName('Agents')] },
             { label: 'Properties', items: [byName('All Properties')] },
             { label: 'Engagement', items: engagementNav },
             { label: 'Property Management', items: [byName('Property Management')] },
-            { label: 'Admin', items: [byName('Users'), byName('Agents'), byName('Analytics'), byName('Admin Tools')] },
+            { label: 'Admin', items: [byName('Analytics'), byName('Admin Tools')] },
             { items: [profileItem] },
         ]
         : role === 'agent'
             ? [
-                { items: [byName('Dashboard')] },
+                { items: [byName('Dashboard'), byName('Operations')] },
                 { label: 'Properties', items: [byName('All Properties')] },
                 { label: 'Engagement', items: engagementNav },
                 { label: 'Property Management', items: [byName('Property Management')] },

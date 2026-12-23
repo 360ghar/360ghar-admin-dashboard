@@ -1,3 +1,4 @@
+import { Reports } from '@/features/customers/Insights'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { useGetSystemStatsQuery, useGetWorkloadQuery } from '@/features/core/api/systemApi'
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -29,6 +30,7 @@ const AnalyticsPage = () => {
         description="Platform KPIs and agent workload distribution"
         icon={BarChart3}
       />
+      <Reports />
       <Card>
         <CardHeader>
           <CardTitle>KPIs</CardTitle>

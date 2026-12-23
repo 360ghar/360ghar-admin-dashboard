@@ -80,6 +80,13 @@ async function installFixture(page: Page, role: Role, theme: Theme, state: Fixtu
       status = state.profileStatus ?? 200
       body = status === 200 ? user : { error: { code: 'USER_ACCESS_DENIED', message: 'Access denied' } }
     }
+    else if (path === '/customers/access') body = {role:'super',actions:['Task','Note','Brief']}
+    else if (path === '/customers/overview') body = {
+      open_reports: 4,
+      series: [5,8,4,7,4,9,10,8,11,7,9,10,12,11].map((customers,i)=>({start_at:new Date(2026,1,i+1).toISOString(),customers,signups:i%3})),
+      trend: [20, 14].map(n => ({ active: n, returning_users: n-6, signups: 6, searches: n*3, callbacks: 3, visits: 1, bookings: 0 })),
+      queues: { Priority: 1, Uncontacted: 2, Overdue: 1, Tasks: 4, Unassigned: 3, Inactive: 0, 'No results': 1, Upcoming: 2, Missed: 0, 'Failed payments': 0 },
+    }
     else if (path === '/amenities') body = paged()
     else if (path === '/properties') {
       if (state.propertyDelayMs) await new Promise((resolve) => setTimeout(resolve, state.propertyDelayMs))
@@ -299,3 +306,98 @@ test('expired API session returns to login without property rows', async ({ page
   await expect(page).toHaveURL(/\/login/)
   await expect(page.getByText('Test Apartment')).toHaveCount(0)
 })
+
+test('CRM queues open a customer journey and record a follow-up', async ({ page }) => {
+  await installFixture(page, 'admin', 'dark')
+  const person = {
+    id: 76, full_name: 'Test Customer', role: 'user', source: 'Search', intent: 'rent',
+    searches: 5, likes: 0, views: 7, visits: 0, bookings: 0, callback_points: 20, visit_points: 0, like_points: 0, inactivity_points: 0, onboarding_points: 0,
+    stage: 'New', city: 'Delhi', score: 20, callbacks: 1, is_active: true, matches: 1,
+    created_at: '2026-01-01T00:00:00Z', last_active: '2026-01-02T00:00:00Z',
+  }
+  await page.route('**/api/v1/users/76', route => route.fulfill({ json: person }))
+  await page.route('**/api/v1/customers/directory**', route => route.fulfill({ json: [person] }))
+  await page.route('**/api/v1/customers/profile/76', route => route.fulfill({ json: { person, touches: [], tasks: [], picks: [], actions: [] } }))
+  await page.route('**/api/v1/customers/actions', route => route.fulfill({ json: { processed: 1 } }))
+  await page.goto('/dashboard')
+  await expect(page.getByRole('heading', {name:'Customer activity'})).toBeVisible()
+  await expect(page.getByRole('link',{name:'Customer CRM'}).first()).toBeVisible()
+  mkdirSync(screenshotDir, { recursive: true })
+  await page.screenshot({ path: screenshotDir + '/customer-overview.png' })
+  await page.getByText('High intent · unassigned').click()
+  await expect(page).toHaveURL(/queue=Priority/)
+  for (const name of ['Select page', 'Select Test Customer']) {
+    const checkbox = page.getByRole('checkbox', {name, exact: true})
+    await checkbox.press('Space')
+    await expect(checkbox).toBeFocused()
+  }
+  await page.getByRole('link', {name:'Test Customer'}).click()
+  await expect(page.getByText('User 360°')).toBeVisible()
+  await page.screenshot({ path: screenshotDir + '/customer-profile.png' })
+  await page.getByRole('button', {name:'Actions',exact:true}).click()
+  const modal = page.getByRole('dialog')
+  await modal.getByLabel('Action',{exact:true}).selectOption('Task')
+  await modal.getByLabel('Task',{exact:true}).fill('Call back')
+  await modal.locator('input[type=datetime-local]').fill('2030-01-05T10:30')
+  await modal.getByLabel('Reason').fill('Callback requested')
+  await modal.getByRole('checkbox').check()
+  const request = page.waitForRequest('**/api/v1/customers/actions')
+  await modal.getByRole('button',{name:/confirm schedule/i}).click()
+  const due = await page.evaluate(() => new Date('2030-01-05T10:30').toISOString())
+  expect((await request).postDataJSON()).toMatchObject({kind:'Task',ids:[76],value:'Call back',reason:'Callback requested',due})
+  await expect(modal).toBeHidden()
+})
+
+test('CRM does not request admin data for agents', async ({page}) => {
+  await installFixture(page, 'agent', 'light')
+  const requests: string[] = []
+  page.on('request', req => { if(req.url().includes('/api/v1/customers/')) requests.push(req.url()) })
+  await page.goto('/dashboard')
+  await expect(page.getByRole('heading',{ name:'Agent Dashboard' })).toBeVisible()
+  await expect(page.getByText('Customer CRM')).toHaveCount(0)
+  await page.goto('/crm')
+  await expect(page).not.toHaveURL(/\/crm$/)
+  expect(requests).toEqual([])
+})
+
+for (const role of ['admin', 'agent'] as const) {
+  test('Operations from recent signups to task creation for ' + role, async ({ page }) => {
+    const mobile = role === 'agent'
+    await page.setViewportSize({ width: mobile ? 390 : 1360, height: 920 })
+    await installFixture(page, role, mobile ? 'light' : 'dark')
+    const access = { role: mobile ? role : 'super_admin', modules: mobile ? [] : ['review', 'finance', 'team'] }
+    const person = { id: 201, full_name: 'Anaya Sharma', agent: 'Agent Test', agent_id: 7, source: 'Search', intent: 'rent', city: 'Gurugram',
+      stage: 'Qualified', score: 42, views: 14, searches: 9, onboarded: true, phone_verified: true,
+      created_at: new Date().toISOString(), last_active: new Date().toISOString(), platform: 'web' }
+    const listing = { id: 301, title: 'The Courtyard', locality: 'Sector 43', city: 'Gurugram',
+      purpose: 'rent', base_price: 32000, created_at: person.created_at }
+    await page.route('**/api/v1/operations/**', route => {
+      const section = new URL(route.request().url()).pathname.split('/').pop()
+      const items = section === 'people' ? [person] : section === 'properties' ? [listing] : []
+      return route.fulfill({json: { access, items, agents: [], crm:['Note'], rules:{sla_hours:24},
+        at:person.created_at, products:['Ghar'], ...(section==='summary'?{totals:{pending:12,overdue:3,callbacks:4,visits:5,listings:1,accounts:1}}:{}), ...(section==='journey'?{person, matches:[listing],milestones:[],history:[],interests:[]}:{}),
+      }})
+    })
+    await page.route('**/api/v1/operations', route => route.fulfill({json:{id:88}}))
+    await page.goto('/dashboard')
+    await expect(page.getByText('The Courtyard').first()).toBeVisible()
+    mkdirSync(screenshotDir, { recursive: true })
+    await page.screenshot({path:screenshotDir+'/recent-'+role+'.png'})
+    await page.getByRole('heading',{name:'Recent users'}).locator('..').getByText('View all').click()
+    await expect(page.getByText('42 points', {exact:false}).first()).toBeVisible()
+    await expect(page.getByRole('link',{name:'Finance',exact:true})).toHaveCount(mobile ? 0 : 1)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    mkdirSync(screenshotDir,{recursive:true})
+    await page.screenshot({path:screenshotDir+'/operations-'+role+'.png'})
+    await page.getByText('Anaya Sharma').click()
+    await expect(page.getByText('Suggested properties',{exact:false})).toBeVisible()
+    await page.getByRole('button',{name:'Create task'}).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('Title').fill('Arrange showing')
+    await dialog.getByLabel('Reason').fill('Requested viewing')
+    const submitted = page.waitForRequest('**/api/v1/operations')
+    await dialog.getByText('Confirm').click()
+    expect((await submitted).postDataJSON()).toMatchObject({action:'Create',customer:201,title:'Arrange showing',reason:'Requested viewing'})
+    await expect(dialog).toBeHidden()
+  })
+}
