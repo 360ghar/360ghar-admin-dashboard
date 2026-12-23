@@ -49,16 +49,17 @@ export const kinds = [
 ]
 export const personName = (p: Person) => p.full_name || 'Customer #' + p.id
 export function budget(p: Person) {
-  const min = p.budget_min ?? p.flatmates_budget_min,
-    max = p.budget_max ?? p.flatmates_budget_max
+  const estate = p.budget_min != null || p.budget_max != null
+  const min = estate ? p.budget_min : p.flatmates_budget_min
+  const max = estate ? p.budget_max : p.flatmates_budget_max
   if (min == null && max == null) return 'No budget recorded'
   if (min == null) return 'Up to ' + formatCurrency(max)
   if (max == null) return 'From ' + formatCurrency(min)
   return formatCurrency(min) + ' – ' + formatCurrency(max)
 }
-export function Pending({ query }: { query: { isError: boolean; refetch: () => unknown } }) {
+export function Pending({ query }: { query: { isError: boolean; error?: unknown; refetch: () => unknown } }) {
   return query.isError ? (
-    <ErrorState size="sm" onRetry={() => void query.refetch()} />
+    <ErrorState size="sm" error={query.error} onRetry={() => void query.refetch()} />
   ) : (
     <LoadingState rows={2} text="Loading customer data" />
   )
