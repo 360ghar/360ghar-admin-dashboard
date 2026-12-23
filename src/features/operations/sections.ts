@@ -69,6 +69,7 @@ export const choices: Record<string, string[]> = {
   ],
 }
 export const descriptions: Record<string, string> = {
+  audit: 'Review staff actions, recorded reasons and the customer, listing or task involved.',
   inbox: 'Open tasks and records needing attention, earliest deadline first.',
   calendar: 'Visits, stays, scheduled work and other dated events.',
   people: 'Accounts by creation date. Login history starts with the first recorded sign-in.',
