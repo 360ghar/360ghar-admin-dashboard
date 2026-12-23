@@ -56,6 +56,23 @@ const dateTimeFormatter = new Intl.DateTimeFormat(LOCALE, {
   minute: '2-digit',
 })
 
+// Calendar filters and day boundaries use India time, independent of the viewer's locale.
+const indiaDay = { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' } as const
+const indiaDateFormatter = new Intl.DateTimeFormat(LOCALE, indiaDay)
+const indiaTimeFormatter = new Intl.DateTimeFormat(LOCALE, {
+  ...indiaDay, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+})
+
+export function formatIndiaDate(value: string | Date | null | undefined): string {
+  const date = parseServerTimestamp(value)
+  return date ? indiaDateFormatter.format(date) : DEFAULT_FALLBACK
+}
+
+export function formatIndiaDateTime(value: string | Date | null | undefined): string {
+  const date = parseServerTimestamp(value)
+  return date ? indiaTimeFormatter.format(date) + ' IST' : DEFAULT_FALLBACK
+}
+
 const relativeFormatter = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto' })
 
 const RELATIVE_DIVISIONS: { amount: number; unit: Intl.RelativeTimeFormatUnit }[] = [

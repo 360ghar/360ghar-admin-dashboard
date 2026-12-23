@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
+  formatIndiaDate,
+  formatIndiaDateTime,
   formatCompact,
   formatCurrency,
   formatDate,
@@ -11,6 +13,12 @@ import {
 } from '@/lib/format'
 
 describe('format', () => {
+  it('keeps calendar times on the same IST day as their heading', () => {
+    const visit = '2026-12-23T20:00:00Z'
+    expect(formatIndiaDate(visit)).toBe('24 Dec 2026')
+    expect(formatIndiaDateTime(visit)).toMatch(/24 Dec 2026.*01:30 IST/)
+  })
+
   describe('formatCurrency', () => {
     it('formats INR with the rupee symbol and no fraction by default', () => {
       const result = formatCurrency(120000)

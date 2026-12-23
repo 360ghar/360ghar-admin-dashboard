@@ -1,19 +1,16 @@
-import { parseServerTimestamp } from '@/lib/dateTime'
 import { titles, choices, descriptions } from './sections'
 import { lazy, Suspense, useState } from 'react'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Link, useSearchParams } from 'react-router-dom'
 import { RefreshCw, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { formatCurrency, formatRelativeTime } from '@/lib/format'
+import { formatIndiaDate as day, formatCurrency, formatRelativeTime } from '@/lib/format'
 import { field, panel, Pending } from '../customers/shared'
 import { ops, url } from './api'
 import { Action } from './Action'
 import { actions, Detail } from './Detail'
 import { RecordView } from './Record'
 const Map = lazy(() => import('./Map'))
-const day = (iso?: string | null) =>
-  parseServerTimestamp(iso)?.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium' })
 export default function Workspace() {
   const [filters, showFilters] = useState(false)
   const [params, setParams] = useSearchParams()

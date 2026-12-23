@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { formatDateTime as time, formatCurrency as money, formatRelativeTime } from '@/lib/format'
+import { formatDateTime, formatIndiaDateTime, formatCurrency as money, formatRelativeTime } from '@/lib/format'
 import { Identity } from './Recent'
 import { Action } from './Action'
 import { actions } from './Detail'
@@ -13,6 +13,7 @@ const routes: Record<string, string> = {
   Post: '/blogs',
 }
 export function RecordView({ view, r, data }: { view: string; r: Row; data: Data }) {
+  const time = view === 'calendar' ? formatIndiaDateTime : formatDateTime
   const access = data.access
   const admin = access.role !== 'agent'
   const home = view === 'properties'
