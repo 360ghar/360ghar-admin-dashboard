@@ -1,3 +1,4 @@
+import { DataTable } from '@/components/ui/data-table'
 import { useUserRole } from '@/hooks/useUserRole'
 import { useFilterPersistence } from '@/hooks/useFilterPersistence'
 import { useState } from 'react'
@@ -261,60 +262,46 @@ export function Reports({ initial = 30 }: { initial?: number }) {
             </p>
           ) : (
             <div className="overflow-auto max-h-96">
-              <table className="w-full text-sm text-left tabular-nums whitespace-nowrap">
-                <thead className="sticky top-0 bg-card z-10">
-                  <tr>
-                    {keys.map((k) => (
-                      <th key={k} className="capitalize p-3">
-                        {k.replaceAll('_', ' ')}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r, i) => (
-                    <tr key={i} className="border-t">
-                      {keys.map((k, j) => (
-                        <td key={k} className="px-3 py-3">
-                          {j === 0 && ['Inventory gaps', 'Stale listings'].includes(section) ? (
-                            <Link className="underline" to={'/properties/' + r.id + '/view'}>
-                              #{r.id}
-                            </Link>
-                          ) : j === 0 &&
-                            filters[section] &&
-                            r[k] != null &&
-                            r[k] !== '' &&
-                            r[k] !== 'Unknown' ? (
-                            <Link
-                              className="text-primary"
-                              to={
-                                '/crm?joined_days=' +
-                                days +
-                                '&' +
-                                filters[section] +
-                                '=' +
-                                encodeURIComponent(r[k] ?? '')
-                              }
-                            >
-                              {r[k]} ↗
-                            </Link>
-                          ) : typeof r[k] === 'number' ? (
-                            formatNumber(r[k])
-                          ) : (
-                            r[k]
-                          )}
-                          {j === 1 && typeof r[k] === 'number' && (
-                            <div
-                              className="mt-1 h-1 bg-primary/60 rounded"
-                              style={{ width: (100 * r[k]) / max + '%' }}
-                            />
-                          )}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <DataTable<(typeof rows)[number], unknown>
+                data={rows}
+                columns={keys.map((k, j) => ({
+                  id: k,
+                  header: () => <span className="capitalize">{k.replaceAll('_', ' ')}</span>,
+                  cell: ({ row: { original: r } }) => (
+                    <div className="whitespace-nowrap tabular-nums">
+                      {j === 0 && ['Inventory gaps', 'Stale listings'].includes(section) ? (
+                        <Link className="underline" to={'/properties/' + r.id + '/view'}>
+                          #{r.id}
+                        </Link>
+                      ) : j === 0 && filters[section] && r[k] != null && r[k] !== '' && r[k] !== 'Unknown' ? (
+                        <Link
+                          className="text-primary"
+                          to={
+                            '/crm?joined_days=' +
+                            days +
+                            '&' +
+                            filters[section] +
+                            '=' +
+                            encodeURIComponent(r[k] ?? '')
+                          }
+                        >
+                          {r[k]} ↗
+                        </Link>
+                      ) : typeof r[k] === 'number' ? (
+                        formatNumber(r[k])
+                      ) : (
+                        r[k]
+                      )}
+                      {j === 1 && typeof r[k] === 'number' && (
+                        <div
+                          className="mt-1 h-1 bg-primary/60 rounded"
+                          style={{ width: (100 * r[k]) / max + '%' }}
+                        />
+                      )}
+                    </div>
+                  ),
+                }))}
+              />
             </div>
           )}
         </>
