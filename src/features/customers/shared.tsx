@@ -1,3 +1,4 @@
+import { maxOffset, pageSize } from './pagination'
 import { Button } from '@/components/ui/button'
 import { LoadingState } from '@/components/ui/loading-state'
 import { ErrorState } from '@/components/ui/error-state'
@@ -99,11 +100,15 @@ export function Pager({
 }) {
   return (
     <div className="flex justify-end items-center gap-3 text-sm">
-      <Button variant="outline" disabled={!offset} onClick={() => onChange(offset - 50)}>
+      <Button variant="outline" disabled={!offset} onClick={() => onChange(offset - pageSize)}>
         Previous
       </Button>
-      Page {formatNumber(1 + offset / 50)}
-      <Button variant="outline" disabled={!(more ?? count >= 50)} onClick={() => onChange(offset + 50)}>
+      Page {formatNumber(1 + offset / pageSize)}
+      <Button
+        variant="outline"
+        disabled={offset >= maxOffset || !(more ?? count >= pageSize)}
+        onClick={() => onChange(offset + pageSize)}
+      >
         Next
       </Button>
     </div>

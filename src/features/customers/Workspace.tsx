@@ -1,3 +1,4 @@
+import { pageOffset } from './pagination'
 import { DataTable } from '@/components/ui/data-table'
 import type { ColumnDef } from '@tanstack/react-table'
 import { Leads } from './Leads'
@@ -149,11 +150,12 @@ function Directory({
   const [params, set] = useSearchParams()
   const [ids, choose] = useState<number[]>([])
   const { state } = useLocation() as { state?: { customerSearch?: string } }
+  // Keep personal search terms out of shared links and request logs.
   const term = state?.customerSearch ?? params.get('q') ?? ''
   const [search, type] = useState(term)
   const [name, rename] = useState('')
   const get = (k: string) => (k === 'q' ? term : params.get(k) || '')
-  const offset = Math.max(0, Number(get('offset')) || 0)
+  const offset = pageOffset(get('offset'))
   const update = (k: string, v: string) => {
     const next = new URLSearchParams(params)
     if (k !== 'offset') next.delete('offset')
