@@ -20,6 +20,10 @@ interface CommandPaletteProps {
 }
 
 export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
+  return open ? <OpenPalette open={open} onOpenChange={onOpenChange} /> : null
+}
+
+function OpenPalette({open,onOpenChange}:CommandPaletteProps) {
   const navigate = useNavigate()
   const [term, setTerm] = useState('')
   const { role } = useUserRole()
@@ -32,10 +36,10 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const propertyManagement = flattenRoutes(routes.find((route) => route.name === 'Property Management')?.children ?? [])
   const adminTools = flattenRoutes(routes.find((route) => route.name === 'Admin Tools')?.children ?? [])
 
-  const go = (path: string) => {
+  const go = (path: string, customerSearch?: string) => {
     setTerm('')
     onOpenChange(false)
-    void navigate(path)
+    void navigate(path, customerSearch ? { state: { customerSearch } } : undefined)
   }
 
   return (

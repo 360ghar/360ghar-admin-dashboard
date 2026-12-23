@@ -9,6 +9,9 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { useListAllAgentsQuery } from '@/features/agents/api/agentsApi'
+import { useForm } from 'react-hook-form'
+import { applyServerValidation } from '@/lib/formErrors'
+import { FormRootError } from '@/components/ui/form-root-error'
 import { getErrorMessage } from '@/lib/errors'
 import { localInputToServerTimestamp } from '@/lib/dateTime'
 import { useToast } from '@/hooks/use-toast'
@@ -64,6 +67,13 @@ export function Actions({ people, task, done }: { people: Person[]; task?: numbe
   const [kind, select] = useState<Action['kind']>(task ? 'Complete' : 'Note')
   const [run, status] = customers.useActMutation()
   const { toast } = useToast()
+  const validation = useForm<Record<string, string>>()
+  const onFailure = (error: unknown) => {
+    applyServerValidation(error, validation.setError, {
+      knownFields: ['title', 'reason', 'due', 'value', 'agent', 'status', 'category', 'priority'],
+    })
+    toast({ title: getErrorMessage(error), variant: 'destructive' })
+  }
   const agents = useListAllAgentsQuery({ include_inactive: false }, { skip: !open || kind !== 'Assign' })
   const options =
     kind === 'Stage'
@@ -91,6 +101,7 @@ export function Actions({ people, task, done }: { people: Person[]; task?: numbe
     <Dialog
       open={open}
       onOpenChange={(v) => {
+        validation.clearErrors()
         if (!status.isLoading) {
           setOpen(v)
           status.reset()
@@ -114,10 +125,18 @@ export function Actions({ people, task, done }: { people: Person[]; task?: numbe
           className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault()
+            validation.clearErrors()
             const form = new FormData(e.currentTarget)
             const read = (key: string) => {
               const v = form.get(key)
               return typeof v === 'string' ? v.trim() : ''
+            }
+            if (read('reason').length < 3 || !(fixed ?? read('value'))) {
+              toast({
+                title: 'Enter a value and a reason of at least three characters',
+                variant: 'destructive',
+              })
+              return
             }
             void (async () => {
               try {
@@ -137,12 +156,21 @@ export function Actions({ people, task, done }: { people: Person[]; task?: numbe
                 })
                 setOpen(false)
                 done?.()
-              } catch {
+              } catch (error) {
+                onFailure(error)
                 return
               }
             })()
           }}
         >
+          <FormRootError form={validation} />
+          {Object.entries(validation.formState.errors).map(([name, error]) =>
+            name !== 'root' && typeof error?.message === 'string' ? (
+              <p role="alert" className="text-destructive" key={name}>
+                {name} · {error.message}
+              </p>
+            ) : null,
+          )}
           {!task && (
             <select
               aria-label="Action"
@@ -234,7 +262,7 @@ export function Actions({ people, task, done }: { people: Person[]; task?: numbe
               customer(s).
             </label>
           </div>
-          {status.isError && <p role="alert">{getErrorMessage(status.error)}</p>}
+
           <Button
             variant={kind === 'Suspend' || kind === 'Revoke' ? 'destructive' : 'default'}
             disabled={status.isLoading}

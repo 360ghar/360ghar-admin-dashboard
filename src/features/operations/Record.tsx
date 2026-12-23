@@ -223,7 +223,7 @@ export function RecordView({ view, r, data }: { view: string; r: Row; data: Data
               r.attention && r.deadline < data.at ? 'font-semibold text-destructive' : 'text-muted-foreground'
             }
           >
-            {r.attention ? 'Due' : 'Scheduled'} {time(r.deadline)}
+            {r.attention ? 'Due' : 'Scheduled'} {time(view === 'calendar' ? r.due : r.deadline || r.due)}
           </span>
         )}
       </div>

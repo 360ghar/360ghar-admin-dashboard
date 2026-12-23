@@ -24,9 +24,9 @@ export function Profile({ uid }: { uid: number }) {
   }
   const fields = {
     'Primary intent': p.intent,
-    'Preferred locations': p.locations ?? p.city,
+    'Preferred locations': p.locations?.length ? p.locations : p.city,
     Budget: budget(p),
-    'Property types': p.types,
+    'Property types': p.types?.length ? p.types : null,
     'Minimum bedrooms': p.bedrooms,
     'Move timeline': p.moving,
     Joined: formatDateTime(p.created_at),

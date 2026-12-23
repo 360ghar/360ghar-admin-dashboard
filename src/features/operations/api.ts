@@ -127,9 +127,19 @@ export const ops = api.injectEndpoints({
   endpoints: (b) => ({
     operations: b.query<Data, string>({
       query: (path) => '/operations/' + path,
-      providesTags: data => [
+      providesTags: (data) => [
         ...customerLists,
-        ...(['FlatmatesReport', 'BlogPost', 'BugReport', 'PmMaintenanceRequest', 'PmRentCharge', 'PmRentPayment', 'PmExpense'] as const).map(type => ({ type, id: 'LIST' })),
+        ...(
+          [
+            'FlatmatesReport',
+            'BlogPost',
+            'BugReport',
+            'PmMaintenanceRequest',
+            'PmRentCharge',
+            'PmRentPayment',
+            'PmExpense',
+          ] as const
+        ).map((type) => ({ type, id: 'LIST' })),
         ...(data?.person ? [{ type: 'User' as const, id: data.person.id }] : []),
         ...(data?.listing ? [{ type: 'Property' as const, id: data.listing.id }] : []),
       ],

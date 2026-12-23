@@ -1,4 +1,7 @@
+import { parseServerTimestamp } from '@/lib/dateTime'
+import { titles, choices, descriptions } from './sections'
 import { lazy, Suspense, useState } from 'react'
+import { EmptyState } from '@/components/ui/empty-state'
 import { Link, useSearchParams } from 'react-router-dom'
 import { RefreshCw, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -9,92 +12,8 @@ import { Action } from './Action'
 import { actions, Detail } from './Detail'
 import { RecordView } from './Record'
 const Map = lazy(() => import('./Map'))
-const titles: Record<string, string> = {
-  inbox: 'Inbox',
-  calendar: 'Calendar',
-  people: 'Recent users',
-  properties: 'Recent properties',
-  activity: 'Activity',
-  market: 'Localities',
-  team: 'Team',
-  finance: 'Finance',
-  campaigns: 'Campaigns',
-  staff: 'Staff access',
-  health: 'System health',
-  audit: 'Audit log',
-}
-const choices: Record<string, string[]> = {
-  properties: [
-    'Added in 24h',
-    'Updated',
-    'available',
-    'under_offer',
-    'maintenance',
-    'Sold or rented',
-    'Incomplete',
-    'No photos',
-    'No tour',
-    'Duplicates',
-    'No engagement',
-    'Stale',
-    'Price changes',
-    'Most viewed',
-    'Most liked',
-    'Most enquired',
-    'Most visits',
-  ],
-  people: [
-    'Created in 24h',
-    'Recently active',
-    'Recent logins',
-    'Signed in',
-    'No recorded login',
-    'Unverified',
-    'Incomplete',
-    'No searches',
-    'No enquiry',
-    'Repeat views',
-    'High intent',
-    'Inactive',
-    'Converted',
-    'Unassigned',
-    'Callbacks',
-    'Overdue',
-  ],
-  calendar: ['Next 24h', 'Visit', 'Booking', 'Inspection', 'Maintenance', 'Follow-up', 'Reminder'],
-  inbox: [
-    'Overdue',
-    'Callback',
-    'Follow-up',
-    'Visit',
-    'Booking',
-    'Maintenance',
-    'Inspection',
-    'Support',
-    'Approval',
-    'Payment review',
-    'Reassignment',
-    'Verification',
-    'Correction',
-    'Reminder',
-  ],
-}
-const descriptions: Record<string, string> = {
-  inbox: 'Open tasks and records needing attention, earliest deadline first.',
-  calendar: 'Visits, stays, scheduled work and other dated events.',
-  people: 'Accounts by creation date. Login history starts with the first recorded sign-in.',
-  properties: 'Newest listings first. Select a filter to review listing quality or engagement.',
-  market: 'Supply and engagement by locality. Larger circles indicate more enquiries.',
-  finance:
-    'Bookings by creation date, rent by settlement date, expenses by expense date and overdue charges by due date. All amounts in INR.',
-  staff: 'Module grants apply to Operations. Super admins are configured on the server.',
-  campaigns: 'New covers the last seven days. Audiences are evaluated at dispatch.',
-  health: 'Recorded outcomes in the last seven days.',
-  activity: 'Newest events across your products.',
-  team: 'Workload, customer outcomes and monthly visit targets.',
-}
 const day = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium' })
+  parseServerTimestamp(iso)?.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium' })
 export default function Workspace() {
   const [filters, showFilters] = useState(false)
   const [params, setParams] = useSearchParams()
@@ -111,7 +30,10 @@ export default function Workspace() {
   )
   const search = new URLSearchParams(params)
   search.delete('view')
-  const offset = Number(params.get('offset') || 0)
+  const raw = Number(params.get('offset'))
+  const offset = Number.isSafeInteger(raw) && raw > 0 ? Math.min(1000000, Math.floor(raw / 25) * 25) : 0
+  search.set('offset', String(offset))
+  search.delete('limit')
   const query = ops.useOperationsQuery(view + '?' + search.toString(), {
     skip: !role || !tabs.includes(view),
     refetchOnMountOrArgChange: true,
@@ -144,6 +66,7 @@ export default function Workspace() {
         type={type}
         aria-label={name}
         placeholder={name}
+        maxLength={k === 'q' ? 100 : undefined}
         defaultValue={params.get(k) || ''}
       />
     </label>
@@ -308,23 +231,26 @@ export default function Workspace() {
               {Object.entries(data.totals).map(([k, v]) => (
                 <div key={k} className={panel}>
                   <p className="capitalize">{k}</p>
-                  <strong>{k === 'failures' ? v : formatCurrency(v || 0)}</strong>
+                  <strong>{view !== 'finance' || k === 'failures' ? v : formatCurrency(v || 0)}</strong>
                 </div>
               ))}
             </div>
           )}
           {view === 'market' && (
             <Suspense fallback="Loading map…">
+              <p className="text-sm text-muted-foreground">
+                Localities on page {offset / 25 + 1} · {data.items.length} results
+              </p>
               <Map key={params.toString()} items={data.items} />
             </Suspense>
           )}
           {view === 'health' && <p>Database size · {(data.size / 1048576).toFixed(1)} MiB</p>}
           {view === 'campaigns' && !data.enabled && <p>Delivery disabled · Drafts only</p>}
           {!data.items.length && (
-            <div className={panel}>
-              No records in this view.{' '}
-              {offset > 0 ? 'Try the previous page.' : 'Check your filters or come back later.'}
-            </div>
+            <EmptyState
+              title="No records in this view"
+              description={offset > 0 ? 'Try the previous page.' : 'Check your filters or come back later.'}
+            />
           )}
           <div className="grid gap-3 xl:grid-cols-2">
             {data.items.map((r, i) => (

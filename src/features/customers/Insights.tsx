@@ -27,7 +27,7 @@ export function Overview() {
   const { user } = useUserRole()
   const { filters: widgets, setFilters: customize } = useFilterPersistence({
     key: 'customerWidgets',
-    accountId: String(user?.id),
+    accountId: user?.supabase_user_id,
     defaultValue: { visible: Object.keys(metrics) },
     arrayItemTypes: { visible: 'string' },
   })
@@ -77,8 +77,8 @@ export function Overview() {
             {Object.entries(metrics)
               .filter(([k]) => widgets.visible.includes(k))
               .map(([key, title]) => {
-                const n = data.trend[0][key],
-                  delta = n - data.trend[1][key]
+                const n = data.trend[0]?.[key] ?? 0,
+                  delta = n - (data.trend[1]?.[key] ?? 0)
                 return (
                   <Link
                     key={key}
@@ -199,7 +199,7 @@ const filters: Record<string, string> = {
   'Agent workload': 'agent',
 }
 export function Reports({ initial = 30 }: { initial?: number }) {
-  const [days, set] = useState(initial)
+  const [days, set] = useState(Number.isInteger(initial) && initial > 0 && initial <= 365 ? initial : 30)
   const [section, select] = useState('Acquisition')
   const q = customers.useCustomerReportsQuery(days)
   const data = q.currentData

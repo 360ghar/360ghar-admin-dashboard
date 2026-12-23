@@ -43,8 +43,11 @@ export function Leads() {
             </div>
             <details>
               <summary className="cursor-pointer">Show callback number</summary>
-              <a className="text-primary" href={'tel:+91' + l.phone}>
-                +91 {l.phone}
+              <a
+                className="text-primary"
+                href={'tel:' + (/^[6-9]\d{9}$/.test(l.phone) ? '+91' : '') + l.phone}
+              >
+                {l.phone}
               </a>
             </details>
           </li>

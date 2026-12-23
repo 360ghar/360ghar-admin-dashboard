@@ -16,7 +16,7 @@ const VisitsPage = ({ mode }: { mode?: 'create' | 'detail' }) => {
 
   if (mode === 'create') {
     const customer = Number(searchParams.get('customer'))
-    return <VisitForm initialCustomer={Number.isSafeInteger(customer) && customer > 0 ? customer : undefined} />
+    return <VisitForm key={customer} initialCustomer={Number.isSafeInteger(customer) && customer > 0 ? customer : undefined} />
   }
   if (mode === 'detail') return <VisitDetail id={Number(params.id)} />
 

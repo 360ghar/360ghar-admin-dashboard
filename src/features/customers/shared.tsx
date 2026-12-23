@@ -88,10 +88,12 @@ export function Choice({
 export function Pager({
   offset,
   count,
+  more,
   onChange,
 }: {
   offset: number
   count: number
+  more?: boolean
   onChange: (n: number) => void
 }) {
   return (
@@ -100,7 +102,7 @@ export function Pager({
         Previous
       </Button>
       Page {formatNumber(1 + offset / 50)}
-      <Button variant="outline" disabled={count < 50} onClick={() => onChange(offset + 50)}>
+      <Button variant="outline" disabled={!(more ?? count >= 50)} onClick={() => onChange(offset + 50)}>
         Next
       </Button>
     </div>

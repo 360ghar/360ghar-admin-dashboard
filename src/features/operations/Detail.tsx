@@ -130,7 +130,7 @@ export function Detail({ view, id, standalone = false }: { view: string; id: num
                   : r.title + ' · ' + price(r.base_price)}
               </Link>
               <Action
-                label="Shortlist"
+                label="Staff shortlist"
                 cmd={{ action: 'Shortlist', property_id: l ? id : r.id, customer: l ? r.id : id }}
               />
             </div>

@@ -10,6 +10,9 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { localInputToServerTimestamp } from '@/lib/dateTime'
+import { useForm } from 'react-hook-form'
+import { applyServerValidation } from '@/lib/formErrors'
+import { FormRootError } from '@/components/ui/form-root-error'
 import { getErrorMessage } from '@/lib/errors'
 import { useToast } from '@/hooks/use-toast'
 import { field } from '../customers/shared'
@@ -28,6 +31,13 @@ export function Action({
   const [open, set] = useState(false)
   const [send, state] = ops.useOperateMutation()
   const { toast } = useToast()
+  const validation = useForm<Record<string, string>>()
+  const onFailure = (error: unknown) => {
+    applyServerValidation(error, validation.setError, {
+      knownFields: ['title', 'reason', 'due', 'value', 'agent', 'status', 'category', 'priority'],
+    })
+    toast({ title: getErrorMessage(error), variant: 'destructive' })
+  }
   const a = cmd.action
   const { data } = ops.useOperationsQuery('access')
   if (!data?.access) return null
@@ -41,7 +51,11 @@ export function Action({
   const select = (name: string, options: string[]) => (
     <label className="grid gap-1 capitalize">
       {name}
-      <select defaultValue={name === 'category' ? cmd.category : undefined} name={name} className={field}>
+      <select
+        defaultValue={name === 'category' ? cmd.category : name === 'status' ? row?.status : undefined}
+        name={name}
+        className={field}
+      >
         {options.map((o) => (
           <option key={o}>{o}</option>
         ))}
@@ -67,6 +81,7 @@ export function Action({
     <Dialog
       open={open}
       onOpenChange={(v) => {
+        validation.clearErrors()
         set(v)
         state.reset()
       }}
@@ -99,6 +114,7 @@ export function Action({
           className="grid gap-3 text-sm"
           onSubmit={(e) => {
             e.preventDefault()
+            validation.clearErrors()
             const fields = new FormData(e.currentTarget)
             const input: Record<string, unknown> = { ...cmd }
             fields.forEach((v, k) => {
@@ -135,9 +151,17 @@ export function Action({
                 toast({ title: label + ' · saved' })
                 set(false)
               })
-              .catch(() => undefined)
+              .catch(onFailure)
           }}
         >
+          <FormRootError form={validation} />
+          {Object.entries(validation.formState.errors).map(([name, error]) =>
+            name !== 'root' && typeof error?.message === 'string' ? (
+              <p role="alert" className="text-destructive" key={name}>
+                {name} · {error.message}
+              </p>
+            ) : null,
+          )}
           {['Create', 'Draft', 'Target'].includes(a) && (
             <label className="grid gap-1">
               {a === 'Target' ? 'Territory' : 'Title'}
@@ -169,6 +193,7 @@ export function Action({
           {a === 'Review' && select('status', ['Approved', 'Rejected'])}
           {a === 'Update' &&
             select('status', [
+              'Open',
               'In progress',
               'Escalated',
               ...(review ? [] : ['Resolved']),
@@ -244,7 +269,7 @@ export function Action({
               defaultValue={a === 'Ask' ? 'Prioritize overdue work' : undefined}
             />
           </label>
-          {state.isError && <p role="alert">{getErrorMessage(state.error)}</p>}
+
           {state.data?.items && (
             <div className="grid gap-2">
               <p>{state.data.summary || 'Queue breakdown'}</p>

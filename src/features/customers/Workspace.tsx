@@ -1,6 +1,6 @@
 import { Leads } from './Leads'
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
 import { formatDateTime, formatNumber, formatRelativeTime } from '@/lib/format'
@@ -31,26 +31,36 @@ const columns: Record<string, (p: Person) => string | null> = {
 }
 const views = ['Directory', 'Leads', 'Pipeline', 'Activity', 'Reports', 'Audit']
 const filters = ['source', 'intent', 'city', 'platform', 'agent', 'campaign']
+function segmentLabel(s: string) {
+  try {
+    return decodeURIComponent(s.split('|')[0])
+  } catch {
+    return 'Invalid saved segment'
+  }
+}
 function Directory({ board }: { board: boolean }) {
   const { user } = useUserRole()
   const { filters: prefs, setFilters: save } = useFilterPersistence({
     key: 'customerViews',
-    accountId: String(user?.id),
+    accountId: user?.supabase_user_id,
     defaultValue: { columns: Object.keys(columns).slice(0, 9), segments: [] as string[] },
     arrayItemTypes: { columns: 'string', segments: 'string' },
   })
   const [params, set] = useSearchParams()
   const [ids, choose] = useState<number[]>([])
-  const [search, type] = useState(params.get('q') ?? '')
+  const { state } = useLocation() as { state?: { customerSearch?: string } }
+  const term = state?.customerSearch ?? params.get('q') ?? ''
+  const [search, type] = useState(term)
   const [name, rename] = useState('')
-  const get = (k: string) => params.get(k) || ''
+  const get = (k: string) => (k === 'q' ? term : params.get(k) || '')
   const offset = Math.max(0, Number(get('offset')) || 0)
   const update = (k: string, v: string) => {
     const next = new URLSearchParams(params)
     if (k !== 'offset') next.delete('offset')
     if (v) next.set(k, v)
     else next.delete(k)
-    set(next)
+    next.delete('q')
+    set(next, { state: { customerSearch: k === 'q' ? v : term } })
     choose([])
   }
   const query = customers.useDirectoryQuery(
@@ -128,7 +138,7 @@ function Directory({ board }: { board: boolean }) {
             new FormData(e.currentTarget).forEach((v, k) =>
               typeof v === 'string' && v ? next.set(k, v) : next.delete(k),
             )
-            set(next)
+            set(next, { state: { customerSearch: term } })
             choose([])
           }}
         >
@@ -225,7 +235,9 @@ function Directory({ board }: { board: boolean }) {
       <div className="flex gap-2 flex-wrap">
         {prefs.segments.map((s, i) => (
           <span key={i} className="text-sm rounded-md bg-muted px-3 py-1">
-            <button onClick={() => restore(s.split('|')[1])}>{decodeURIComponent(s.split('|')[0])}</button>{' '}
+            <button disabled={!s.includes('|')} onClick={() => restore(s.split('|')[1])}>
+              {segmentLabel(s)}
+            </button>{' '}
             <button
               aria-label="Delete segment"
               onClick={() => save({ segments: prefs.segments.filter((_, j) => i !== j) })}
@@ -341,7 +353,12 @@ function Directory({ board }: { board: boolean }) {
               </table>
             </div>
           )}
-          <Pager offset={offset} count={rows.length} onChange={(n) => update('offset', String(n))} />
+          <Pager
+            offset={offset}
+            more={offset + rows.length < (rows[0]?.matches ?? 0)}
+            count={rows.length}
+            onChange={(n) => update('offset', String(n))}
+          />
         </>
       )}
     </section>
@@ -352,7 +369,8 @@ export default function Workspace() {
   const [params] = useSearchParams()
   const access = customers.useCustomerAccessQuery()
   const view = params.get('view') || 'Directory'
-  const days = Number(params.get('days')) || 0
+  const location = useLocation()
+  const days = Math.min(365, Math.max(0, Math.floor(Number(params.get('days')) || 0)))
   return (
     <div className="space-y-5 min-w-0">
       <PageHeader
@@ -381,13 +399,13 @@ export default function Workspace() {
       {view === 'Leads' ? (
         <Leads />
       ) : view === 'Activity' ? (
-        <Timeline initial={params.get('kind') ?? ''} period={days} />
+        <Timeline key={location.search} initial={params.get('kind') ?? ''} period={days} />
       ) : view === 'Audit' ? (
         <Audit />
       ) : view === 'Reports' ? (
-        <Reports initial={days || 30} />
+        <Reports key={days} initial={days || 30} />
       ) : (
-        <Directory board={view === 'Pipeline'} />
+        <Directory key={location.key} board={view === 'Pipeline'} />
       )}
     </div>
   )

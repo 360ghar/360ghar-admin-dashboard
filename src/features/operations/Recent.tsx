@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/ui/empty-state'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Building2, UsersRound, ChevronRight } from 'lucide-react'
 import { Pending, panel } from '../customers/shared'
@@ -39,7 +40,12 @@ export function Identity({ r, home }: { r: Row; home: boolean }) {
         </span>
       </span>
       <span className="text-right">
-        <span className="block text-xs font-medium">{home ? formatCurrency(r.base_price) : r.stage}</span>
+        <span className="block text-xs font-medium">
+          {home
+            ? formatCurrency(r.base_price) +
+              (r.purpose === 'rent' ? '/month' : r.purpose === 'short_stay' ? '/night' : '')
+            : r.stage}
+        </span>
         <time className="text-xs text-muted-foreground" title={formatDateTime(r.created_at)}>
           {formatRelativeTime(r.created_at)}
         </time>
@@ -79,9 +85,7 @@ function List({ home, assigned }: { home: boolean; assigned: boolean }) {
           ))}
         </div>
       ) : (
-        <p className="py-6 text-center text-sm text-muted-foreground">
-          No {home ? 'listings' : 'accounts'} yet
-        </p>
+        <EmptyState title={home ? 'No listings yet' : 'No accounts yet'} />
       )}
     </section>
   )
@@ -100,7 +104,7 @@ export function Recent({ assigned }: { assigned: boolean }) {
   const totals = query.currentData?.totals
   return (
     <div className="grid gap-4 xl:grid-cols-2">
-      {query.isError ? (
+      {query.isError || !totals ? (
         <Pending query={query} />
       ) : (
         totals && (

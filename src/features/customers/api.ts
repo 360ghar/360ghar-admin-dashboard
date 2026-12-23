@@ -81,8 +81,9 @@ type Profile = {
   picks: { id: number; title: string; interactions: number }[]
 }
 type Params = Record<string, string | number | undefined>
-export const customerLists = (['User', 'Agent', 'Property', 'Booking', 'Visit', 'Swipe'] as const)
-  .map(type => ({ type, id: 'LIST' }))
+export const customerLists = (['User', 'Agent', 'Property', 'Booking', 'Visit', 'Swipe'] as const).map(
+  (type) => ({ type, id: 'LIST' }),
+)
 
 export const customers = api.injectEndpoints({
   endpoints: (b) => ({
@@ -141,7 +142,7 @@ export const customers = api.injectEndpoints({
     }),
     act: b.mutation<{ processed: number }, Action>({
       query: (body) => ({ url: '/customers/actions', method: 'POST', body }),
-      invalidatesTags: ['User', 'Agent'],
+      invalidatesTags: (_, error) => (error ? [] : ['User', 'Agent']),
     }),
   }),
 })

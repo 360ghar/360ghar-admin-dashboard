@@ -338,7 +338,8 @@ test('CRM queues open a customer journey and record a follow-up', async ({ page 
   await modal.getByRole('checkbox').check()
   const request = page.waitForRequest('**/api/v1/customers/actions')
   await modal.getByRole('button',{name:/confirm schedule/i}).click()
-  expect((await request).postDataJSON()).toMatchObject({kind:'Task',ids:[76],value:'Call back'})
+  const due = await page.evaluate(() => new Date('2030-01-05T10:30').toISOString())
+  expect((await request).postDataJSON()).toMatchObject({kind:'Task',ids:[76],value:'Call back',reason:'Callback requested',due})
   await expect(modal).toBeHidden()
 })
 
@@ -391,7 +392,7 @@ for (const role of ['admin', 'agent'] as const) {
     await dialog.getByLabel('Reason').fill('Requested viewing')
     const submitted = page.waitForRequest('**/api/v1/operations')
     await dialog.getByText('Confirm').click()
-    expect((await submitted).postDataJSON()).toMatchObject({action:'Create',customer:201,title:'Arrange showing'})
+    expect((await submitted).postDataJSON()).toMatchObject({action:'Create',customer:201,title:'Arrange showing',reason:'Requested viewing'})
     await expect(dialog).toBeHidden()
   })
 }

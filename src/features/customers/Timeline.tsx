@@ -58,9 +58,9 @@ export function Timeline({
       ) : (
         <>
           <ol className="divide-y">
-            {rows.map((r) => (
+            {rows.map((r, index) => (
               <li
-                key={[r.user_id, r.kind, r.ref].join('-')}
+                key={[r.user_id, r.kind, r.ref, r.created_at, index].join('-')}
                 className="flex flex-wrap gap-x-4 gap-y-1 items-baseline py-3 text-sm"
               >
                 <time className="text-muted-foreground text-xs sm:w-40">{formatDateTime(r.created_at)}</time>
