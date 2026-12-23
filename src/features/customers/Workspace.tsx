@@ -127,11 +127,7 @@ function CustomerTable({
       },
     })),
   ]
-  return (
-    <div className="overflow-auto max-h-[65vh]">
-      <DataTable columns={definitions} data={rows} />
-    </div>
-  )
+  return <DataTable columns={definitions} data={rows} maxHeightClassName="max-h-[65vh]" />
 }
 function useDirectoryPreferences() {
   const { user } = useUserRole()

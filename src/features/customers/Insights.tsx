@@ -261,48 +261,47 @@ export function Reports({ initial = 30 }: { initial?: number }) {
                 : 'No observations in this period.'}
             </p>
           ) : (
-            <div className="overflow-auto max-h-96">
-              <DataTable<(typeof rows)[number], unknown>
-                data={rows}
-                columns={keys.map((k, j) => ({
-                  id: k,
-                  header: () => <span className="capitalize">{k.replaceAll('_', ' ')}</span>,
-                  cell: ({ row: { original: r } }) => (
-                    <div className="whitespace-nowrap tabular-nums">
-                      {j === 0 && ['Inventory gaps', 'Stale listings'].includes(section) ? (
-                        <Link className="underline" to={'/properties/' + r.id + '/view'}>
-                          #{r.id}
-                        </Link>
-                      ) : j === 0 && filters[section] && r[k] != null && r[k] !== '' && r[k] !== 'Unknown' ? (
-                        <Link
-                          className="text-primary"
-                          to={
-                            '/crm?joined_days=' +
-                            days +
-                            '&' +
-                            filters[section] +
-                            '=' +
-                            encodeURIComponent(r[k] ?? '')
-                          }
-                        >
-                          {r[k]} ↗
-                        </Link>
-                      ) : typeof r[k] === 'number' ? (
-                        formatNumber(r[k])
-                      ) : (
-                        r[k]
-                      )}
-                      {j === 1 && typeof r[k] === 'number' && (
-                        <div
-                          className="mt-1 h-1 bg-primary/60 rounded"
-                          style={{ width: (100 * r[k]) / max + '%' }}
-                        />
-                      )}
-                    </div>
-                  ),
-                }))}
-              />
-            </div>
+            <DataTable<(typeof rows)[number], unknown>
+              maxHeightClassName="max-h-96"
+              data={rows}
+              columns={keys.map((k, j) => ({
+                id: k,
+                header: () => <span className="capitalize">{k.replaceAll('_', ' ')}</span>,
+                cell: ({ row: { original: r } }) => (
+                  <div className="whitespace-nowrap tabular-nums">
+                    {j === 0 && ['Inventory gaps', 'Stale listings'].includes(section) ? (
+                      <Link className="underline" to={'/properties/' + r.id + '/view'}>
+                        #{r.id}
+                      </Link>
+                    ) : j === 0 && filters[section] && r[k] != null && r[k] !== '' && r[k] !== 'Unknown' ? (
+                      <Link
+                        className="text-primary"
+                        to={
+                          '/crm?joined_days=' +
+                          days +
+                          '&' +
+                          filters[section] +
+                          '=' +
+                          encodeURIComponent(r[k] ?? '')
+                        }
+                      >
+                        {r[k]} ↗
+                      </Link>
+                    ) : typeof r[k] === 'number' ? (
+                      formatNumber(r[k])
+                    ) : (
+                      r[k]
+                    )}
+                    {j === 1 && typeof r[k] === 'number' && (
+                      <div
+                        className="mt-1 h-1 bg-primary/60 rounded"
+                        style={{ width: (100 * r[k]) / max + '%' }}
+                      />
+                    )}
+                  </div>
+                ),
+              }))}
+            />
           )}
         </>
       )}

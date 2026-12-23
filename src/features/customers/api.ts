@@ -69,10 +69,8 @@ export const customers = api.injectEndpoints({
           : [
               { type: 'User', id: 'LIST' },
               ...action.ids.map((id) => ({ type: 'User' as const, id })),
-              ...(['Assign', 'Balance'].includes(action.kind)
-                ? [{ type: 'Agent' as const, id: 'LIST' }]
-                : []),
-              ...(action.kind === 'Assign' ? [{ type: 'Agent' as const, id: Number(action.value) }] : []),
+              // Previous and auto-selected agent IDs are unknown, including for cached stats.
+              ...(['Assign', 'Balance'].includes(action.kind) ? [{ type: 'Agent' as const }] : []),
             ],
     }),
   }),
