@@ -25,8 +25,8 @@ import {
 } from '../constants'
 
 describe('tour job labels', () => {
-  it('labels all 22 job types and marks the 7 GPU-only types', () => {
-    expect(TOUR_JOB_TYPES).toHaveLength(22)
+  it('labels all 26 job types and marks the 7 GPU-only types', () => {
+    expect(TOUR_JOB_TYPES).toHaveLength(26)
     const gpuTypes = TOUR_JOB_TYPES.filter((type) => TOUR_JOB_TYPE_LABELS[type].endsWith(' (GPU)'))
     expect(gpuTypes.sort()).toEqual(
       ['blur', 'depth', 'floorplan_build', 'floorplan_render', 'inpaint', 'video_to_tour', 'video_to_world'],

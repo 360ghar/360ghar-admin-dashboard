@@ -69,6 +69,7 @@ class ResizeObserverStub {
 vi.stubGlobal('ResizeObserver', ResizeObserverStub)
 
 vi.mock('@/features/tours/api/toursAdminApi', () => ({
+  useGetCreditLedgerQuery: () => ({ currentData: { items: [], next_cursor: null } }),
   useGetTourCreditsQuery: (userId: number, options: unknown) => {
     mocks.creditsArgs(userId, options)
     return mocks.credits(userId)
@@ -194,7 +195,7 @@ describe('TourCreditsPage', () => {
     expect(within(costs).getByText('Analyze scene')).toBeInTheDocument()
 
     expect(screen.getByRole('link', { name: 'Jobs of this user' })).toHaveAttribute('href', '/tours/jobs?user_id=5')
-    expect(screen.getByText('Full ledger history is not available in the admin API yet.')).toBeInTheDocument()
+    expect(screen.getByText('Ledger history')).toBeInTheDocument()
     expect(screen.getByText('No adjustments in this session')).toBeInTheDocument()
   })
 
@@ -371,10 +372,23 @@ describe('TourCreditsPage', () => {
   const otherAdminGrant = summaryOf(5, { monthly_grant: 800, granted_by: 2 })
 
   it('reads a newer summary after a save, not the saved grant (another admin set 800)', async () => {
-    // The read started after the save was sent.
-    const confirm = await saveThenRead({ currentData: otherAdminGrant, isFetching: false, startedTimeStamp: Date.now() + 1000 })
+    // The read started after the save succeeded.
+    const confirm = await saveThenRead({ currentData: otherAdminGrant, isFetching: false, startedTimeStamp: Number.MAX_SAFE_INTEGER - 1 })
     expect(confirm).toHaveTextContent('The current grant is 800 credits a month.')
     expect(confirm).not.toHaveTextContent('500')
+  })
+
+  it('uses the read that populated the cache even if its successor already started', async () => {
+    const currentData = { ...otherAdminGrant, readId: Number.MAX_SAFE_INTEGER - 1 }
+    const confirm = await saveThenRead({ currentData, isFetching: true, startedTimeStamp: Number.MAX_SAFE_INTEGER })
+    expect(confirm).toHaveTextContent('The current grant is 800 credits a month.')
+  })
+
+  it('rejects a stale summary read while the PUT was pending even if the invalidation failed', async () => {
+    const currentData = { ...otherAdminGrant, readId: 101 }
+    mocks.setEntitlement.mockReturnValueOnce(resolved({ ...otherAdminGrant, monthly_grant: 500, savedAt: 102 }))
+    const confirm = await saveThenRead({ currentData, error: { status: 500 }, isFetching: false, startedTimeStamp: 103 })
+    expect(confirm).toHaveTextContent('The current grant is 500 credits a month.')
   })
 
   it('keeps the saved grant when a read that started before the save ends after it', async () => {
@@ -387,9 +401,9 @@ describe('TourCreditsPage', () => {
     ['fails', { isFetching: false, error: { status: 500, data: { error: { code: 'INTERNAL_ERROR', message: 'Database is busy' } } } }],
   ] as const)('keeps a newer summary when a later read %s', async (_label, state) => {
     await saveGrant500()
-    await readAgain({ currentData: otherAdminGrant, isFetching: false, startedTimeStamp: Date.now() + 1000 })
+    await readAgain({ currentData: otherAdminGrant, isFetching: false, startedTimeStamp: Number.MAX_SAFE_INTEGER - 1 })
     // The next read runs or fails. RTK Query keeps the summary of the newer read.
-    await readAgain({ currentData: otherAdminGrant, startedTimeStamp: Date.now() + 2000, ...state })
+    await readAgain({ currentData: otherAdminGrant, startedTimeStamp: Number.MAX_SAFE_INTEGER, ...state })
     const confirm = await confirmEmptyGrant()
     expect(confirm).toHaveTextContent('The current grant is 800 credits a month.')
     expect(confirm).not.toHaveTextContent('500')
@@ -399,7 +413,7 @@ describe('TourCreditsPage', () => {
     ['still runs', { isFetching: true }],
     ['failed', { isFetching: false, error: { status: 500, data: { error: { code: 'INTERNAL_ERROR', message: 'Database is busy' } } } }],
   ] as const)('keeps the saved grant while the read after the save %s', async (_label, state) => {
-    const confirm = await saveThenRead({ currentData: otherAdminGrant, startedTimeStamp: Date.now() + 1000, ...state })
+    const confirm = await saveThenRead({ currentData: otherAdminGrant, startedTimeStamp: Number.MAX_SAFE_INTEGER - 1, ...state })
     expect(confirm).toHaveTextContent('The current grant is 500 credits a month.')
   })
 

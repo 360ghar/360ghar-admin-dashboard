@@ -1,3 +1,5 @@
+import { readOrder } from '../lib/readOrder'
+import type { components } from '@/lib/api/schema.gen'
 import { api } from '@/store/api'
 import type { CursorPage } from '@/types/api'
 import type {
@@ -35,7 +37,7 @@ const segment = (id: string | number) => encodeURIComponent(String(id))
 
 /**
  * Admin API of 360 Tours (`/admin/tours/*`). Every route needs the admin role, else 403 `ADMIN_REQUIRED`.
- * The API has no admin cancel or retry of a job, and no list of ledger rows (gaps G1 and G2 of the plan).
+ * The API has no admin cancel or retry of a job, (gap G2 of the plan).
  */
 export const toursAdminApi = api.injectEndpoints({
   endpoints: (builder) => ({
@@ -55,13 +57,32 @@ export const toursAdminApi = api.injectEndpoints({
       providesTags: (_result, _error, jobId) => [{ type: 'TourJob', id: jobId }],
     }),
     // The credit month of one user. 404 `USER_NOT_FOUND` for an unknown user.
-    getTourCredits: builder.query<AdminTourCreditSummary, number>({
-      query: (userId) => ({ url: `/admin/tours/entitlements/${segment(userId)}` }),
+    getTourCredits: builder.query<AdminTourCreditSummary & { readId: number }, number>({
+      async queryFn(userId, _api, _options, fetch) {
+        const readId = readOrder()
+        const result = await fetch({ url: `/admin/tours/entitlements/${segment(userId)}` })
+        if (result.error) return { error: result.error }
+        return { data: { ...(result.data as AdminTourCreditSummary), readId } }
+      },
       providesTags: (_result, _error, userId) => [{ type: 'TourCredits', id: userId }],
+    }),
+    getCreditLedger: builder.query<CursorPage<CreditLedgerEntry>, { userId: number; cursor?: string; period?: string; reason?: string }>({
+      query: ({ userId, ...args }) => ({
+        url: `/admin/tours/credits/${segment(userId)}/ledger`,
+        params: { ...compactParams(args), limit: TOURS_ADMIN_PAGE_SIZE },
+      }),
+      providesTags: (_result, _error, { userId }) => [{ type: 'TourCredits', id: userId }],
+    }),
+    getTourPreview: builder.query<components['schemas']['AdminTourPreview'], string>({
+      query: (id) => ({ url: `/admin/tours/${segment(id)}/preview`, cache: 'no-store' }),
+      providesTags: (_result, _error, id) => [{ type: 'TourModeration', id }],
+      keepUnusedDataFor: 0,
     }),
     // After this call the tier no longer follows the role. A new grant applies from next month
     // when the user already has this month's grant; use adjustTourCredits to give credits now.
-    setTourEntitlement: builder.mutation<TourEntitlementResponse, { userId: number; body: AdminEntitlementUpdate }>({
+    setTourEntitlement: builder.mutation<TourEntitlementResponse & { savedAt: number }, { userId: number; body: AdminEntitlementUpdate }>({
+      // Stamp the response before invalidation starts its own GET. A GET during the PUT can still read the old grant.
+      transformResponse: (grant: TourEntitlementResponse) => ({ ...grant, savedAt: readOrder() }),
       query: ({ userId, body }) => ({ url: `/admin/tours/entitlements/${segment(userId)}`, method: 'PUT', body }),
       invalidatesTags: (_result, _error, { userId }) => [{ type: 'TourCredits', id: userId }],
     }),
@@ -100,6 +121,8 @@ export const {
   useListTourJobsQuery,
   useGetTourJobQuery,
   useGetTourCreditsQuery,
+  useGetCreditLedgerQuery,
+  useGetTourPreviewQuery,
   useSetTourEntitlementMutation,
   useAdjustTourCreditsMutation,
   useListTourModerationQuery,

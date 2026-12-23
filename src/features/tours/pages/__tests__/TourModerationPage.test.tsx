@@ -39,7 +39,14 @@ const mocks = vi.hoisted(() => ({
   list: (() => ({ isFetching: false, refetch: () => undefined })) as (args: AdminTourModerationQuery) => ListResult,
 }))
 
+vi.mock('@/hooks/redux', () => ({ useAppSelector: () => 1 }))
+vi.mock('@/features/tours/components/RestrictedPreview', () => ({
+  RestrictedPreview: () => <button>Review privately</button>,
+  Review: ({onComplete}: {onComplete: (revision: string) => void}) =>
+    <button type="button" onClick={() => onComplete('current//1')}>Mark reviewed</button>,
+}))
 vi.mock('@/features/tours/api/toursAdminApi', () => ({
+  useGetTourPreviewQuery: () => ({ currentData: { scenes: [], review_revision: "current" }, isFetching: false }),
   useListTourModerationQuery: (args: AdminTourModerationQuery, options: unknown) => {
     mocks.listArgs(args, options)
     return mocks.list(args)
@@ -144,7 +151,7 @@ describe('TourModerationPage', () => {
     const card = cardOf('Sunny 3 BHK in Sector 45')
     expect(within(card).queryByRole('link', { name: 'Open in viewer' })).not.toBeInTheDocument()
     expect(card.querySelector('a[href^="https://tours.360ghar.com"]')).toBeNull()
-    expect(within(card).getByRole('button', { name: 'Preview is not available for hidden tours yet' })).toBeDisabled()
+    expect(within(card).getByRole('button', { name: 'Review privately' })).toBeEnabled()
     expect(within(card).getByText('The public viewer hides this tour until you approve it.')).toBeInTheDocument()
   })
 
@@ -157,7 +164,7 @@ describe('TourModerationPage', () => {
     renderAt('/tours/moderation?status=rejected')
     const card = cardOf('Sunny 3 BHK in Sector 45')
     expect(card.querySelector('a[href^="https://tours.360ghar.com"]')).toBeNull()
-    expect(within(card).getByRole('button', { name: 'Preview is not available for hidden tours yet' })).toBeDisabled()
+    expect(within(card).getByRole('button', { name: 'Review privately' })).toBeEnabled()
   })
 
   it('links an approved public tour to the viewer in a new tab', () => {
@@ -198,11 +205,13 @@ describe('TourModerationPage', () => {
     renderAt()
     const dialog = await openDialog('Sunny 3 BHK in Sector 45', 'Approve')
     expect(within(dialog).getByRole('heading', { name: 'Approve tour' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', {name:'Approve'})).toBeDisabled()
+    fireEvent.click(within(dialog).getByText('Mark reviewed'))
     fireEvent.click(within(dialog).getByRole('button', { name: 'Approve' }))
 
     await waitFor(() => expect(mocks.moderate).toHaveBeenCalledOnce())
     // toHaveBeenCalledWith ignores keys with an undefined value, so compare the body strictly.
-    expect(mocks.moderate.mock.calls[0][0]).toStrictEqual({ tourId: 't-1', body: { action: 'approve' } })
+    expect(mocks.moderate.mock.calls[0][0]).toStrictEqual({ tourId: 't-1', body: { action: 'approve', expected_review_revision: 'current' } })
     expect(mocks.toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Tour approved' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
@@ -532,6 +541,8 @@ describe('TourModerationPage', () => {
     )
     renderAt()
     const dialog = await openDialog('Sunny 3 BHK in Sector 45', 'Approve')
+    expect(within(dialog).getByRole('button', {name:'Approve'})).toBeDisabled()
+    fireEvent.click(within(dialog).getByText('Mark reviewed'))
     fireEvent.click(within(dialog).getByRole('button', { name: 'Approve' }))
 
     await waitFor(() =>

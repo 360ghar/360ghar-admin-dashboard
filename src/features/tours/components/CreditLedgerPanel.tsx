@@ -1,3 +1,6 @@
+import { useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { useGetCreditLedgerQuery } from '../api/toursAdminApi'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -13,7 +16,43 @@ export interface CreditLedgerPanelProps {
   entries: CreditLedgerEntry[]
 }
 
-const LEDGER_GAP_TEXT = 'Full ledger history is not available in the admin API yet.'
+function History({ userId }: { userId: number }) {
+  const [reason, setReason] = useState('')
+  const [period, setPeriod] = useState('')
+  const [cursors, setCursors] = useState<string[]>([])
+  const { currentData, error, isFetching, refetch } = useGetCreditLedgerQuery({ userId, cursor: cursors[cursors.length - 1], reason, period })
+  const next = currentData?.next_cursor
+  return <section className="space-y-3" aria-label="Ledger history">
+    <h3 className="text-sm font-medium">Ledger history</h3>
+    <div className="flex flex-wrap gap-3">
+      <select className="rounded border bg-background p-2" aria-label="Ledger reason" value={reason}
+        onChange={event => { setReason(event.target.value); setCursors([]) }}>
+        <option value="">All changes</option>
+        {Object.entries(CREDIT_LEDGER_REASON_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+      </select>
+      <input type="month" aria-label="Ledger month" value={period} className="rounded border bg-background p-2"
+        onChange={event => { setPeriod(event.target.value); setCursors([]) }} />
+    </div>
+    {error ? <Button type="button" variant="outline" onClick={() => void refetch()}>Retry ledger</Button>
+      : !currentData ? <p role="status">Loading entries…</p>
+      : !currentData.items.length ? <p>No entries match these filters.</p>
+      : <Table aria-label="Ledger history">
+        <TableHeader><TableRow>{['Time', 'Change', 'Reason', 'Job', 'Note', 'Admin'].map(title => <TableHead key={title}>{title}</TableHead>)}</TableRow></TableHeader>
+        <TableBody>{currentData.items.map(entry => <TableRow key={entry.id}>
+          <TableCell>{formatDateTime(entry.created_at)}</TableCell>
+          <TableCell>{formatSignedCredits(entry.delta)}</TableCell>
+          <TableCell>{CREDIT_LEDGER_REASON_LABELS[entry.reason]}</TableCell>
+          <TableCell className="break-all">{entry.job_id ?? '—'}</TableCell>
+          <TableCell className="whitespace-pre-wrap">{entry.note ?? '—'}</TableCell>
+          <TableCell>{entry.created_by ?? '—'}</TableCell>
+        </TableRow>)}</TableBody>
+      </Table>}
+    <div className="flex gap-2">
+      <Button variant="outline" disabled={isFetching || !cursors.length} onClick={() => setCursors(cursors.slice(0,-1))}>Newer entries</Button>
+      <Button variant="outline" disabled={isFetching || !next} onClick={() => next && setCursors([...cursors,next])}>Older entries</Button>
+    </div>
+  </section>
+}
 
 function BreakdownRow({ label, value, total, className }: { label: string; value: string; total?: boolean; className?: string }) {
   return (
@@ -32,7 +71,7 @@ function BreakdownRow({ label, value, total, className }: { label: string; value
 
 /**
  * The credit month of a user as ledger sums, and the adjustments made in this session.
- * The admin API has no list of ledger rows (gap G1 of the plan), so this is not the full history.
+ * Use the history table for prior adjustments, grants, reserves and refunds.
  */
 export function CreditLedgerPanel({ summary, entries }: CreditLedgerPanelProps) {
   const granted = grantThisMonth(summary)
@@ -92,7 +131,7 @@ export function CreditLedgerPanel({ summary, entries }: CreditLedgerPanelProps) 
               </TableBody>
             </Table>
           )}
-          <p className="text-xs text-muted-foreground">{LEDGER_GAP_TEXT}</p>
+          <History key={summary.user_id} userId={summary.user_id} />
         </div>
       </CardContent>
     </Card>
