@@ -21,7 +21,7 @@ type ReviewProps = { id: string; onComplete?: (review: string | null) => void }
 type InspectionProps = { id: string; asset: Asset; onRead: () => void }
 
 /** One local preview per attempt. No binary or object URL enters the Redux cache. */
-function MediaAttempt({ id, asset, onRead, onFailure }: InspectionProps & { onFailure: () => void }) {
+function MediaAttempt({ id, asset, onRead, onFailure }: InspectionProps & { onFailure: (reason?: 'limit') => void }) {
   const dispatch = useAppDispatch()
   const [url, setUrl] = useState<string>()
   const [loaded, setLoaded] = useState(false)
@@ -49,9 +49,9 @@ function MediaAttempt({ id, asset, onRead, onFailure }: InspectionProps & { onFa
   }, [dispatch, id, source, world, onFailure])
 
   const model = useMemo(() => url && world ? { ...world, url } : null, [url, world])
-  const onReady = useCallback((ready: boolean) => {
+  const onReady = useCallback((ready: boolean, reason?: 'limit') => {
     setLoaded(ready)
-    if (!ready) onFailure()
+    if (!ready) onFailure(reason)
   }, [onFailure])
   if (!url) return <LoadingState type="spinner" text="Loading protected item…" />
   return <>
@@ -60,7 +60,7 @@ function MediaAttempt({ id, asset, onRead, onFailure }: InspectionProps & { onFa
         <ModelCanvas world={model} onReady={onReady} />
       </Suspense>
     </div> : <img src={url} alt={asset.floorImage ? 'Floor plan for moderation' : 'Panorama for moderation'}
-      className="w-full rounded object-contain" onLoad={() => setLoaded(true)} onError={onFailure} />}
+      className="w-full rounded object-contain" onLoad={() => setLoaded(true)} onError={() => onFailure()} />}
     <Button type="button" variant="outline" disabled={!loaded} onClick={onRead}>Mark reviewed</Button>
   </>
 }
@@ -68,8 +68,8 @@ function MediaAttempt({ id, asset, onRead, onFailure }: InspectionProps & { onFa
 function Inspection({ onInvalid, ...props }: InspectionProps & { onInvalid: () => void }) {
   const token = useAppSelector(state => state.auth.token)
   const previous = useRef(token)
-  const [failed, setFailed] = useState(false)
-  const fail = useCallback(() => setFailed(true), [])
+  const [failed, setFailed] = useState<false | 'load' | 'limit'>(false)
+  const fail = useCallback((reason?: 'limit') => setFailed(reason ?? 'load'), [])
   // A refresh in flight is already retried by the base query. Only a previously
   // failed item should start a new attempt when credentials rotate later.
   useEffect(() => {
@@ -80,6 +80,8 @@ function Inspection({ onInvalid, ...props }: InspectionProps & { onInvalid: () =
     if (failed || !token) onInvalid()
   }, [failed, token, onInvalid])
   if (!token) return <ErrorState size="sm" title="Preview unavailable" description="Sign in to inspect this item." />
+  if (failed === 'limit') return <ErrorState size="sm" title="WebGL required"
+    description="This model exceeds the CPU preview limit. Use a WebGL device to inspect it." />
   if (failed) return <ErrorState size="sm" title="Protected item unavailable"
     description="The item could not be loaded." onRetry={() => setFailed(false)} />
   return <MediaAttempt {...props} onFailure={fail} />
@@ -135,13 +137,15 @@ export function Review({ id, onComplete }: ReviewProps) {
   const session = useAppSelector(state => state.auth.sessionVersion)
   if (error) return <ErrorState size="sm" title="Preview unavailable" error={error} onRetry={() => { void refetch() }} />
   if (!currentData || isFetching) return <LoadingState type="spinner" text="Loading preview…" />
-  if (!Array.isArray(currentData.scenes) ||
-    (currentData.scene_count != null && currentData.scene_count !== currentData.scenes.length)) {
+  // The preview schema permits omission only when the count confirms no scenes.
+  const scenes = currentData.scenes === undefined && currentData.scene_count === 0 ? [] : currentData.scenes
+  if (!Array.isArray(scenes) ||
+    (currentData.scene_count != null && currentData.scene_count !== scenes.length)) {
     return <ErrorState size="sm" title="Incomplete review" description="Refresh the preview to check the missing scenes."
       onRetry={() => { void refetch() }} />
   }
   const assets: Asset[] = []
-  for (const scene of currentData.scenes) {
+  for (const scene of scenes) {
     const title = scene.title || 'Panorama'
     assets.push({ title, url: scene.image_url })
     for (const variant of scene.assets?.variants ?? []) {

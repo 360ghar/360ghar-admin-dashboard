@@ -1,18 +1,21 @@
 import { configureStore } from '@reduxjs/toolkit'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Provider } from 'react-redux'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import authReducer, { setAccessToken, setCredentials } from '@/features/auth/slices/authSlice'
 import { api } from '@/store/api'
 import type { SelfUser } from '@/types'
 import type { AdminTourModerationItem } from '@/types/tours'
 import { toursAdminApi } from '../../api/toursAdminApi'
+import TourModerationPage from '../../pages/TourModerationPage'
 import { Review } from '../RestrictedPreview'
 import { TourModerationDialog } from '../TourModerationDialog'
 
+const toast = vi.hoisted(() => vi.fn())
 const refresh = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/supabase', () => ({ supabase: { auth: { refreshSession: refresh } } }))
-vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }), toast: vi.fn() }))
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }), toast }))
 
 const user: SelfUser = {
   id: 1, supabase_user_id: 'staff', role: 'admin', is_active: true, is_verified: true,
@@ -59,13 +62,16 @@ beforeEach(() => {
   getPreview.mockImplementation(() => Promise.resolve(preview()))
   submit.mockImplementation(() => Promise.resolve(Response.json(item)))
   vi.stubGlobal('fetch', (request: Request) => {
+    if (request.method === 'GET' && new URL(request.url).pathname.endsWith('/admin/tours/moderation')) {
+      return Promise.resolve(Response.json({ items: [item], limit: 20, has_more: false, next_cursor: null }))
+    }
     if (request.url.endsWith('/preview')) return getPreview()
     if (request.url.endsWith('/moderation')) return submit(request)
     return media(request)
   })
   vi.stubGlobal('URL', Object.assign(class extends URL {}, { createObjectURL: make, revokeObjectURL: revoke }))
 })
-afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks() })
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.clearAllMocks() })
 
 async function reviewImage() {
   const element = await screen.findByRole('img')
@@ -294,6 +300,7 @@ it('does not treat an incomplete scene list as an empty revision', async () => {
 })
 
 it.each([
+  {}, { scene_count: 2 }, { scenes: null, scene_count: 0 },
   { scenes: [], scene_count: 1, floor_plans: [{ image_url: link('c') }] },
   { scenes: [scene], scene_count: 2, worlds: [{ url: link('b') }] },
 ])('blocks a missing scene even when another asset exists (%#)', async partial => {
@@ -305,36 +312,131 @@ it.each([
   expect(media).not.toHaveBeenCalled()
 })
 
-vi.mock('../ModelCanvas', () => ({
-  default: ({ onReady }: { onReady: (ready: boolean) => void }) => (
-    <>
-      <button type="button" onClick={() => onReady(true)}>Render model</button>
-      <button type="button" onClick={() => onReady(false)}>Fail model</button>
-    </>
-  ),
-}))
+// A one-triangle binary glTF. Let the real loader, controls and CPU renderer
+// decide when this protected model can be marked reviewed.
+function triangle() {
+  const description = JSON.stringify({
+    asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+    buffers: [{ byteLength: 36 }], bufferViews: [{ buffer: 0, byteLength: 36 }],
+    accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [-1, -1, 0], max: [1, 1, 0] }],
+  })
+  const json = new TextEncoder().encode(description.padEnd(Math.ceil(description.length / 4) * 4))
+  const bytes = new ArrayBuffer(28 + json.byteLength + 36)
+  new Uint32Array(bytes, 0, 5).set([0x46546c67, 2, bytes.byteLength, json.byteLength, 0x4e4f534a])
+  new Uint8Array(bytes, 20).set(json)
+  new Uint32Array(bytes, 20 + json.byteLength, 2).set([36, 0x004e4942])
+  new Float32Array(bytes, 28 + json.byteLength).set([-1, -1, 0, 1, -1, 0, 0, 1, 0])
+  return new Response(bytes, { headers: { 'content-type': 'model/gltf-binary' } })
+}
+
+it('shows an explicit empty confirmation only for an omitted list with zero scenes', async () => {
+  getPreview.mockResolvedValueOnce(Response.json({ review_revision: 'no-scenes', scene_count: 0 }))
+  mount(true)
+  const approval = screen.getByRole('button', { name: 'Approve' })
+  expect(approval).toBeDisabled()
+  fireEvent.click(await screen.findByRole('button', { name: 'Confirm no media' }))
+  expect(approval).toBeEnabled()
+})
+
+it('keeps other media in the checklist when a known empty scene array is omitted', async () => {
+  getPreview.mockResolvedValueOnce(Response.json({
+    review_revision: 'only-plan', scene_count: 0, floor_plans: [{ name: 'Lower', image_url: link('c') }],
+  }))
+  mount(true)
+  expect(await screen.findByAltText('Floor plan for moderation')).toBeVisible()
+  expect(screen.queryByText('Confirm no media')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled()
+  await reviewImage()
+  expect(screen.getByRole('button', { name: 'Approve' })).toBeEnabled()
+})
 
 it('removes a prior world review when reinspection fails before the last floor is checked', async () => {
   getPreview.mockResolvedValueOnce(Response.json({
     review_revision: 'models', scenes: [], scene_count: 0,
-    worlds: [{ kind: 'splat', format: 'spz', provenance: 'uploaded', url: link('b') }],
+    worlds: [{ kind: 'mesh', format: 'glb', provenance: 'uploaded', url: link('b') }],
     floor_plans: [{ name: 'Upper', image_url: link('c') }],
   }))
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+  vi.stubGlobal('Blob', (await new Response().blob()).constructor)
+  const fetchAsset = globalThis.fetch
+  let current: Blob
+  vi.stubGlobal('URL', Object.assign(class extends URL {}, {
+    createObjectURL: (blob: Blob) => { current = blob; return 'blob:protected' },
+    revokeObjectURL: revoke,
+  }))
+  vi.stubGlobal('fetch', (request: RequestInfo | URL, init?: RequestInit) =>
+    request === 'blob:protected' ? Promise.resolve(new Response(current)) : fetchAsset(request, init))
+  media.mockImplementation(request => Promise.resolve(request.url.endsWith('b') ? triangle() : image()))
   mount(true)
   const approval = screen.getByRole('button', { name: 'Approve' })
-  fireEvent.click(await screen.findByText('Render model'))
+  expect(approval).toBeDisabled()
+  expect(await screen.findByText(/Geometry preview without WebGL/, {}, { timeout: 2400 })).toBeVisible()
   fireEvent.click(screen.getByText('Mark reviewed'))
   expect(await screen.findByText('1 of 2 reviewed')).toBeVisible()
+  await screen.findByAltText('Floor plan for moderation')
   const selector = screen.getByRole('combobox', { name: 'Review scene' })
+  // The transfer succeeds, but the second GLB is truncated.
+  media.mockResolvedValueOnce(image('model/gltf-binary'))
   fireEvent.change(selector, { target: { value: '0' } })
-  fireEvent.click(await screen.findByText('Fail model'))
   expect(await screen.findByText('Protected item unavailable')).toBeVisible()
   expect(screen.getByText('0 of 2 reviewed')).toBeVisible()
   fireEvent.change(selector, { target: { value: '1' } })
   await reviewImage()
   expect(approval).toBeDisabled()
-  fireEvent.click(await screen.findByText('Render model'))
+  expect(await screen.findByText(/Geometry preview without WebGL/)).toBeVisible()
   fireEvent.click(screen.getByText('Mark reviewed'))
   expect(approval).toBeEnabled()
   expect(submit).not.toHaveBeenCalled()
+})
+
+async function openApproval() {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    media: query, matches: query.includes('prefers-reduced-motion'),
+    addEventListener: vi.fn(), removeEventListener: vi.fn(),
+  }))
+  const store = createStore()
+  render(<Provider store={store}>
+    <MemoryRouter initialEntries={['/tours/moderation']}><TourModerationPage /></MemoryRouter>
+  </Provider>)
+  fireEvent.click(await screen.findByRole('button', { name: 'Approve' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Approve tour' })
+  const approval = within(dialog).getByRole('button', { name: 'Approve' })
+  expect(approval).toBeDisabled()
+  await reviewImage()
+  expect(approval).toBeEnabled()
+  return { store, dialog, approval }
+}
+
+it('requires the active preview request and session even when the revision stays the same', async () => {
+  const { store, approval } = await openApproval()
+  await act(async () => {
+    await store.dispatch(toursAdminApi.endpoints.getTourPreview.initiate('t', { forceRefetch: true }))
+  })
+  await waitFor(() => expect(approval).toBeDisabled())
+  await reviewImage()
+  expect(approval).toBeEnabled()
+  act(() => { store.dispatch(setCredentials({ token: 'third', user: { ...user, id: 2, supabase_user_id: 'other' } })) })
+  await waitFor(() => expect(approval).toBeDisabled())
+  expect(submit).not.toHaveBeenCalled()
+  await reviewImage()
+  expect(approval).toBeEnabled()
+  fireEvent.click(approval)
+  await waitFor(() => expect(submit).toHaveBeenCalledOnce())
+  const request = submit.mock.calls[0][0]
+  expect(request.headers.get('authorization')).toBe('Bearer third')
+  expect(await request.json()).toStrictEqual({ action: 'approve', expected_review_revision: 'rev' })
+  await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Tour approved' })))
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+})
+
+it('shows an error in the approval dialog and toast when the reviewed tour disappears', async () => {
+  const { dialog, approval } = await openApproval()
+  submit.mockResolvedValueOnce(Response.json({ error: { code: 'TOUR_NOT_FOUND', message: 'Tour not found' } }, { status: 404 }))
+  fireEvent.click(approval)
+  await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({
+    title: 'Could not moderate the tour', description: 'Tour not found', variant: 'destructive',
+  })))
+  expect(within(dialog).getByRole('alert')).toHaveTextContent('Tour not found')
 })

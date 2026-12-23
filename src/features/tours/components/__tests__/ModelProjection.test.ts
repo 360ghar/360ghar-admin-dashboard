@@ -1,6 +1,8 @@
+import type { SplatMesh } from '@sparkjsdev/spark'
 import {
   BufferGeometry, Float32BufferAttribute, InterleavedBuffer, InterleavedBufferAttribute,
-  Mesh, MeshBasicMaterial, PlaneGeometry, PerspectiveCamera, Points, Scene, Uint8BufferAttribute, Uint16BufferAttribute,
+  BackSide, Color, DoubleSide, Matrix4, Mesh, MeshBasicMaterial, PointsMaterial, PlaneGeometry,
+  PerspectiveCamera, Points, Scene, Uint8BufferAttribute, Uint16BufferAttribute, Vector3,
 } from 'three'
 import { afterEach, expect, it, vi } from 'vitest'
 import { projectModel } from '../ModelProjection'
@@ -53,4 +55,130 @@ it('keeps point colours in a mixed mesh and point preview and hides points behin
   expect([...pixels.data.slice(4, 8)]).toEqual([255, 0, 0, 255])
   expect(points.visible).toBe(true)
   expect(plane.visible).toBe(true)
+})
+
+function render(objects: Array<Points | Mesh>, width = 1, height = 1, splats?: SplatMesh) {
+  const pixels = { data: new Uint8ClampedArray(width * height * 4) }
+  const context = { createImageData: () => pixels, putImageData: vi.fn() }
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext')
+    .mockReturnValue(context as unknown as CanvasRenderingContext2D)
+  const scene = new Scene().add(...objects)
+  const preview = projectModel(scene, new PerspectiveCamera(90, width / height, 0.2, 4), splats)
+  preview.resize(width, height)
+  preview.draw()
+  return [...pixels.data]
+}
+
+function cloud(positions: number[] = [0, 0, -6], colors?: number[]) {
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
+  if (colors) geometry.setAttribute('color', new Uint8BufferAttribute(colors, 4, true))
+  return new Points(geometry, new PointsMaterial({ vertexColors: true, transparent: true }))
+}
+
+function surface(z: number, color: number, opacity = 1) {
+  const plane = new Mesh(new PlaneGeometry(28, 8), new MeshBasicMaterial({
+    color, opacity, transparent: opacity < 1,
+  }))
+  plane.position.z = z
+  return plane
+}
+
+it('composites a translucent face once across the shared edge and preserves front and rear points', () => {
+  const points = cloud([-2, 0, -1, 0, 0, -3], [0, 0, 255, 255, 0, 255, 0, 255])
+  expect(render([surface(-2, 0xff0000, 0.5), points], 3)).toEqual([
+    0, 0, 255, 255, 128, 128, 0, 255, 255, 0, 0, 128,
+  ])
+})
+
+it('orders translucent points and faces per pixel independently of mesh traversal order', () => {
+  const near = surface(-1, 0xff0000, 0.5)
+  const back = surface(-3, 0x0000ff)
+  const middle = cloud([0, 0, -2], [0, 255, 0, 128])
+  const hidden = surface(-3.5, 0xffffff, 0.5)
+  expect(render([near, middle, back, hidden])).toEqual([128, 64, 63, 255])
+  expect(render([hidden, back, middle, near])).toEqual([128, 64, 63, 255])
+})
+
+it('interpolates normalized RGBA in linear space with reciprocal depth before sRGB conversion', () => {
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new Float32BufferAttribute([-1, -1, -1, 2, -2, -2, 0, 4, -4], 3))
+  geometry.setAttribute('color', new Uint8BufferAttribute([
+    255, 0, 0, 255, 0, 255, 0, 0, 0, 0, 255, 0,
+  ], 4, true))
+  geometry.setIndex([0, 1, 2])
+  const material = new MeshBasicMaterial({ vertexColors: true, transparent: true })
+  // Screen weights 1/4, 1/4, 1/2 become 1/2, 1/4, 1/4 after perspective correction.
+  expect(render([new Mesh(geometry, material), cloud()])).toEqual([188, 137, 137, 128])
+})
+
+it.each([
+  ['near', 1], ['far', -5],
+] as const)('clips through the %s plane without losing a visible triangle', (_, z) => {
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new Float32BufferAttribute([-4, -4, -2, 4, -4, -2, 0, 4, z], 3))
+  const material = new MeshBasicMaterial({ color: 0xff0000, side: DoubleSide })
+  expect(render([new Mesh(geometry, material), cloud()])).toEqual([255, 0, 0, 255])
+})
+
+it('respects material sides on mirrored meshes and alpha-tested cutouts', () => {
+  const plane = surface(-2, 0xff0000)
+  plane.scale.x = -1
+  const point = cloud([0, 0, -3], [0, 255, 0, 255])
+  expect(render([plane, point])).toEqual([255, 0, 0, 255])
+  plane.material.side = BackSide
+  expect(render([plane, point])).toEqual([0, 255, 0, 255])
+  plane.material.side = DoubleSide
+  plane.material.opacity = 0.2
+  plane.material.alphaTest = 0.5
+  expect(render([plane, point])).toEqual([0, 255, 0, 255])
+})
+
+it('inspects odd-indexed points beyond the old 100k sampling limit', () => {
+  const positions = new Float32Array(100_002 * 3).fill(42)
+  positions.set([0, 0, -1], 100_001 * 3)
+  const points = cloud()
+  points.geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
+  expect(render([points])[3]).toBe(255)
+})
+
+it('requires WebGL before inspecting a point count that exceeds the CPU buffer budget', () => {
+  const points = cloud()
+  Object.defineProperty(points.geometry.attributes.position, 'count', { value: 2_000_001 })
+  expect(() => render([points])).toThrow(/WebGL/)
+})
+
+it('draws the last odd splat with its opacity and does not treat its index as a stride', () => {
+  const splats = {
+    matrixWorld: new Matrix4(),
+    numSplats: 100_002,
+    updateMatrixWorld: vi.fn(),
+    forEachSplat: (visit: (i: number, p: Vector3, s: null, q: null, opacity: number, color: Color) => void) => {
+      const point = new Vector3(0, 0, -1), color = new Color(0xff0000)
+      for (let i = 0; i < 100_002; i++) visit(i, point, null, null, i === 100_001 ? 0.5 : 0, color)
+    },
+  } as unknown as SplatMesh
+  expect(render([], 1, 1, splats)).toEqual([255, 0, 0, 128])
+})
+
+it('composites three translucent layers over a transparent canvas without darkening the visible color', () => {
+  const near = surface(-1, 0xff0000, 0.5)
+  const middle = surface(-2, 0x00ff00, 0.5)
+  const back = surface(-3, 0x0000ff, 0.5)
+  expect(render([middle, near, back, cloud()])).toEqual([146, 73, 36, 223])
+})
+
+it('uses indexed point ranges, excludes hidden points, and applies the point material opacity', () => {
+  const points = cloud([0, 0, -1, 0, 0, -3], [255, 0, 0, 255, 0, 255, 0, 255])
+  points.geometry.setIndex([1, 0])
+  points.geometry.setDrawRange(0, 1)
+  points.material.opacity = 0.5
+  const hidden = cloud([0, 0, -1])
+  hidden.material.visible = false
+  expect(render([hidden, points])).toEqual([0, 255, 0, 128])
+})
+
+it('discards a face entirely outside the near or far plane and leaves the point visible', () => {
+  const points = cloud([0, 0, -1], [0, 255, 0, 255])
+  expect(render([surface(-0.1, 0xff0000), surface(-5, 0xff0000), points])).toEqual([0, 255, 0, 255])
 })

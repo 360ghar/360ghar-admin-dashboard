@@ -96,7 +96,7 @@ async function openModel(world: World, renderer: WebGLRenderer | undefined, scen
     throw error;
   }
 }
-export default function ModelCanvas({ world, onReady }: { world: World; onReady: (ready: boolean) => void }) {
+export default function ModelCanvas({ world, onReady }: { world: World; onReady: (ready: boolean, reason?: 'limit') => void }) {
   const container = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'projected'>('loading');
   useEffect(() => {
@@ -120,13 +120,14 @@ export default function ModelCanvas({ world, onReady }: { world: World; onReady:
       renderer?.dispose();
       element?.remove();
     }
-    function fail() {
+    function fail(error?: unknown) {
       // The parent invalidates any previous review and owns the retry action.
       if (cancel.signal.aborted) return;
       try {
         dispose();
       } finally {
-        onReady(false);
+        if (error instanceof Error && error.name === 'ProjectionLimitError') onReady(false, 'limit');
+        else onReady(false);
       }
     }
     async function load() {
@@ -158,18 +159,33 @@ export default function ModelCanvas({ world, onReady }: { world: World; onReady:
       controls.target.copy(center);
       controls.maxDistance = radius * 10;
       controls.update();
+      const draw = () => {
+        if (cancel.signal.aborted) return;
+        try {
+          if (renderer) renderer.render(scene, camera);
+          else projection?.draw();
+        } catch (error) {
+          fail(error);
+        }
+      };
       const resize = () => {
-        const width = Math.max(root.clientWidth, 1),
-          height = Math.max(root.clientHeight, 1);
-        renderer?.setSize(width, height);
-        projection?.resize(width, height);
-        camera.aspect = width / height;
-        camera.updateProjectionMatrix();
-        projection?.draw();
+        if (cancel.signal.aborted) return;
+        try {
+          const width = Math.max(root.clientWidth, 1),
+            height = Math.max(root.clientHeight, 1);
+          renderer?.setSize(width, height);
+          projection?.resize(width, height);
+          camera.aspect = width / height;
+          camera.updateProjectionMatrix();
+          if (projection) draw();
+        } catch (error) {
+          fail(error);
+        }
       };
       observer = new ResizeObserver(resize);
       observer.observe(root);
       resize();
+      if (cancel.signal.aborted) return;
       if (renderer) {
         // Spark decodes the file before asynchronously sorting its first
         // visible frame. Don't allow approval while the canvas is blank.
@@ -179,10 +195,10 @@ export default function ModelCanvas({ world, onReady }: { world: World; onReady:
           if (cancel.signal.aborted) return;
           if (!model.spark.activeSplats) throw Error('No visible splats');
         }
-        renderer.setAnimationLoop(() => renderer?.render(scene, camera));
-        renderer.render(scene, camera);
+        renderer.setAnimationLoop(draw);
+        draw();
       } else if (projection) {
-        controls.addEventListener('change', projection.draw);
+        controls.addEventListener('change', draw);
       }
       if (cancel.signal.aborted) return;
       onReady(true);

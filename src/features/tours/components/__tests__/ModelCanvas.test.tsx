@@ -30,6 +30,7 @@ vi.mock('@sparkjsdev/spark', async () => {
   return {
     SplatFileType: { SPZ: 'spz' },
     SplatMesh: class extends Object3D {
+      numSplats = 2_000_001
       initialized = Promise.resolve()
       getBoundingBox() { return new Box3(new Vector3(), new Vector3(1, 1, 1)) }
       dispose = lifecycle.releaseSplats
@@ -72,4 +73,23 @@ it('invalidates review and immediately releases the decoded model when the first
   expect(lifecycle.releaseSplats).toHaveBeenCalledOnce()
   expect(lifecycle.releaseSpark).toHaveBeenCalledOnce()
   expect(lifecycle.releaseRenderer).toHaveBeenCalledOnce()
+})
+
+it('requires WebGL for a model beyond the point limit and releases the blocked preview', async () => {
+  const context = { createImageData: vi.fn() }
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext')
+    .mockReturnValueOnce(null)
+    .mockReturnValue(context as unknown as CanvasRenderingContext2D)
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('model')))
+  const onReady = vi.fn()
+  const { container, unmount } = render(<ModelCanvas world={{
+    id: 'model', tour_id: 'tour', format: 'spz', kind: 'splat', status: 'ready',
+    provenance: 'uploaded', url: 'blob:model', created_at: '', updated_at: '',
+  }} onReady={onReady} />)
+  await waitFor(() => expect(onReady).toHaveBeenCalledWith(false, 'limit'))
+  expect(onReady).not.toHaveBeenCalledWith(true)
+  expect(context.createImageData).not.toHaveBeenCalled()
+  expect(container.querySelector('canvas')).toBeNull()
+  unmount()
+  expect(lifecycle.releaseSplats).toHaveBeenCalledOnce()
 })
