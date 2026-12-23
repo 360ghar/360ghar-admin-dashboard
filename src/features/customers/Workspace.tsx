@@ -1,3 +1,5 @@
+import { DataTable } from '@/components/ui/data-table'
+import type { ColumnDef } from '@tanstack/react-table'
 import { Leads } from './Leads'
 import { useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
@@ -79,55 +81,55 @@ function CustomerTable({
   cols: string[]
   choose: (ids: number[]) => void
 }) {
+  // Select by customer ID so a background resort cannot change the action targets.
+  const definitions: ColumnDef<Person>[] = [
+    {
+      id: 'select',
+      header: () => (
+        <input
+          aria-label="Select page"
+          type="checkbox"
+          checked={!!rows.length && selected.length === rows.length}
+          onChange={(e) => choose(e.target.checked ? rows.map((p) => p.id) : [])}
+        />
+      ),
+      cell: ({ row: { original: p } }) => (
+        <input
+          type="checkbox"
+          aria-label={'Select ' + personName(p)}
+          checked={ids.includes(p.id)}
+          onChange={(e) => choose(e.target.checked ? [...ids, p.id] : ids.filter((id) => id !== p.id))}
+        />
+      ),
+    },
+    {
+      id: 'customer',
+      header: 'Customer',
+      cell: ({ row: { original: p } }) => (
+        <>
+          <Link className="font-medium text-primary" to={'/users/' + p.id}>
+            {personName(p)}
+          </Link>
+          <div className="text-xs text-muted-foreground">#{p.id}</div>
+        </>
+      ),
+    },
+    ...cols.map((name): ColumnDef<Person> => ({
+      id: name,
+      header: name,
+      cell: ({ row }) => {
+        const value = columns[name](row.original)
+        return (
+          <div className="max-w-64 truncate" title={value ?? ''}>
+            {value ?? '—'}
+          </div>
+        )
+      },
+    })),
+  ]
   return (
     <div className="overflow-auto max-h-[65vh]">
-      <table className="text-left w-full text-sm whitespace-nowrap">
-        <thead className="sticky top-0 bg-card z-10 text-muted-foreground">
-          <tr>
-            <th className="p-3">
-              <input
-                aria-label="Select page"
-                type="checkbox"
-                checked={!!rows.length && selected.length === rows.length}
-                onChange={(e) => choose(e.target.checked ? rows.map((p) => p.id) : [])}
-              />
-            </th>
-            <th>Customer</th>
-            {cols.map((c) => (
-              <th key={c} className="p-3">
-                {c}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((p) => (
-            <tr key={p.id} className="border-t hover:bg-muted/40">
-              <td className="p-3">
-                <input
-                  type="checkbox"
-                  aria-label={'Select ' + personName(p)}
-                  checked={ids.includes(p.id)}
-                  onChange={(e) =>
-                    choose(e.target.checked ? [...ids, p.id] : ids.filter((id) => id !== p.id))
-                  }
-                />
-              </td>
-              <td>
-                <Link className="font-medium text-primary" to={'/users/' + p.id}>
-                  {personName(p)}
-                </Link>
-                <div className="text-xs text-muted-foreground">#{p.id}</div>
-              </td>
-              {cols.map((k) => (
-                <td className="p-3 max-w-64 truncate" key={k} title={columns[k](p) ?? ''}>
-                  {columns[k](p) ?? '—'}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <DataTable columns={definitions} data={rows} />
     </div>
   )
 }
