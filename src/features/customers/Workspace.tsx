@@ -357,7 +357,7 @@ function Directory({ board }: { board: boolean }) {
           {k} · {get(k)} ×
         </Button>
       ))}
-      {!rows ? (
+      {!rows || query.isError ? (
         <Pending query={query} />
       ) : (
         <>

@@ -84,6 +84,7 @@ export function Action({
     <Dialog
       open={open}
       onOpenChange={(v) => {
+        if (state.isLoading) return
         validation.clearErrors()
         set(v)
         state.reset()
@@ -117,6 +118,7 @@ export function Action({
           className="grid gap-3 text-sm"
           onSubmit={(e) => {
             e.preventDefault()
+            if (state.isLoading) return
             validation.clearErrors()
             const fields = new FormData(e.currentTarget)
             const input: Record<string, unknown> = { ...cmd }
