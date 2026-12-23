@@ -7,6 +7,14 @@ type Floor = components['schemas']['PublicPlanModel']
 // an owner's editable model or use a public share link to review hidden media.
 export function LayoutInspection({ floor, onRead }: { floor: Floor; onRead: () => void }) {
   const points = [...floor.rooms.flatMap(room => room.polygon), ...floor.walls.flatMap(w => [w.a, w.b])]
+  for (const item of floor.furniture ?? []) {
+    const angle = (item.yaw_deg ?? 0) * Math.PI / 180
+    const c = Math.abs(Math.cos(angle)), s = Math.abs(Math.sin(angle))
+    // Axis-aligned bounds of the four corners after the SVG rotation.
+    const dx = (item.width_m * c + item.depth_m * s) / 2
+    const dz = (item.width_m * s + item.depth_m * c) / 2
+    points.push([item.x - dx, item.z - dz], [item.x + dx, item.z + dz])
+  }
   const xs = points.map(([x]) => x)
   const ys = points.map(([, z]) => -z)
   if (!points.length) return <p role="alert">No geometry to inspect. Refresh the review.</p>

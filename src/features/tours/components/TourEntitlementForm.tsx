@@ -27,8 +27,8 @@ export interface TourEntitlementFormProps {
   /** The current credits of the user. The tier select starts at `summary.tier`. */
   summary: AdminTourCreditSummary
   /**
-   * When the read that gave `summary` started (ms since the epoch). Undefined when it is not known: while a read runs,
-   * after a failed read, or before the first read.
+   * Sequence number assigned when the last successful summary read started.
+   * Retained while a refresh runs or fails. Undefined before the first successful read.
    */
   summaryReadAt?: number
 }

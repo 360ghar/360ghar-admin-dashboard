@@ -195,7 +195,7 @@ async function installToursFixture(page: Page, role: Role, theme: Theme): Promis
     else if (path === '/users/5') reply = ravi
     else if (path === '/users' && method === 'GET') reply = paged([ravi])
     else if (path === '/admin/tours/jobs') {
-      reply = paged(jobs.filter((job) => (['user_id', 'job_type', 'queue'] as const).every((key) =>
+      reply = paged(jobs.filter((job) => (['user_id', 'job_type', 'queue', 'status', 'tour_id'] as const).every((key) =>
         !url.searchParams.has(key) || url.searchParams.get(key) === String(job[key]),
       )))
     } else if (path.startsWith('/admin/tours/jobs/')) {

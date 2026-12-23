@@ -1,8 +1,11 @@
 # 360 Tours v2 Phase 1 — Admin
 
-[Draft PR #40](https://github.com/360ghar/360ghar-admin-dashboard/pull/40) · [Implementation plan](plans/2026-12-17-tours-v2-p1-admin.md) · [All six repositories](https://github.com/360ghar/360-tours/blob/tours-v2/docs/TOURS_V2_HANDOFF.md)
+[PR #40](https://github.com/360ghar/360ghar-admin-dashboard/pull/40) · [Implementation plan](plans/2026-12-17-tours-v2-p1-admin.md) · [All six repositories](https://github.com/360ghar/360-tours/blob/main/docs/TOURS_V2_HANDOFF.md)
 
-Checkpoint on 2026-12-22. The last implementation commit here is `138d0fd`.
+Historical Phase 1 checkpoint at `138d0fd` on 2026-12-22. This checklist covers
+that snapshot only. Later work added credit history, protected moderation,
+model loading and API updates. Review [the follow-up plan](plans/2026-12-18-tours-v2-review.md)
+and the current PR before resuming.
 Continue on `tours-v2` against `main`. Read the plan, check `git status -sb`
 and `git log -5 --oneline`, and compare the local HEAD with the live PR.
 Keep later edits. Update this checklist as you complete each step.

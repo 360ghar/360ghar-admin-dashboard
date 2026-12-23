@@ -1,75 +1,108 @@
-import { LayoutInspection } from './LayoutInspection'
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { useAppSelector } from '@/hooks/redux'
-import { API_BASE_URL } from '@/lib/config'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ErrorState } from '@/components/ui/error-state'
+import { LoadingState } from '@/components/ui/loading-state'
+import { useAppDispatch, useAppSelector } from '@/hooks/redux'
 import type { components } from '@/lib/api/schema.gen'
-import { useGetTourPreviewQuery } from '../api/toursAdminApi'
+import { toursAdminApi, useGetTourPreviewQuery } from '../api/toursAdminApi'
+import { LayoutInspection } from './LayoutInspection'
 
 const ModelCanvas = lazy(() => import('./ModelCanvas'))
 type World = components['schemas']['PublicTourWorld']
-type Asset = { title: string; url?: string | null; world?: World; floor?: components['schemas']['PublicPlanModel'] }
-type ReviewProps = { id: string; onComplete?: (review: string | null) => void }
-
-/** Keep binaries out of Redux. Reject unknown origins, redirects and oversized responses. */
-export async function fetchProtectedAsset(id: string, asset: Asset, token: string, signal: AbortSignal) {
-  const resource = asset.url?.split('/preview/media/')[1]
-  if (!token || !resource || !/^[a-f0-9]{32}$/.test(resource)) throw Error('No protected media')
-  const endpoint = API_BASE_URL.replace(/\/$/, '') + '/admin/tours/' + encodeURIComponent(id) + '/preview/media/' + resource
-  const response = await fetch(endpoint, {
-    headers: { Authorization: 'Bearer ' + token }, cache: 'no-store', credentials: 'omit', redirect: 'error', signal,
-  })
-  const size = Number(response.headers.get('content-length'))
-  const mime = response.headers.get('content-type')?.split(';')[0] ?? ''
-  if (!response.ok || !Number.isSafeInteger(size) || size <= 0 || size > (asset.world ? 512 : 96) * 1024 ** 2 ||
-    (!asset.world && !/^image\/(jpeg|png|avif|webp)$/.test(mime))) {
-    await response.body?.cancel()
-    throw Error('Invalid protected media')
-  }
-  const blob = await response.blob()
-  if (blob.size !== size) throw Error('Incomplete media')
-  return blob
+type Asset = {
+  title: string
+  url?: string | null
+  world?: World
+  floor?: components['schemas']['PublicPlanModel']
+  floorImage?: boolean
 }
+type ReviewProps = { id: string; onComplete?: (review: string | null) => void }
+type InspectionProps = { id: string; asset: Asset; onRead: () => void }
 
-function Inspection({ id, asset, onRead }: { id: string; asset: Asset; onRead: () => void }) {
-  const token = useAppSelector(state => state.auth.token)
+/** One local preview per attempt. No binary or object URL enters the Redux cache. */
+function MediaAttempt({ id, asset, onRead, onFailure }: InspectionProps & { onFailure: () => void }) {
+  const dispatch = useAppDispatch()
   const [url, setUrl] = useState<string>()
-  const [failed, setFailed] = useState(false)
   const [loaded, setLoaded] = useState(false)
-  const source = asset.url
-  const world = asset.world
+  const { url: source, world } = asset
+
   useEffect(() => {
-    const cancel = new AbortController()
+    let active = true
     let location: string | undefined
-    void fetchProtectedAsset(id, { url: source, title: '', world }, token ?? '', cancel.signal)
-      .then(blob => {
-        if (cancel.signal.aborted) return
+    const task = dispatch(toursAdminApi.endpoints.inspectTourMedia.initiate({
+      tourId: id,
+      source,
+      model: Boolean(world),
+      receive: blob => {
+        if (!active) return
         location = URL.createObjectURL(blob)
         setUrl(location)
-      })
-      .catch(() => { if (!cancel.signal.aborted) setFailed(true) })
+      },
+    }, { track: false }))
+    void task.unwrap().catch(() => { if (active) onFailure() })
     return () => {
-      cancel.abort()
+      active = false
+      task.abort()
       if (location) URL.revokeObjectURL(location)
     }
-  }, [id, source, token, world])
+  }, [dispatch, id, source, world, onFailure])
+
   const model = useMemo(() => url && world ? { ...world, url } : null, [url, world])
-  if (!token || failed) return <p role="alert">This protected item could not be loaded. Refresh the review.</p>
-  if (!url) return <p role="status">Loading protected item…</p>
+  const onReady = useCallback((ready: boolean) => {
+    setLoaded(ready)
+    if (!ready) onFailure()
+  }, [onFailure])
+  if (!url) return <LoadingState type="spinner" text="Loading protected item…" />
   return <>
     {model ? <div className="relative h-72 w-full">
-      <Suspense fallback="Opening model…"><ModelCanvas world={model} onReady={setLoaded} /></Suspense>
-    </div> : <img src={url} alt="Panorama for moderation" className="w-full rounded object-contain"
-      onLoad={() => setLoaded(true)} onError={() => setFailed(true)} />}
+      <Suspense fallback={<LoadingState type="spinner" text="Opening model…" />}>
+        <ModelCanvas world={model} onReady={onReady} />
+      </Suspense>
+    </div> : <img src={url} alt={asset.floorImage ? 'Floor plan for moderation' : 'Panorama for moderation'}
+      className="w-full rounded object-contain" onLoad={() => setLoaded(true)} onError={onFailure} />}
     <Button type="button" variant="outline" disabled={!loaded} onClick={onRead}>Mark reviewed</Button>
   </>
+}
+
+function Inspection({ onInvalid, ...props }: InspectionProps & { onInvalid: () => void }) {
+  const token = useAppSelector(state => state.auth.token)
+  const previous = useRef(token)
+  const [failed, setFailed] = useState(false)
+  const fail = useCallback(() => setFailed(true), [])
+  // A refresh in flight is already retried by the base query. Only a previously
+  // failed item should start a new attempt when credentials rotate later.
+  useEffect(() => {
+    if (previous.current !== token) setFailed(false)
+    previous.current = token
+  }, [token])
+  useEffect(() => {
+    if (failed || !token) onInvalid()
+  }, [failed, token, onInvalid])
+  if (!token) return <ErrorState size="sm" title="Preview unavailable" description="Sign in to inspect this item." />
+  if (failed) return <ErrorState size="sm" title="Protected item unavailable"
+    description="The item could not be loaded." onRetry={() => setFailed(false)} />
+  return <MediaAttempt {...props} onFailure={fail} />
 }
 
 function ReviewItems({ id, assets, revision, onComplete }: ReviewProps & { assets: Asset[]; revision: string }) {
   const [index, setIndex] = useState(0)
   const [seen, setSeen] = useState<Set<number>>(() => new Set())
+  const invalidate = useCallback(() => {
+    if (!seen.has(index)) return
+    const next = new Set(seen)
+    next.delete(index)
+    setSeen(next)
+    onComplete?.(null)
+  }, [index, seen, onComplete])
   const asset = assets[index]
-  if (!asset) return <p>No protected media to review.</p>
+  if (!asset) return <div className="space-y-2">
+    <EmptyState size="sm" title="No protected media to review"
+      description="Check the tour details before confirming this revision has no media." />
+    {onComplete && <Button type="button" variant="outline" onClick={() => onComplete(revision)}>
+      Confirm no media
+    </Button>}
+  </div>
   const mark = () => {
     const next = new Set(seen).add(index)
     setSeen(next)
@@ -79,20 +112,29 @@ function ReviewItems({ id, assets, revision, onComplete }: ReviewProps & { asset
   }
   return <div className="space-y-2">
     <select aria-label="Review scene" className="max-w-full rounded border bg-background p-2" value={index}
-      onChange={event => setIndex(Number(event.target.value))}>
+      onChange={event => {
+        const next = Number(event.target.value)
+        if (seen.size === assets.length) {
+          const remaining = new Set(seen)
+          remaining.delete(next)
+          setSeen(remaining)
+          onComplete?.(null)
+        }
+        setIndex(next)
+      }}>
       {assets.map((item, i) => <option key={i} value={i}>{seen.has(i) ? '✓ ' : ''}{item.title}</option>)}
     </select>
     <p>{seen.size} of {assets.length} reviewed</p>
     {asset.floor ? <LayoutInspection key={index} floor={asset.floor} onRead={mark} /> :
-      <Inspection key={index} id={id} asset={asset} onRead={mark} />}
+      <Inspection key={index + ':' + asset.url} id={id} asset={asset} onRead={mark} onInvalid={invalidate} />}
   </div>
 }
 
 export function Review({ id, onComplete }: ReviewProps) {
-  const { currentData, error, isFetching, requestId } = useGetTourPreviewQuery(id)
+  const { currentData, error, isFetching, requestId, refetch } = useGetTourPreviewQuery(id)
   const session = useAppSelector(state => state.auth.sessionVersion)
-  if (error) return <p>Preview unavailable. Check access and refresh the queue.</p>
-  if (!currentData || isFetching) return <p role="status">Loading preview…</p>
+  if (error) return <ErrorState size="sm" title="Preview unavailable" error={error} onRetry={() => { void refetch() }} />
+  if (!currentData || isFetching) return <LoadingState type="spinner" text="Loading preview…" />
   const assets: Asset[] = []
   for (const scene of currentData.scenes ?? []) {
     const title = scene.title || 'Panorama'
@@ -104,8 +146,15 @@ export function Review({ id, onComplete }: ReviewProps) {
   for (const world of currentData.worlds ?? []) {
     assets.push({ title: world.kind + ' · ' + world.format + ' · ' + world.provenance, url: world.url, world })
   }
+  for (const plan of currentData.floor_plans ?? []) {
+    assets.push({ title: 'Floor plan · ' + (plan.name || plan.floor_number), url: plan.image_url, floorImage: true })
+  }
   for (const floor of currentData.plan_models ?? []) {
-    if (floor.rooms.length || floor.walls.length) assets.push({ title: 'Floor ' + floor.floor_index + ' · layout', floor })
+    if (floor.rooms.length || floor.walls.length || floor.furniture?.length) assets.push({ title: 'Floor ' + floor.floor_index + ' · layout', floor })
+  }
+  if (!assets.length && (!Array.isArray(currentData.scenes) || currentData.scene_count)) {
+    return <ErrorState size="sm" title="Incomplete review" description="Refresh the preview to check the missing scenes."
+      onRetry={() => { void refetch() }} />
   }
   const revision = [currentData.review_revision, requestId, session].join('/')
   return <ReviewItems key={revision} revision={revision} id={id} assets={assets} onComplete={onComplete} />

@@ -1,6 +1,7 @@
 import { readOrder } from '../lib/readOrder'
 import type { components } from '@/lib/api/schema.gen'
 import { api } from '@/store/api'
+import { API_BASE_URL } from '@/lib/config'
 import type { CursorPage } from '@/types/api'
 import type {
   AdminAIJob,
@@ -15,6 +16,57 @@ import type {
   TourEntitlementResponse,
 } from '@/types/tours'
 import { TOURS_ADMIN_PAGE_SIZE } from '../constants'
+
+interface ProtectedMediaRequest {
+  tourId: string
+  source?: string | null
+  model: boolean
+  receive: (blob: Blob) => void
+}
+
+function protectedResource(source: string | null | undefined, tourId: string) {
+  if (!source || !/^[a-zA-Z0-9_-]+$/.test(tourId)) return null
+  const apiUrl = new URL(API_BASE_URL)
+  try {
+    const url = new URL(source, apiUrl.origin)
+    const prefix = apiUrl.pathname.replace(/\/$/, '') + '/admin/tours/' + tourId + '/preview/media/'
+    if (url.origin !== apiUrl.origin || url.username || url.password || url.search || url.hash ||
+      !url.pathname.startsWith(prefix)) return null
+    const resource = url.pathname.slice(prefix.length)
+    return /^[a-f0-9]{32}$/.test(resource) ? resource : null
+  } catch {
+    return null
+  }
+}
+
+async function readProtectedMedia(response: Response, model: boolean): Promise<Blob | null> {
+  const length = response.headers.get('content-length')
+  const size = length === null ? null : Number(length)
+  const maxBytes = (model ? 512 : 96) * 1024 ** 2
+  const mime = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase() ?? ''
+  if (!response.body || (size !== null && (!Number.isSafeInteger(size) || size <= 0 || size > maxBytes)) ||
+    (!model && !/^image\/(jpeg|png|avif|webp)$/.test(mime))) {
+    await response.body?.cancel()
+    return null
+  }
+  // The server or a CORS proxy can omit Content-Length. Bound the actual
+  // stream, including chunked responses and misreported sizes.
+  const reader = response.body.getReader()
+  const chunks: BlobPart[] = []
+  let total = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    total += value.byteLength
+    if (total > (size ?? maxBytes)) {
+      await reader.cancel()
+      return null
+    }
+    chunks.push(value)
+  }
+  if (!total || (size !== null && total !== size)) return null
+  return new Blob(chunks, { type: mime })
+}
 
 type QueryValue = string | number | boolean
 
@@ -77,6 +129,32 @@ export const toursAdminApi = api.injectEndpoints({
       query: (id) => ({ url: `/admin/tours/${segment(id)}/preview`, cache: 'no-store' }),
       providesTags: (_result, _error, id) => [{ type: 'TourModeration', id }],
       keepUnusedDataFor: 0,
+    }),
+    // A one-shot GET. Deliver the blob locally only after shared authentication
+    // has succeeded and checked that the initial session is still active.
+    inspectTourMedia: builder.mutation<void, ProtectedMediaRequest>({
+      async queryFn({ tourId, source, model, receive }, { signal }, _options, request) {
+        const resource = protectedResource(source, tourId)
+        if (!resource) {
+          return { error: { status: 'CUSTOM_ERROR', error: 'Missing protected media.' } }
+        }
+        // The source never controls the origin or the tour id sent the bearer.
+        let media: Blob | null = null
+        const result = await request({
+          url: `/admin/tours/${segment(tourId)}/preview/media/${resource}`,
+          timeout: model ? 120_000 : 60_000,
+          credentials: 'omit',
+          redirect: 'error',
+          cache: 'no-store',
+          readBinary: async response => { media = await readProtectedMedia(response, model) },
+        })
+        if (result.error) return { error: result.error }
+        if (!media || signal.aborted) {
+          return { error: { status: 'CUSTOM_ERROR', error: 'Invalid or incomplete protected media.' } }
+        }
+        receive(media)
+        return { data: undefined }
+      },
     }),
     // After this call the tier no longer follows the role. A new grant applies from next month
     // when the user already has this month's grant; use adjustTourCredits to give credits now.

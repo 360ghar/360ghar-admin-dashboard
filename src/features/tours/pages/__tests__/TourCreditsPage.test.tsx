@@ -52,6 +52,11 @@ type CreditsResult = {
 }
 
 const mocks = vi.hoisted(() => ({
+  history: vi.fn<() => {
+    currentData: { items: CreditLedgerEntry[]; next_cursor: string | null }
+    error?: unknown
+    refetch?: () => void
+  }>(),
   creditsArgs: vi.fn(),
   userArgs: vi.fn(),
   setEntitlement: vi.fn(),
@@ -69,7 +74,7 @@ class ResizeObserverStub {
 vi.stubGlobal('ResizeObserver', ResizeObserverStub)
 
 vi.mock('@/features/tours/api/toursAdminApi', () => ({
-  useGetCreditLedgerQuery: () => ({ currentData: { items: [], next_cursor: null } }),
+  useGetCreditLedgerQuery: () => mocks.history(),
   useGetTourCreditsQuery: (userId: number, options: unknown) => {
     mocks.creditsArgs(userId, options)
     return mocks.credits(userId)
@@ -135,6 +140,7 @@ describe('TourCreditsPage', () => {
   })
 
   beforeEach(() => {
+    mocks.history.mockReturnValue({ currentData: { items: [], next_cursor: null } })
     vi.clearAllMocks()
     mocks.credits = (userId) => ({ currentData: summaryOf(userId), error: undefined, refetch: mocks.refetch })
     mocks.setEntitlement.mockImplementation(({ userId, body }: { userId: number; body: { tier: string; monthly_grant: number | null } }) =>
@@ -509,6 +515,24 @@ describe('TourCreditsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Adjust credits' }))
     expect(await screen.findByText('Enter a whole number from -100,000 to 100,000, not 0')).toBeInTheDocument()
     expect(mocks.adjust).not.toHaveBeenCalled()
+  })
+
+  it('keeps history on refresh failure without repeating the latest adjustment', async () => {
+    const refetch = vi.fn()
+    mocks.history.mockReturnValue({
+      currentData: { items: [ledgerEntry, { ...ledgerEntry, id: 90, note: 'Earlier adjustment' }], next_cursor: null },
+      error: { status: 503 },
+      refetch,
+    })
+    renderAt('/tours/credits/5')
+    fireEvent.change(screen.getByLabelText('Credits to add or take away'), { target: { value: '-10' } })
+    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Refund was paid twice' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Adjust credits' }))
+    await screen.findByRole('table', { name: 'Adjustments in this session' })
+    expect(screen.getAllByText('Refund was paid twice')).toHaveLength(1)
+    expect(screen.getByText('Earlier adjustment')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry ledger' }))
+    expect(refetch).toHaveBeenCalledOnce()
   })
 
   it('sends a negative delta with the note and adds the row to the session table', async () => {

@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useGetCreditLedgerQuery } from '../api/toursAdminApi'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { ErrorState } from '@/components/ui/error-state'
+import { LoadingState } from '@/components/ui/loading-state'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatDate, formatDateTime, formatNumber } from '@/lib/format'
@@ -16,12 +18,14 @@ export interface CreditLedgerPanelProps {
   entries: CreditLedgerEntry[]
 }
 
-function History({ userId }: { userId: number }) {
+function History({ userId, entries }: { userId: number; entries: CreditLedgerEntry[] }) {
   const [reason, setReason] = useState('')
   const [period, setPeriod] = useState('')
   const [cursors, setCursors] = useState<string[]>([])
   const { currentData, error, isFetching, refetch } = useGetCreditLedgerQuery({ userId, cursor: cursors[cursors.length - 1], reason, period })
   const next = currentData?.next_cursor
+  const recent = new Set(entries.map(entry => entry.id))
+  const rows = currentData?.items.filter(row => !recent.has(row.id))
   return <section className="space-y-3" aria-label="Ledger history">
     <h3 className="text-sm font-medium">Ledger history</h3>
     <div className="flex flex-wrap gap-3">
@@ -33,12 +37,14 @@ function History({ userId }: { userId: number }) {
       <input type="month" aria-label="Ledger month" value={period} className="rounded border bg-background p-2"
         onChange={event => { setPeriod(event.target.value); setCursors([]) }} />
     </div>
-    {error ? <Button type="button" variant="outline" onClick={() => void refetch()}>Retry ledger</Button>
-      : !currentData ? <p role="status">Loading entries…</p>
-      : !currentData.items.length ? <p>No entries match these filters.</p>
-      : <Table aria-label="Ledger history">
+    {error && <ErrorState size="sm" title={currentData ? 'Ledger refresh failed' : 'Ledger unavailable'}
+      error={error} retryLabel="Retry ledger" onRetry={() => { void refetch() }} />}
+    {!currentData && !error && <LoadingState type="spinner" text="Loading entries…" />}
+    {rows && !rows.length && <EmptyState size="sm"
+      title={currentData?.items.length ? 'These adjustments appear above' : 'No entries match these filters'} />}
+    {rows && rows.length > 0 && <Table aria-label="Ledger history">
         <TableHeader><TableRow>{['Time', 'Change', 'Reason', 'Job', 'Note', 'Admin'].map(title => <TableHead key={title}>{title}</TableHead>)}</TableRow></TableHeader>
-        <TableBody>{currentData.items.map(entry => <TableRow key={entry.id}>
+        <TableBody>{rows.map(entry => <TableRow key={entry.id}>
           <TableCell>{formatDateTime(entry.created_at)}</TableCell>
           <TableCell>{formatSignedCredits(entry.delta)}</TableCell>
           <TableCell>{CREDIT_LEDGER_REASON_LABELS[entry.reason]}</TableCell>
@@ -131,7 +137,7 @@ export function CreditLedgerPanel({ summary, entries }: CreditLedgerPanelProps) 
               </TableBody>
             </Table>
           )}
-          <History key={summary.user_id} userId={summary.user_id} />
+          <History key={summary.user_id} userId={summary.user_id} entries={entries} />
         </div>
       </CardContent>
     </Card>

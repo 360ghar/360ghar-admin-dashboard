@@ -53,7 +53,7 @@ export function ErrorState({
           <p className="max-w-md text-sm text-muted-foreground">{message}</p>
         </div>
         {onRetry && (
-          <Button variant="outline" onClick={onRetry} size={isSm ? 'sm' : 'default'} className="rounded-cohere-pill">
+          <Button type="button" variant="outline" onClick={onRetry} size={isSm ? 'sm' : 'default'} className="rounded-cohere-pill">
             <RefreshCw className="mr-2 h-4 w-4" aria-hidden />
             {retryLabel}
           </Button>
