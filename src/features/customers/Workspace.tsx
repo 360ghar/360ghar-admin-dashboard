@@ -131,14 +131,23 @@ function CustomerTable({
     </div>
   )
 }
-function Directory({ board }: { board: boolean }) {
+function useDirectoryPreferences() {
   const { user } = useUserRole()
-  const { filters: prefs, setFilters: save } = useFilterPersistence({
+  return useFilterPersistence({
     key: 'customerViews',
     accountId: user?.supabase_user_id,
     defaultValue: { columns: Object.keys(columns).slice(0, 9), segments: [] as string[] },
     arrayItemTypes: { columns: 'string', segments: 'string' },
   })
+}
+function Directory({
+  board,
+  preferences,
+}: {
+  board: boolean
+  preferences: ReturnType<typeof useDirectoryPreferences>
+}) {
+  const { filters: prefs, setFilters: save } = preferences
   const [params, set] = useSearchParams()
   const [ids, choose] = useState<number[]>([])
   const { state } = useLocation() as { state?: { customerSearch?: string } }
@@ -392,6 +401,7 @@ function Directory({ board }: { board: boolean }) {
 }
 export default function Workspace() {
   useDocumentTitle('Customer CRM')
+  const preferences = useDirectoryPreferences()
   const [params] = useSearchParams()
   const access = customers.useCustomerAccessQuery()
   const view = params.get('view') || 'Directory'
@@ -431,7 +441,7 @@ export default function Workspace() {
       ) : view === 'Reports' ? (
         <Reports key={days} initial={days || 30} />
       ) : (
-        <Directory key={location.key} board={view === 'Pipeline'} />
+        <Directory preferences={preferences} key={location.key} board={view === 'Pipeline'} />
       )}
     </div>
   )

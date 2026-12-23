@@ -9,7 +9,7 @@ export function Leads() {
   const pager = useCursorPagination()
   const q = customers.useCallbacksQuery(pager.cursor)
   const data = q.currentData
-  if (!data) return <Pending query={q} />
+  if (!data || q.isError) return <Pending query={q} />
   return (
     <section className={panel}>
       <h2 className="font-semibold">Callback requests · {formatNumber(data.total)}</h2>

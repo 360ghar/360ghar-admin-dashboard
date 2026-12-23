@@ -132,9 +132,11 @@ export function RecordView({ view, r, data }: { view: string; r: Row; data: Data
         <p>
           {r.views} views · {r.enquiries} enquiries · {r.visits} visits
         </p>
-        <Link className="text-primary" to={url('properties') + '&city=' + encodeURIComponent(r.city || '')}>
-          City inventory →
-        </Link>
+        {r.city && (
+          <Link className="text-primary" to={url('properties') + '&city=' + encodeURIComponent(r.city)}>
+            City inventory →
+          </Link>
+        )}
       </>
     )
   if (view === 'finance')

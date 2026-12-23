@@ -25,11 +25,11 @@ export function RecordSearch({ term, go }: { term: string; go: (url: string, sea
   return (
     <CommandGroup heading="Records">
       {links.map((l) => (
-        <CommandItem key={l.url} value={q + ' ' + l.url} onSelect={() => go(l.url)}>
+        <CommandItem key={l.url} value={term + ' ' + l.url} onSelect={() => go(l.url)}>
           {l.name}
         </CommandItem>
       ))}
-      <CommandItem value={q + ' CRM'} onSelect={() => go('/crm', q)}>
+      <CommandItem value={term + ' CRM'} onSelect={() => go('/crm', q)}>
         Search all customers for “{q}”
       </CommandItem>
     </CommandGroup>

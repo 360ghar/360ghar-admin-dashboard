@@ -126,6 +126,7 @@ export function Actions({ people, task, done }: { people: Person[]; task?: numbe
           className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault()
+            if (status.isLoading) return
             validation.clearErrors()
             const form = new FormData(e.currentTarget)
             const read = (key: string) => {
@@ -149,6 +150,17 @@ export function Actions({ people, task, done }: { people: Person[]; task?: numbe
                   kind,
                   ...parsed.data,
                 }).unwrap()
+                if (kind !== 'Notify' && result.processed !== people.length) {
+                  validation.setError('root', {
+                    message:
+                      'Only ' +
+                      result.processed +
+                      ' of ' +
+                      people.length +
+                      ' records were confirmed. Check the audit log before retrying.',
+                  })
+                  return
+                }
                 if (kind === 'Export') download(people)
                 toast({
                   title:
@@ -176,6 +188,7 @@ export function Actions({ people, task, done }: { people: Person[]; task?: numbe
           {!task && (
             <select
               aria-label="Action"
+              disabled={status.isLoading}
               className={field}
               value={kind}
               onChange={(e) => {

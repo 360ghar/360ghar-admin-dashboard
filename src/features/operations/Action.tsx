@@ -29,6 +29,7 @@ export function Action({
   row?: Row
   download?: Row[]
 }) {
+  const [preparing, prepare] = useState(false)
   const [open, set] = useState(false)
   const [send, state] = ops.useOperateMutation()
   const { toast } = useToast()
@@ -84,7 +85,7 @@ export function Action({
     <Dialog
       open={open}
       onOpenChange={(v) => {
-        if (state.isLoading) return
+        if (state.isLoading || preparing) return
         validation.clearErrors()
         set(v)
         state.reset()
@@ -118,7 +119,7 @@ export function Action({
           className="grid gap-3 text-sm"
           onSubmit={(e) => {
             e.preventDefault()
-            if (state.isLoading) return
+            if (state.isLoading || preparing) return
             validation.clearErrors()
             const fields = new FormData(e.currentTarget)
             const input: Record<string, unknown> = { ...cmd }
@@ -146,15 +147,25 @@ export function Action({
               validation.setError('root', { message: String(issue.path[0]) + ' · ' + issue.message })
               return
             }
-            void send({ ...cmd, ...parsed.data })
-              .unwrap()
+            const file = download ? JSON.stringify(download, null, 2) : undefined
+            const submit = async () => {
+              let reason = parsed.data.reason
+              if (file && download) {
+                prepare(true)
+                const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(file))
+                const checksum = Array.from(new Uint8Array(digest), (n) =>
+                  n.toString(16).padStart(2, '0'),
+                ).join('')
+                reason = [cmd.title, download.length + ' rows', 'SHA-256 ' + checksum, reason].join(' · ')
+              }
+              return send({ ...cmd, ...parsed.data, reason }).unwrap()
+            }
+            void submit()
               .then(() => {
                 if (a === 'Ask') return
-                if (download) {
+                if (file) {
                   const link = document.createElement('a')
-                  link.href = URL.createObjectURL(
-                    new Blob([JSON.stringify(download, null, 2)], { type: 'application/json' }),
-                  )
+                  link.href = URL.createObjectURL(new Blob([file], { type: 'application/json' }))
                   link.download = 'operations.json'
                   link.click()
                   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
@@ -163,6 +174,7 @@ export function Action({
                 set(false)
               })
               .catch(onFailure)
+              .finally(() => prepare(false))
           }}
         >
           <FormRootError form={validation} />
@@ -276,7 +288,7 @@ export function Action({
               className={field}
               required
               minLength={3}
-              maxLength={500}
+              maxLength={download ? 360 : 500}
               defaultValue={a === 'Ask' ? 'Prioritize overdue work' : undefined}
             />
           </label>
@@ -303,8 +315,8 @@ export function Action({
               {!state.data.items.length && 'All caught up'}
             </div>
           )}
-          <Button disabled={state.isLoading}>
-            {state.isLoading ? 'Working…' : a === 'Ask' ? 'Analyze queues' : 'Confirm'}
+          <Button disabled={state.isLoading || preparing}>
+            {state.isLoading || preparing ? 'Working…' : a === 'Ask' ? 'Analyze queues' : 'Confirm'}
           </Button>
         </form>
       </DialogContent>

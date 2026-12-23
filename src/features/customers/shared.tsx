@@ -117,11 +117,13 @@ export function Period({ days, set }: { days: number; set: (n: number) => void }
       value={days}
       onChange={(e) => set(Number(e.target.value))}
     >
-      {[1, 7, 30, 90, 180, 365].map((n) => (
-        <option value={n} key={n}>
-          {n === 1 ? 'Last 24 hours' : 'Last ' + n + ' days'}
-        </option>
-      ))}
+      {Array.from(new Set([1, 7, 30, 90, 180, 365, days]))
+        .sort((a, b) => a - b)
+        .map((n) => (
+          <option value={n} key={n}>
+            {n === 1 ? 'Last 24 hours' : 'Last ' + n + ' days'}
+          </option>
+        ))}
     </select>
   )
 }

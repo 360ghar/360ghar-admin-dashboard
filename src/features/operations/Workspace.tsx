@@ -140,7 +140,7 @@ export default function Workspace() {
           <div className={actions}>
             {data?.items?.length &&
             ['people', 'properties', 'finance', 'market', 'activity'].includes(view) ? (
-              <Action label="Export page" cmd={{ action: 'Export' }} download={data.items} />
+              <Action label="Export page" cmd={{ action: 'Export', title: view }} download={data.items} />
             ) : null}
             {view === 'campaigns' && <Action label="Draft campaign" cmd={{ action: 'Draft' }} />}
             <Button

@@ -12,7 +12,7 @@ export function Profile({ uid }: { uid: number }) {
   const access = customers.useCustomerAccessQuery()
   const [brief, summary] = customers.useBriefMutation()
   const data = query.currentData
-  if (!data) return <Pending query={query} />
+  if (!data || query.isError) return <Pending query={query} />
   const p = data.person
   const signals = {
     Searches: p.searches,

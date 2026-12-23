@@ -53,7 +53,7 @@ export function Timeline({
           }}
         />
       </div>
-      {!rows ? (
+      {!rows || q.isError ? (
         <Pending query={q} />
       ) : (
         <>
@@ -98,7 +98,7 @@ export function Timeline({
 export function Audit({ uid }: { uid?: number }) {
   const [offset, page] = useState(0)
   const q = customers.useCustomerAuditQuery({ uid, offset })
-  if (!q.currentData) return <Pending query={q} />
+  if (!q.currentData || q.isError) return <Pending query={q} />
   return (
     <div className={panel}>
       <h3 className="font-semibold">CRM audit history</h3>

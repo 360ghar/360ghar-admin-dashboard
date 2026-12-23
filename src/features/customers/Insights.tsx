@@ -69,7 +69,7 @@ export function Overview() {
         </details>
         <Period days={days} set={set} />
       </div>
-      {!data ? (
+      {!data || query.isError ? (
         <Pending query={query} />
       ) : (
         <>
@@ -213,7 +213,7 @@ export function Reports({ initial = 30 }: { initial?: number }) {
         <h2 className="font-semibold mr-auto">Growth & operations</h2>
         <Period days={days} set={set} />
       </div>
-      {!data ? (
+      {!data || q.isError ? (
         <Pending query={q} />
       ) : (
         <>
@@ -280,7 +280,11 @@ export function Reports({ initial = 30 }: { initial?: number }) {
                             <Link className="underline" to={'/properties/' + r.id + '/view'}>
                               #{r.id}
                             </Link>
-                          ) : j === 0 && filters[section] && r[k] !== 'Unknown' ? (
+                          ) : j === 0 &&
+                            filters[section] &&
+                            r[k] != null &&
+                            r[k] !== '' &&
+                            r[k] !== 'Unknown' ? (
                             <Link
                               className="text-primary"
                               to={
