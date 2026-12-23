@@ -106,6 +106,11 @@ const flaggedTour = {
   updated_at: '2026-12-18T10:00:00Z',
 }
 
+const reviewRevision = 'b'.repeat(64)
+const previewPath = `/admin/tours/${flaggedTour.tour_id}/preview`
+const mediaPath = `${previewPath}/media/${'a'.repeat(32)}`
+const previewPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAIAAAA8r+mnAAAAFElEQVR4nGNsP/OIARtgwipKlgQA2eMCPUtbsxUAAAAASUVORK5CYII=', 'base64')
+
 const rejectedTour = {
   ...flaggedTour,
   tour_id: '9b2d7c41-1111-4000-8000-000000000002',
@@ -172,6 +177,9 @@ async function installToursFixture(page: Page, role: Role, theme: Theme): Promis
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: { id: accountId } }) })
   })
 
+  await page.route('**/health', (route) => route.fulfill({
+    json: { status: 'healthy', startup_degraded: false, timestamp: '2026-12-18T10:00:00Z', version: 'test' },
+  }))
   await page.route('**/api/v1/**', async (route) => {
     const request = route.request()
     const url = new URL(request.url())
@@ -201,6 +209,16 @@ async function installToursFixture(page: Page, role: Role, theme: Theme): Promis
       state.adjusted += delta
       status = 201
       reply = { id: 91, user_id: 5, delta, reason: 'adjust', period: '2026-12', job_id: null, note, created_by: 1, created_at: '2026-12-19T10:00:00Z' }
+    } else if (path === previewPath && method === 'GET') {
+      reply = {
+        review_revision: reviewRevision,
+        scenes: [{ title: 'Entrance', image_url: `/api/v1${mediaPath}` }],
+        worlds: [],
+      }
+    } else if (path === mediaPath && method === 'GET') {
+      expect(request.headers().authorization).toMatch(/^Bearer .+/)
+      await route.fulfill({ status: 200, contentType: 'image/png', body: previewPng })
+      return
     } else if (path === '/admin/tours/moderation') {
       const wanted = url.searchParams.get('status')
       if (wanted === 'flagged') reply = paged(state.approved ? [] : [flaggedTour])
@@ -403,6 +421,11 @@ test('with motion on, the balance counts to the real number and the moderation c
   await expect(dialog).toBeVisible()
   await expect(dialog).toContainText(flaggedTour.title)
   await expect(dialog.getByLabel('Note (optional)')).toBeVisible()
+  const approve = dialog.getByRole('button', { name: 'Approve' })
+  await expect(approve).toBeDisabled()
+  await expect(dialog.getByRole('img', { name: 'Panorama for moderation' })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Mark reviewed' }).click()
+  await expect(approve).toBeEnabled()
   const dialogOverflow = await dialog.evaluate((element) => element.scrollWidth - element.clientWidth)
   expect(dialogOverflow).toBeLessThanOrEqual(2)
   mkdirSync(screenshotDir, { recursive: true })
@@ -412,7 +435,7 @@ test('with motion on, the balance counts to the real number and the moderation c
   await expect(page.getByText('No flagged tours to review')).toBeVisible()
   // An empty note is not sent.
   expect(state.seen.find((request) => request.method === 'POST' && request.path.endsWith('/moderation'))?.body)
-    .toEqual({ action: 'approve' })
+    .toEqual({ action: 'approve', expected_review_revision: reviewRevision })
   consoleGuard.expectClean()
 })
 
