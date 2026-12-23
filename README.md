@@ -164,15 +164,25 @@ Open **Admin Tools > 360 Tours** in the sidebar. `/tours` opens the jobs page.
   - Use **Review privately** for a flagged or rejected tour. **Open in viewer**
     appears only for tours the public can see. Private, draft, archived,
     flagged and rejected tours have no public viewer link.
-  - Before approving, inspect every original, alternate image, floor plan,
-    layout and model in the current revision. Use **Confirm empty layout**
-    for each floor whose preview has no rooms, walls, openings or furniture.
+  - Open **Approve** to start a fresh checklist. **Review privately** does
+    not count towards approval. The dialog's **Approve** button stays
+    disabled until you review every item in that dialog.
+  - Inspect every original, alternate image, floor plan, layout and model
+    in the current revision. Use **Confirm empty layout** for each floor
+    whose preview has no rooms, walls, openings or furniture.
     If layout data is incomplete, refresh the preview before continuing.
   - A zero scene count permits an omitted scene list. Review any other items.
-    Use **Confirm no media** only when the entire checklist is empty. A new
-    revision, preview request or session requires a fresh review.
-  - Without WebGL the geometry preview processes all available points. If
-    the model exceeds the CPU preview limit, use a WebGL device to review it.
+    Use **Confirm no media** in the approval dialog only when the entire
+    checklist is empty. A new revision, preview request or session requires
+    a fresh review.
+  - Use a WebGL device when the CPU preview reaches a limit. The CPU
+    rasterizer accepts up to 2,000,000 points or splats and stores up to
+    4,194,304 translucent fragments. For meshes mixed with points, each draw
+    allows 131,072 triangles including extra triangles from clipping, and
+    4,194,304 pixel tests across all clipped triangle bounding boxes.
+  - Models that mix points and lines, contain line loops or use indexed
+    line strips also require WebGL. Without points, the SVG preview supports
+    line segments and non-indexed line strips.
 
 ### Blog & Content (Admin Only)
 - **Posts**: Create/edit blog posts with categories and tags

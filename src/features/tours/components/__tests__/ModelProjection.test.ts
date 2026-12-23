@@ -1,11 +1,13 @@
 import type { SplatMesh } from '@sparkjsdev/spark'
 import {
   BufferGeometry, Float32BufferAttribute, InterleavedBuffer, InterleavedBufferAttribute,
-  BackSide, Color, DoubleSide, Matrix4, Mesh, MeshBasicMaterial, PointsMaterial, PlaneGeometry,
+  BackSide, Color, DoubleSide, Line, LineBasicMaterial, LineLoop, LineSegments, Matrix4, Mesh, MeshBasicMaterial,
+  PointsMaterial, PlaneGeometry,
   PerspectiveCamera, Points, Scene, Uint8BufferAttribute, Uint16BufferAttribute, Vector3,
 } from 'three'
 import { afterEach, expect, it, vi } from 'vitest'
 import { projectModel } from '../ModelProjection'
+import { ProjectionLimitError } from '../ModelRaster'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -57,7 +59,7 @@ it('keeps point colours in a mixed mesh and point preview and hides points behin
   expect(plane.visible).toBe(true)
 })
 
-function render(objects: Array<Points | Mesh>, width = 1, height = 1, splats?: SplatMesh) {
+function render(objects: Array<Points | Mesh | Line>, width = 1, height = 1, splats?: SplatMesh) {
   const pixels = { data: new Uint8ClampedArray(width * height * 4) }
   const context = { createImageData: () => pixels, putImageData: vi.fn() }
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext')
@@ -83,6 +85,74 @@ function surface(z: number, color: number, opacity = 1) {
   plane.position.z = z
   return plane
 }
+
+function lineGeometry() {
+  return new BufferGeometry().setAttribute('position', new Float32BufferAttribute([
+    -0.5, 0, -2, 0, 0.5, -2, 0.5, 0, -2, 0, -0.5, -2,
+  ], 3))
+}
+
+it.each([
+  ['segments', new LineSegments(lineGeometry())],
+  ['strip', new Line(lineGeometry())],
+  ['loop', new LineLoop(lineGeometry())],
+] as const)('requires WebGL instead of dropping %s from a mixed mesh and point preview', (_, line) => {
+  expect(() => render([surface(-2, 0xff0000), cloud([0, 0, -1]), line])).toThrow(ProjectionLimitError)
+})
+
+it('requires WebGL for lines and points even without any mesh, but ignores hidden lines', () => {
+  const line = new LineSegments(lineGeometry(), new LineBasicMaterial())
+  const point = cloud([0, 0, -1], [255, 0, 0, 255])
+  expect(() => render([line, point])).toThrow(ProjectionLimitError)
+  line.visible = false
+  expect(render([line, point])).toEqual([255, 0, 0, 255])
+  line.visible = true
+  line.material.visible = false
+  expect(render([line, point])).toEqual([255, 0, 0, 255])
+})
+
+it.each([
+  ['indexed strip', new Line(lineGeometry().setIndex([0, 1, 2, 3]))],
+  ['closed loop', new LineLoop(lineGeometry())],
+] as const)('does not approve a partial SVG drawing for an unsupported %s', (_, line) => {
+  expect(() => projectModel(new Scene().add(line), new PerspectiveCamera())).toThrow(ProjectionLimitError)
+})
+
+it.each([
+  ['segments', new LineSegments(lineGeometry()), 2],
+  ['indexed segments', new LineSegments(lineGeometry().setIndex([0, 1, 2, 3])), 2],
+  ['strip', new Line(lineGeometry()), 3],
+] as const)('preserves all %s in a line-only SVG preview', (_, line, count) => {
+  const preview = projectModel(new Scene().add(line), new PerspectiveCamera(90, 1))
+  preview.resize(32, 32)
+  preview.draw()
+  expect(preview.element).toBeInstanceOf(SVGElement)
+  const paths = Array.from(preview.element.querySelectorAll('path'), path => path.getAttribute('d'))
+  expect(paths.join('').match(/L/g)).toHaveLength(count)
+})
+
+it.each(['point', 'face'])('treats opaque %s material and vertex alpha like Three', kind => {
+  const front = kind === 'point' ? cloud([0, 0, -1]) : surface(-1, 0xffffff)
+  const rear = kind === 'point' ? surface(-2, 0x00ff00) : cloud([0, 0, -2], [0, 255, 0, 255])
+  const rgba = Array(front.geometry.attributes.position.count).fill([1, 0, 0, 0.5]).flat()
+  front.geometry.setAttribute('color', new Float32BufferAttribute(rgba, 4))
+  front.material.vertexColors = true
+  front.material.transparent = false
+  expect(render([front, rear])).toEqual([255, 0, 0, 255])
+  front.material.opacity = 0
+  expect(render([front, rear])).toEqual([255, 0, 0, 255])
+  front.material.opacity = 0.5
+  front.material.alphaTest = 0.25
+  expect(render([front, rear])).toEqual([255, 0, 0, 255])
+  front.material.alphaTest = 0.3
+  expect(render([front, rear])).toEqual([0, 255, 0, 255])
+  front.material.transparent = true
+  expect(render([front, rear])).toEqual([0, 255, 0, 255])
+  front.material.alphaTest = 0.25
+  expect(render([front, rear])).toEqual([64, 191, 0, 255])
+  front.material.opacity = 0
+  expect(render([front, rear])).toEqual([0, 255, 0, 255])
+})
 
 it('composites a translucent face once across the shared edge and preserves front and rear points', () => {
   const points = cloud([-2, 0, -1, 0, 0, -3], [0, 0, 255, 255, 0, 255, 0, 255])

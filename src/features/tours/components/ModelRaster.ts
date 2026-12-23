@@ -1,4 +1,4 @@
-import { BackSide, Color, DoubleSide, Matrix4, Vector4, type Material, type Mesh } from 'three'
+import { BackSide, Color, DoubleSide, Matrix4, NormalBlending, Vector4, type Material, type Mesh } from 'three'
 
 // Limit memory explicitly. A partial drawing must never pass as a complete inspection.
 export class ProjectionLimitError extends Error {
@@ -10,6 +10,9 @@ export class ProjectionLimitError extends Error {
 
 const blockSize = 16384
 const maxFragments = 4_194_304 // 64 MiB of translucent fragments
+const maxTriangles = 131_072
+const maxPixelTests = 4_194_304
+type DrawBudget = { triangles: number; pixelTests: number }
 
 class LayerBlock {
   next = new Uint32Array(blockSize)
@@ -110,8 +113,10 @@ export class ModelRaster {
 
 export function opacity(material: Material, alpha: number) {
   const value = material.opacity * alpha
-  if (value < material.alphaTest) return 0
-  return material.alphaTest > 0 && !material.transparent ? 1 : value
+  if (material.alphaTest > 0 && value < material.alphaTest) return 0
+  // Three tests the combined alpha before its OPAQUE shader forces a solid fragment.
+  const opaque = !material.transparent && material.blending === NormalBlending && !material.alphaToCoverage
+  return opaque ? 1 : value
 }
 
 class Vertex {
@@ -161,7 +166,7 @@ function edgeLimit(a: Vector4, b: Vector4, eps: number) {
 
 function triangle(
   frame: ModelRaster, a: Vertex, b: Vertex, c: Vertex, material: Material,
-  mirrored: boolean, vertexColors: boolean, output: Color,
+  mirrored: boolean, vertexColors: boolean, output: Color, budget: DrawBudget,
 ) {
   let area = (b.p.x - a.p.x) * (c.p.y - a.p.y) - (b.p.y - a.p.y) * (c.p.x - a.p.x)
   if (!area || !Number.isFinite(area)) return
@@ -178,6 +183,10 @@ function triangle(
   const x1 = Math.min(frame.width, Math.ceil(Math.max(A.x, B.x, C.x)))
   const y0 = Math.max(0, Math.floor(Math.min(A.y, B.y, C.y)))
   const y1 = Math.min(frame.height, Math.ceil(Math.max(A.y, B.y, C.y)))
+  if (x1 <= x0 || y1 <= y0) return
+  // Even a sliver or a fully occluded opaque face scans the entire box.
+  budget.pixelTests -= (x1 - x0) * (y1 - y0)
+  if (budget.pixelTests < 0) throw new ProjectionLimitError()
   const eps = area * 1e-12
   const ab = edgeLimit(A, B, eps), bc = edgeLimit(B, C, eps), ca = edgeLimit(C, A, eps)
   const flat = vertexColors ? 0 : a.color.getHex()
@@ -204,6 +213,7 @@ function triangle(
 }
 
 export function drawFaces(meshes: Mesh[], view: Matrix4, frame: ModelRaster) {
+  const budget: DrawBudget = { triangles: maxTriangles, pixelTests: maxPixelTests }
   const matrix = new Matrix4()
   // A triangle gains at most one vertex per clipping plane.
   let polygon = Array.from({ length: 9 }, () => new Vertex())
@@ -218,11 +228,17 @@ export function drawFaces(meshes: Mesh[], view: Matrix4, frame: ModelRaster) {
     const ranges = Array.isArray(mesh.material) ? groups : [{ start: 0, count, materialIndex: 0 }]
     for (const group of ranges) {
       const material = Array.isArray(mesh.material) ? mesh.material[group.materialIndex ?? 0] : mesh.material
-      if (!material?.visible || material.opacity <= 0) continue
+      if (!material?.visible || (material.transparent && material.opacity <= 0)) continue
       const end = Math.min(count, group.start + group.count, drawRange.start + drawRange.count)
+      const start = Math.max(0, group.start, drawRange.start)
+      if (end <= start) continue
+      if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end)) throw new ProjectionLimitError()
+      // Reserve before reading vertices. Overlapping ranges still cost work.
+      budget.triangles -= Math.floor((end - start) / 3)
+      if (budget.triangles < 0) throw new ProjectionLimitError()
       const colored = !!color && material.vertexColors
       tint.set('color' in material && material.color instanceof Color ? material.color : 0x888888)
-      for (let i = Math.max(group.start, drawRange.start); i + 2 < end; i += 3) {
+      for (let i = start; i + 2 < end; i += 3) {
         let inside = true
         for (let j = 0; j < 3; j++) {
           const id = index ? index.getX(i + j) : i + j
@@ -242,6 +258,8 @@ export function drawFaces(meshes: Mesh[], view: Matrix4, frame: ModelRaster) {
           spare = temp
         }
         if (n < 3) continue
+        budget.triangles -= n - 3 // Extra triangles in the clipped fan.
+        if (budget.triangles < 0) throw new ProjectionLimitError()
         for (let j = 0; j < n; j++) {
           const p = polygon[j].p
           p.w = 1 / p.w
@@ -250,7 +268,7 @@ export function drawFaces(meshes: Mesh[], view: Matrix4, frame: ModelRaster) {
           p.z *= p.w
         }
         for (let j = 1; j + 1 < n; j++)
-          triangle(frame, polygon[0], polygon[j], polygon[j + 1], material, mirrored, colored, output)
+          triangle(frame, polygon[0], polygon[j], polygon[j + 1], material, mirrored, colored, output, budget)
       }
     }
   }

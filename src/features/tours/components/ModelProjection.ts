@@ -1,5 +1,5 @@
 import type { SplatMesh } from '@sparkjsdev/spark'
-import { Color, Matrix4, Mesh, Points, Vector3, type PerspectiveCamera, type Scene } from 'three'
+import { Color, Line, LineLoop, LineSegments, Matrix4, Mesh, Points, Vector3, type PerspectiveCamera, type Scene } from 'three'
 import { SVGRenderer } from 'three/addons/renderers/SVGRenderer.js'
 import { drawFaces, ModelRaster, opacity, ProjectionLimitError } from './ModelRaster'
 
@@ -12,11 +12,24 @@ export function projectModel(scene: Scene, camera: PerspectiveCamera, splats?: S
   const clouds: Points[] = []
   const meshes: Mesh[] = []
   if (!splats) {
+    let hasLines = false
     scene.updateMatrixWorld()
     scene.traverseVisible(node => {
       if (node instanceof Points) clouds.push(node as Points)
       if (node instanceof Mesh) meshes.push(node as Mesh)
+      if (node instanceof Line) {
+        const line = node as Line
+        const materials = Array.isArray(line.material) ? line.material : [line.material]
+        if (!materials.some(material => material.visible)) return
+        // Three's SVG projector reads indices in pairs and never closes loops.
+        if (line instanceof LineLoop || (line.geometry.index && !(line instanceof LineSegments))) {
+          throw new ProjectionLimitError()
+        }
+        hasLines = true
+      }
     })
+    // Neither the point raster nor the SVG renderer can show this combination faithfully.
+    if (hasLines && clouds.length) throw new ProjectionLimitError()
   }
   if (!splats && !clouds.length) {
     const svg = new SVGRenderer()
@@ -60,7 +73,7 @@ export function projectModel(scene: Scene, camera: PerspectiveCamera, splats?: S
       const ranges = Array.isArray(cloud.material) ? groups : [{ start: 0, count, materialIndex: 0 }]
       for (const group of ranges) {
         const material = Array.isArray(cloud.material) ? cloud.material[group.materialIndex ?? 0] : cloud.material
-        if (!material?.visible || material.opacity <= 0) continue
+        if (!material?.visible || (material.transparent && material.opacity <= 0)) continue
         tint.set('color' in material && material.color instanceof Color ? material.color : 0xffffff)
         const vertexColor = material.vertexColors ? color : undefined
         const base = tint.getHex()
