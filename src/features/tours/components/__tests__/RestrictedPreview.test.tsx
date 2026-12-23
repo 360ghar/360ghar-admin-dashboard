@@ -218,6 +218,62 @@ it('requires the projected floor and media in the same review without a second f
   expect(done).toHaveBeenCalledWith(expect.stringMatching(/^rev\/.+\/1$/))
 })
 
+const emptyFloor = { floor_index: 1, verified: true, north_deg: null, rooms: [], walls: [], openings: [], furniture: null }
+
+it('checks each empty layout independently even when there is no other media', async () => {
+  getPreview.mockResolvedValueOnce(Response.json({
+    review_revision: 'layouts', scene_count: 0,
+    plan_models: [emptyFloor, { ...emptyFloor, floor_index: 2, furniture: [] }],
+  }))
+  mount(true)
+  const approval = screen.getByRole('button', { name: 'Approve' })
+  expect(await screen.findByText('Floor 1 has no layout geometry')).toBeVisible()
+  expect(screen.queryByText('Confirm no media')).toBeNull()
+  expect(screen.getByText('0 of 2 reviewed')).toBeVisible()
+  expect(approval).toBeDisabled()
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm empty layout' }))
+  expect(screen.getByText('Floor 2 has no layout geometry')).toBeVisible()
+  expect(screen.getByText('1 of 2 reviewed')).toBeVisible()
+  expect(approval).toBeDisabled()
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm empty layout' }))
+  expect(approval).toBeEnabled()
+  expect(submit).not.toHaveBeenCalled()
+  expect(media).not.toHaveBeenCalled()
+  fireEvent.change(screen.getByLabelText('Review scene'), { target: { value: '0' } })
+  expect(approval).toBeDisabled()
+})
+
+it('requires empty layout confirmation after inspecting the last image before submitting the revision', async () => {
+  getPreview.mockResolvedValueOnce(Response.json({
+    review_revision: 'mixed', scenes: [scene], plan_models: [{ ...emptyFloor, verified: false }],
+  }))
+  mount(true)
+  const approval = screen.getByRole('button', { name: 'Approve' })
+  await reviewImage()
+  expect(approval).toBeDisabled()
+  expect(screen.getByText('1 of 2 reviewed')).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm empty layout' }))
+  expect(approval).toBeEnabled()
+  expect(submit).not.toHaveBeenCalled()
+  fireEvent.click(approval)
+  await waitFor(() => expect(submit).toHaveBeenCalledOnce())
+  expect(await submit.mock.calls[0][0].json()).toMatchObject({ expected_review_revision: 'mixed' })
+})
+
+it.each([
+  { plans: null },
+  { plans: [{ ...emptyFloor, walls: null }] },
+  { plans: [{ ...emptyFloor, rooms: [{ id: 'x', polygon: [] }] }] },
+  { plans: [{ ...emptyFloor, openings: [{ id: 'o', wall_id: 'missing', offset_m: 1, width_m: 1, kind: 'door' }] }] },
+])('blocks incomplete layout data instead of confirming an empty layout (%#)', async ({ plans }) => {
+  getPreview.mockResolvedValueOnce(Response.json({ review_revision: 'broken', scene_count: 0, plan_models: plans }))
+  mount(true)
+  expect(await screen.findByText('Incomplete review')).toBeVisible()
+  expect(screen.queryByText('Confirm no media')).toBeNull()
+  expect(screen.queryByText('Confirm empty layout')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled()
+})
+
 it('streams an image with no Content-Length and checks its actual bytes', async () => {
   media.mockResolvedValueOnce(new Response('abc', { headers: { 'content-type': 'image/webp' } }))
   const { done } = mount()

@@ -29,7 +29,7 @@ it.each([
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new Float32BufferAttribute([0, 0, -1], 3))
   geometry.setAttribute('color', color)
-  const scene = new Scene().add(new Points(geometry))
+  const scene = new Scene().add(new Points(geometry, new PointsMaterial({ vertexColors: true })))
   const preview = projectModel(scene, new PerspectiveCamera())
   preview.resize(1, 1)
   preview.draw()
@@ -45,7 +45,7 @@ it('keeps point colours in a mixed mesh and point preview and hides points behin
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new Float32BufferAttribute([-2, 0, -1, 0, 0, -3], 3))
   geometry.setAttribute('color', new Uint8BufferAttribute([64, 128, 192, 0, 255, 0], 3, true))
-  const points = new Points(geometry)
+  const points = new Points(geometry, new PointsMaterial({ vertexColors: true }))
   const plane = new Mesh(new PlaneGeometry(8, 2), new MeshBasicMaterial({ color: 0xff0000 }))
   plane.position.z = -2
   const preview = projectModel(new Scene().add(plane, points), new PerspectiveCamera(90, 3))
@@ -181,4 +181,14 @@ it('uses indexed point ranges, excludes hidden points, and applies the point mat
 it('discards a face entirely outside the near or far plane and leaves the point visible', () => {
   const points = cloud([0, 0, -1], [0, 255, 0, 255])
   expect(render([surface(-0.1, 0xff0000), surface(-5, 0xff0000), points])).toEqual([0, 255, 0, 255])
+})
+
+it('applies point vertex RGB and alpha only when the material opts in', () => {
+  const points = cloud([0, 0, -1], [255, 0, 0, 64])
+  points.material.color.setHex(0x2468ac)
+  points.material.opacity = 0.5
+  points.material.vertexColors = false
+  expect(render([points])).toEqual([36, 104, 172, 128])
+  points.material.vertexColors = true
+  expect(render([points])).toEqual([36, 0, 0, 32])
 })

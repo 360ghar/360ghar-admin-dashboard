@@ -62,13 +62,16 @@ export function projectModel(scene: Scene, camera: PerspectiveCamera, splats?: S
         const material = Array.isArray(cloud.material) ? cloud.material[group.materialIndex ?? 0] : cloud.material
         if (!material?.visible || material.opacity <= 0) continue
         tint.set('color' in material && material.color instanceof Color ? material.color : 0xffffff)
+        const vertexColor = material.vertexColors ? color : undefined
+        const base = tint.getHex()
         const end = Math.min(count, group.start + group.count, drawRange.start + drawRange.count)
         for (let i = Math.max(group.start, drawRange.start); i < end; i++) {
           const id = index ? index.getX(i) : i
           p.fromBufferAttribute(position, id).applyMatrix4(cloud.matrixWorld)
           // Three's attribute getters normalize integer COLOR_0 channels.
-          const rgb = color ? vertex.fromBufferAttribute(color, id).multiply(tint).getHex() : tint.getHex()
-          append(rgb, opacity(material, color?.itemSize === 4 ? color.getW(id) : 1))
+          const rgb = vertexColor ? vertex.fromBufferAttribute(vertexColor, id).multiply(tint).getHex() : base
+          const alpha = vertexColor?.itemSize === 4 ? vertexColor.getW(id) : 1
+          append(rgb, opacity(material, alpha))
         }
       }
     }

@@ -20,6 +20,27 @@ type Asset = {
 type ReviewProps = { id: string; onComplete?: (review: string | null) => void }
 type InspectionProps = { id: string; asset: Asset; onRead: () => void }
 
+const isPoint = (point: unknown) => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite)
+
+// Empty arrays are valid. Missing arrays or geometry the preview would skip
+// must never turn into an acknowledgement of an empty floor.
+function canInspectLayout(floor: components['schemas']['PublicPlanModel']) {
+  if (!floor || !Number.isInteger(floor.floor_index) || typeof floor.verified !== 'boolean' ||
+    !Array.isArray(floor.rooms) || !Array.isArray(floor.walls) ||
+    (floor.openings !== undefined && !Array.isArray(floor.openings)) ||
+    (floor.furniture != null && !Array.isArray(floor.furniture))) return false
+  if (!floor.rooms.every(room => Array.isArray(room?.polygon) && room.polygon.length >= 3 && room.polygon.every(isPoint)) ||
+    !floor.walls.every(wall => isPoint(wall?.a) && isPoint(wall?.b))) return false
+  const walls = new Map(floor.walls.map(wall => [wall.id, wall]))
+  return (floor.openings ?? []).every(opening => {
+    const wall = walls.get(opening?.wall_id)
+    return wall && opening?.wall_id && (wall.a[0] !== wall.b[0] || wall.a[1] !== wall.b[1]) &&
+      Number.isFinite(opening.offset_m) && Number.isFinite(opening.width_m) && opening.width_m > 0
+  }) && (floor.furniture ?? []).every(item =>
+    item && [item.x, item.z, item.width_m, item.depth_m, item.yaw_deg ?? 0].every(Number.isFinite) &&
+    item.width_m > 0 && item.depth_m > 0)
+}
+
 /** One local preview per attempt. No binary or object URL enters the Redux cache. */
 function MediaAttempt({ id, asset, onRead, onFailure }: InspectionProps & { onFailure: (reason?: 'limit') => void }) {
   const dispatch = useAppDispatch()
@@ -158,8 +179,13 @@ export function Review({ id, onComplete }: ReviewProps) {
   for (const plan of currentData.floor_plans ?? []) {
     assets.push({ title: 'Floor plan · ' + (plan.name || plan.floor_number), url: plan.image_url, floorImage: true })
   }
-  for (const floor of currentData.plan_models ?? []) {
-    if (floor.rooms.length || floor.walls.length || floor.furniture?.length) assets.push({ title: 'Floor ' + floor.floor_index + ' · layout', floor })
+  const { plan_models: layouts = [] } = currentData
+  if (!Array.isArray(layouts) || !layouts.every(canInspectLayout)) {
+    return <ErrorState size="sm" title="Incomplete review" description="Refresh the preview to check the missing layout data."
+      onRetry={() => { void refetch() }} />
+  }
+  for (const floor of layouts) {
+    assets.push({ title: 'Floor ' + floor.floor_index + ' · layout', floor })
   }
   const revision = [currentData.review_revision, requestId, session].join('/')
   return <ReviewItems key={revision} revision={revision} id={id} assets={assets} onComplete={onComplete} />

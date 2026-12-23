@@ -1,5 +1,6 @@
 import type { components } from '@/lib/api/schema.gen'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
 
 type Floor = components['schemas']['PublicPlanModel']
 
@@ -17,7 +18,11 @@ export function LayoutInspection({ floor, onRead }: { floor: Floor; onRead: () =
   }
   const xs = points.map(([x]) => x)
   const ys = points.map(([, z]) => -z)
-  if (!points.length) return <p role="alert">No geometry to inspect. Refresh the review.</p>
+  if (!points.length) return <section className="space-y-2">
+    <EmptyState size="sm" title={`Floor ${floor.floor_index} has no layout geometry`}
+      description="This preview contains no rooms, walls, openings or furniture for this floor." />
+    <Button type="button" variant="outline" onClick={onRead}>Confirm empty layout</Button>
+  </section>
   const x = Math.min(...xs)
   const y = Math.min(...ys)
   const walls = new Map(floor.walls.map(w => [w.id, w]))
