@@ -100,7 +100,7 @@ export function useDashboardData(): DashboardData {
   const listLimit = role === 'agent' ? 50 : 100
   const visits = useGetAllVisitsQuery({ limit: listLimit })
   const bookings = useGetAllBookingsQuery({ limit: listLimit })
-  const newProperties = useSearchPropertiesQuery({ sort_by: 'newest', limit: 5 })
+  const newProperties = useSearchPropertiesQuery({ sort_by: 'newest', limit: 5 }, { skip: role === 'agent' })
   const statusBreakdown = usePropertyStatusBreakdown()
   const systemStats = useGetSystemStatsQuery(undefined, { skip: role !== 'admin' })
 
@@ -119,12 +119,12 @@ export function useDashboardData(): DashboardData {
       const entry = bookingToActivity(b)
       if (entry) entries.push(entry)
     }
-    for (const p of newProperties.data?.items ?? []) {
+    for (const p of role === 'agent' ? [] : newProperties.data?.items ?? []) {
       const entry = propertyToActivity(p)
       if (entry) entries.push(entry)
     }
     return mergeActivity(entries, 8)
-  }, [visits.data, bookings.data, newProperties.data])
+  }, [visits.data, bookings.data, newProperties.data, role])
 
   // Exact all-time business metrics from the backend aggregates.
   const metrics = useMemo<BusinessMetricsData>(() => {

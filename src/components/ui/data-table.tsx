@@ -30,6 +30,8 @@ interface DataTableProps<TData, TValue> {
   onRetry?: () => void
   emptyState?: ReactNode
   tableRows?: number
+  /** Bound the scroll container and keep column headers visible. */
+  maxHeightClassName?: string
   /** Enable client-side column sorting. Default: false. */
   enableSorting?: boolean
   /** Enable row selection via TanStack Table. Parent must add a checkbox column. */
@@ -62,6 +64,7 @@ export function DataTable<TData, TValue>({
   onRetry,
   emptyState,
   tableRows = 5,
+  maxHeightClassName,
   enableSorting = false,
   enableRowSelection = false,
   onSelectionChange,
@@ -108,8 +111,8 @@ export function DataTable<TData, TValue>({
     return (
       emptyState ?? (
         <div className="rounded-cohere-md border border-cohere-card-border bg-card/40 backdrop-blur-sm">
-          <Table>
-            <TableHeader>
+          <Table containerClassName={maxHeightClassName}>
+            <TableHeader className={maxHeightClassName && 'sticky top-0 z-10 bg-card'}>
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow key={headerGroup.id}>
                   {headerGroup.headers.map((header) => {
@@ -148,8 +151,8 @@ export function DataTable<TData, TValue>({
 
   return (
     <div className="rounded-cohere-md border border-cohere-card-border bg-card/40 backdrop-blur-sm">
-      <Table>
-        <TableHeader>
+      <Table containerClassName={maxHeightClassName}>
+        <TableHeader className={maxHeightClassName && 'sticky top-0 z-10 bg-card'}>
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id}>
               {headerGroup.headers.map((header) => {

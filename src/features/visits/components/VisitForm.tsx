@@ -22,10 +22,11 @@ import { visitFormSchema, type VisitFormValues } from '@/features/visits/validat
 import { CalendarClock } from 'lucide-react'
 import FadeContent from '@/components/reactbits/FadeContent'
 
-const VisitForm = () => {
+const VisitForm = ({ initialCustomer }: { initialCustomer?: number }) => {
   const form = useForm<z.input<typeof visitFormSchema>, unknown, VisitFormValues>({
     resolver: zodResolver(visitFormSchema),
     defaultValues: {
+      user_id: initialCustomer,
       property_id: 0,
       scheduled_date: '',
     },
@@ -126,6 +127,9 @@ const VisitForm = () => {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
+                          {initialCustomer && !users.data?.items?.some(u => u.id === initialCustomer) && (
+                            <SelectItem value={String(initialCustomer)}>Customer #{initialCustomer}</SelectItem>
+                          )}
                           {users.data?.items?.map((u) => (
                             <SelectItem key={u.id} value={String(u.id)}>
                               {u.full_name || u.phone || u.email || `User ${u.id}`}

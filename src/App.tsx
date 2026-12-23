@@ -18,8 +18,10 @@ const LoginPage = lazy(() => import('@/features/auth/pages/LoginPage'))
 const SignupPage = lazy(() => import('@/features/auth/pages/SignupPage'))
 const AuthCallbackPage = lazy(() => import('@/features/auth/pages/AuthCallbackPage'))
 const ForgotPasswordPage = lazy(() => import('@/features/auth/pages/ForgotPasswordPage'))
+const Operations = lazy(() => import('@/features/operations/Workspace'))
 const DashboardPage = lazy(() => import('@/features/core/pages/DashboardPage'))
 const PropertiesPage = lazy(() => import('@/features/properties/pages/PropertiesPage'))
+const Workspace = lazy(() => import('@/features/customers/Workspace'))
 const UsersPage = lazy(() => import('@/features/users/pages/UsersPage'))
 const AgentsPage = lazy(() => import('@/features/agents/pages/AgentsPage'))
 const VisitsPage = lazy(() => import('@/features/visits/pages/VisitsPage'))
@@ -279,6 +281,7 @@ function App() {
               {/* Staff-only (admin + agent) */}
               <Route element={<RoleBasedRoute allowedRoles={["admin", "agent"]} />}>
                 <Route path="/dashboard" element={<ErrorBoundary><DashboardPage /></ErrorBoundary>} />
+                <Route path="/operations" element={<ErrorBoundary><Operations /></ErrorBoundary>} />
 
                 {/* PM Portal */}
                 <Route path="/pm" element={<Navigate to="/pm/dashboard" replace />} />
@@ -322,6 +325,7 @@ function App() {
                   <Route path="/agents/new" element={<ErrorBoundary><AgentsPage mode="create" /></ErrorBoundary>} />
                   <Route path="/agents/:id" element={<ErrorBoundary><AgentsPage mode="edit" /></ErrorBoundary>} />
                   <Route path="/agents/:id/stats" element={<ErrorBoundary><AgentsPage mode="stats" /></ErrorBoundary>} />
+                  <Route path="/crm" element={<ErrorBoundary><Workspace /></ErrorBoundary>} />
                   <Route path="/analytics" element={<ErrorBoundary><AnalyticsPage /></ErrorBoundary>} />
                   <Route path="/flatmates/moderation" element={<ErrorBoundary><ModerationQueuePage /></ErrorBoundary>} />
                   <Route path="/flatmates/reports" element={<ErrorBoundary><ReportsReviewPage /></ErrorBoundary>} />

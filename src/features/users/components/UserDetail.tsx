@@ -1,3 +1,5 @@
+import { Detail } from '@/features/operations/Detail'
+import { Profile } from '@/features/customers/Profile'
 import { useEffect, useState } from 'react'
 import { useGetUserQuery, useUpdateUserMutation, useSendTypedNotificationMutation } from '@/features/users/api/usersApi'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
@@ -82,7 +84,7 @@ const UserDetail = ({ id }: { id: number }) => {
     const phone = values.phone?.trim() ?? ''
     if (fullName && fullName !== (data.full_name ?? '')) payload.full_name = fullName
     if (phone && phone !== (data.phone ?? '')) payload.phone = phone
-    if (isAdmin && values.is_active !== undefined && values.is_active !== data.is_active) payload.is_active = values.is_active
+    if (isAdmin && data.role !== 'user' && values.is_active !== undefined && values.is_active !== data.is_active) payload.is_active = values.is_active
     if (Object.keys(payload).length === 0) {
       toast({ title: 'No changes', description: 'Edit a field before saving.' })
       return
@@ -186,6 +188,8 @@ const UserDetail = ({ id }: { id: number }) => {
           </div>
         }
       />
+      {data.role === 'user' && <Detail view="journey" id={id} />}
+      {isAdmin && data.role === 'user' && <Profile key={id} uid={id} />}
       <Card>
         <CardHeader>
           <CardTitle>Profile</CardTitle>
@@ -220,7 +224,7 @@ const UserDetail = ({ id }: { id: number }) => {
                   </FormItem>
                 )}
               />
-              {isAdmin && (
+              {isAdmin && data.role !== 'user' && (
                 <FormField
                   control={form.control}
                   name="is_active"
@@ -256,7 +260,7 @@ const UserDetail = ({ id }: { id: number }) => {
         </CardContent>
       </Card>
 
-      {role === 'admin' && (
+      {role === 'admin' && data.role !== 'user' && (
         <Card>
           <CardHeader>
             <CardTitle>Assign Agent</CardTitle>
