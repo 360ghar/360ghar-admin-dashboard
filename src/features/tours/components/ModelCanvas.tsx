@@ -98,8 +98,7 @@ async function openModel(world: World, renderer: WebGLRenderer | undefined, scen
 }
 export default function ModelCanvas({ world, onReady }: { world: World; onReady: (ready: boolean) => void }) {
   const container = useRef<HTMLDivElement>(null);
-  const [state, setState] = useState<'loading' | 'failed' | 'ready' | 'projected'>('loading');
-  const [attempt, retry] = useState(0);
+  const [state, setState] = useState<'loading' | 'ready' | 'projected'>('loading');
   useEffect(() => {
     const root = container.current!;
     const cancel = new AbortController();
@@ -110,19 +109,33 @@ export default function ModelCanvas({ world, onReady }: { world: World; onReady:
       observer: ResizeObserver | undefined;
     let release: (() => void) | undefined;
     let element: HTMLCanvasElement | SVGElement | undefined;
+    function dispose() {
+      if (cancel.signal.aborted) return;
+      cancel.abort();
+      observer?.disconnect();
+      renderer?.setAnimationLoop(null);
+      controls?.dispose();
+      release?.();
+      release = undefined;
+      renderer?.dispose();
+      element?.remove();
+    }
+    function fail() {
+      // The parent invalidates any previous review and owns the retry action.
+      if (cancel.signal.aborted) return;
+      try {
+        dispose();
+      } finally {
+        onReady(false);
+      }
+    }
     async function load() {
       const canvas = document.createElement('canvas');
       const gl = canvas.getContext('webgl2', { antialias: world.format === 'glb', alpha: true });
       if (gl) {
         renderer = new WebGLRenderer({ canvas, context: gl, alpha: true });
         renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-        canvas.addEventListener('webglcontextlost', () => {
-          // Invalidate this attempt before any pending decoder can report success.
-          cancel.abort();
-          renderer?.setAnimationLoop(null);
-          onReady(false);
-          setState('failed');
-        }, { signal: cancel.signal });
+        canvas.addEventListener('webglcontextlost', fail, { signal: cancel.signal });
       }
       scene.add(new HemisphereLight(0xffffff, 0xb9bec6, 2.4));
       const model = await openModel(world, renderer, scene, cancel.signal);
@@ -175,19 +188,9 @@ export default function ModelCanvas({ world, onReady }: { world: World; onReady:
       onReady(true);
       setState(projection ? 'projected' : 'ready');
     }
-    load().catch(() => {
-      if (!cancel.signal.aborted) setState('failed');
-    });
-    return () => {
-      cancel.abort();
-      observer?.disconnect();
-      renderer?.setAnimationLoop(null);
-      controls?.dispose();
-      release?.();
-      renderer?.dispose();
-      element?.remove();
-    };
-  }, [world, attempt, onReady]);
+    void load().catch(fail);
+    return dispose;
+  }, [world, onReady]);
   return (
     <>
       <div className="size-full" ref={container} />
@@ -196,20 +199,9 @@ export default function ModelCanvas({ world, onReady }: { world: World; onReady:
           Geometry preview without WebGL. Drag to rotate. Use a WebGL device to check full surface detail.
         </p>
       )}
-      {(state === 'loading' || state === 'failed') && (
+      {state === 'loading' && (
         <div role="status" className="absolute inset-0 grid place-content-center">
-          {state === 'failed' ? (
-            <button type="button"
-              onClick={() => {
-                setState('loading');
-                retry(n => n + 1);
-              }}
-            >
-              Model unavailable. Retry
-            </button>
-          ) : (
-            'Loading model…'
-          )}
+          Loading model…
         </div>
       )}
     </>

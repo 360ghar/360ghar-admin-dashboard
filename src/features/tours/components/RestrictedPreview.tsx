@@ -114,7 +114,7 @@ function ReviewItems({ id, assets, revision, onComplete }: ReviewProps & { asset
     <select aria-label="Review scene" className="max-w-full rounded border bg-background p-2" value={index}
       onChange={event => {
         const next = Number(event.target.value)
-        if (seen.size === assets.length) {
+        if (seen.has(next)) {
           const remaining = new Set(seen)
           remaining.delete(next)
           setSeen(remaining)
@@ -135,8 +135,13 @@ export function Review({ id, onComplete }: ReviewProps) {
   const session = useAppSelector(state => state.auth.sessionVersion)
   if (error) return <ErrorState size="sm" title="Preview unavailable" error={error} onRetry={() => { void refetch() }} />
   if (!currentData || isFetching) return <LoadingState type="spinner" text="Loading preview…" />
+  if (!Array.isArray(currentData.scenes) ||
+    (currentData.scene_count != null && currentData.scene_count !== currentData.scenes.length)) {
+    return <ErrorState size="sm" title="Incomplete review" description="Refresh the preview to check the missing scenes."
+      onRetry={() => { void refetch() }} />
+  }
   const assets: Asset[] = []
-  for (const scene of currentData.scenes ?? []) {
+  for (const scene of currentData.scenes) {
     const title = scene.title || 'Panorama'
     assets.push({ title, url: scene.image_url })
     for (const variant of scene.assets?.variants ?? []) {
@@ -151,10 +156,6 @@ export function Review({ id, onComplete }: ReviewProps) {
   }
   for (const floor of currentData.plan_models ?? []) {
     if (floor.rooms.length || floor.walls.length || floor.furniture?.length) assets.push({ title: 'Floor ' + floor.floor_index + ' · layout', floor })
-  }
-  if (!assets.length && (!Array.isArray(currentData.scenes) || currentData.scene_count)) {
-    return <ErrorState size="sm" title="Incomplete review" description="Refresh the preview to check the missing scenes."
-      onRetry={() => { void refetch() }} />
   }
   const revision = [currentData.review_revision, requestId, session].join('/')
   return <ReviewItems key={revision} revision={revision} id={id} assets={assets} onComplete={onComplete} />

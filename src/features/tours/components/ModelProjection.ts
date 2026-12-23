@@ -45,6 +45,8 @@ export function projectModel(scene: Scene, camera: PerspectiveCamera, splats?: S
       const { position, color } = cloud.geometry.attributes
       for (let i = 0; i < position.count; i += stride) {
         p.fromBufferAttribute(position, i).applyMatrix4(cloud.matrixWorld)
+        // Three's attribute getters already normalize integer COLOR_0 channels.
+        // getHex converts those linear values to sRGB for the canvas.
         const rgb = color ? tint.fromBufferAttribute(color, i).getHex() : 0x888888
         samples.push(p.x, p.y, p.z, rgb)
       }

@@ -34,12 +34,17 @@ const media = vi.fn<(request: Request) => Promise<Response>>()
 const getPreview = vi.fn<() => Promise<Response>>()
 const submit = vi.fn<(request: Request) => Promise<Response>>()
 
-function mount(dialog = false) {
+function createStore() {
   const store = configureStore({
     reducer: { auth: authReducer, [api.reducerPath]: api.reducer },
     middleware: getDefault => getDefault().concat(api.middleware),
   })
   store.dispatch(setCredentials({ token: 'first', user }))
+  return store
+}
+
+function mount(dialog = false) {
+  const store = createStore()
   const done = vi.fn()
   const view = render(<Provider store={store}>
     {dialog ? <TourModerationDialog item={item} action="approve" open onOpenChange={done} />
@@ -215,6 +220,61 @@ it('streams an image with no Content-Length and checks its actual bytes', async 
   expect(make).toHaveBeenCalledWith(expect.objectContaining({ size: 3, type: 'image/webp' }))
 })
 
+async function inspect(response: Response, model = true) {
+  media.mockResolvedValueOnce(response)
+  const receive = vi.fn<(blob: Blob) => void>()
+  const result = await createStore().dispatch(toursAdminApi.endpoints.inspectTourMedia.initiate({
+    tourId: 't', source: link('a'), model, receive,
+  }, { track: false }))
+  return { receive, result }
+}
+
+it.each([
+  { encoding: 'gzip', length: '2', cors: false },
+  { encoding: 'br', length: '14', cors: false },
+  { encoding: null, length: '2', cors: true },
+])('reads decoded model bytes with an encoded wire length ($encoding, CORS $cors)', async ({ encoding, length, cors }) => {
+  const response = image('model/gltf-binary', length)
+  if (encoding) response.headers.set('content-encoding', encoding)
+  if (cors) Object.defineProperty(response, 'type', { value: 'cors' })
+  const { receive, result } = await inspect(response)
+  expect(result.error).toBeUndefined()
+  expect(receive).toHaveBeenCalledWith(expect.objectContaining({ size: 3, type: 'model/gltf-binary' }))
+})
+
+it.each(['2', '4'])('checks the identity length even for CORS responses (%s bytes)', async length => {
+  const response = image('model/gltf-binary', length)
+  response.headers.set('content-encoding', 'identity')
+  Object.defineProperty(response, 'type', { value: 'cors' })
+  const { receive, result } = await inspect(response)
+  expect(result.error).toMatchObject({ status: 'CUSTOM_ERROR' })
+  expect(receive).not.toHaveBeenCalled()
+})
+
+it.each([
+  { model: true, limit: 512, cors: false },
+  { model: false, limit: 96, cors: true },
+])('cancels decoded media at the $limit MiB limit with CORS $cors', async ({ model, limit, cors }) => {
+  // Reuse one chunk, so this exercises both caps without allocating a large Blob.
+  const chunk = new Uint8Array(1024 ** 2)
+  const cancel = vi.fn()
+  let chunks = 0
+  const pull = (controller: ReadableStreamDefaultController<Uint8Array>) => {
+    if (++chunks > limit + 1) throw new Error('Read beyond the decoded media limit')
+    controller.enqueue(chunk)
+  }
+  const response = new Response(new ReadableStream({ pull, cancel }, { highWaterMark: 0 }), {
+    headers: { 'content-type': 'image/jpeg', 'content-length': '5' },
+  })
+  if (cors) Object.defineProperty(response, 'type', { value: 'cors' })
+  else response.headers.set('content-encoding', 'gzip')
+  const { receive, result } = await inspect(response, model)
+  expect(result.error).toMatchObject({ status: 'CUSTOM_ERROR' })
+  expect(receive).not.toHaveBeenCalled()
+  expect(chunks).toBe(limit + 1)
+  expect(cancel).toHaveBeenCalledOnce()
+})
+
 it('requires explicit confirmation for an empty revision without submitting the form', async () => {
   getPreview.mockResolvedValueOnce(Response.json({ review_revision: 'empty', scenes: [], scene_count: 0 }))
   mount(true)
@@ -231,4 +291,50 @@ it('does not treat an incomplete scene list as an empty revision', async () => {
   expect(await screen.findByText('Incomplete review')).toBeVisible()
   expect(screen.queryByText('Confirm no media')).toBeNull()
   expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled()
+})
+
+it.each([
+  { scenes: [], scene_count: 1, floor_plans: [{ image_url: link('c') }] },
+  { scenes: [scene], scene_count: 2, worlds: [{ url: link('b') }] },
+])('blocks a missing scene even when another asset exists (%#)', async partial => {
+  getPreview.mockResolvedValueOnce(Response.json({ review_revision: 'incomplete', ...partial }))
+  mount(true)
+  expect(await screen.findByText('Incomplete review')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled()
+  expect(screen.queryByText('Mark reviewed')).toBeNull()
+  expect(media).not.toHaveBeenCalled()
+})
+
+vi.mock('../ModelCanvas', () => ({
+  default: ({ onReady }: { onReady: (ready: boolean) => void }) => (
+    <>
+      <button type="button" onClick={() => onReady(true)}>Render model</button>
+      <button type="button" onClick={() => onReady(false)}>Fail model</button>
+    </>
+  ),
+}))
+
+it('removes a prior world review when reinspection fails before the last floor is checked', async () => {
+  getPreview.mockResolvedValueOnce(Response.json({
+    review_revision: 'models', scenes: [], scene_count: 0,
+    worlds: [{ kind: 'splat', format: 'spz', provenance: 'uploaded', url: link('b') }],
+    floor_plans: [{ name: 'Upper', image_url: link('c') }],
+  }))
+  mount(true)
+  const approval = screen.getByRole('button', { name: 'Approve' })
+  fireEvent.click(await screen.findByText('Render model'))
+  fireEvent.click(screen.getByText('Mark reviewed'))
+  expect(await screen.findByText('1 of 2 reviewed')).toBeVisible()
+  const selector = screen.getByRole('combobox', { name: 'Review scene' })
+  fireEvent.change(selector, { target: { value: '0' } })
+  fireEvent.click(await screen.findByText('Fail model'))
+  expect(await screen.findByText('Protected item unavailable')).toBeVisible()
+  expect(screen.getByText('0 of 2 reviewed')).toBeVisible()
+  fireEvent.change(selector, { target: { value: '1' } })
+  await reviewImage()
+  expect(approval).toBeDisabled()
+  fireEvent.click(await screen.findByText('Render model'))
+  fireEvent.click(screen.getByText('Mark reviewed'))
+  expect(approval).toBeEnabled()
+  expect(submit).not.toHaveBeenCalled()
 })

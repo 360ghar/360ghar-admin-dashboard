@@ -40,7 +40,11 @@ function protectedResource(source: string | null | undefined, tourId: string) {
 }
 
 async function readProtectedMedia(response: Response, model: boolean): Promise<Blob | null> {
-  const length = response.headers.get('content-length')
+  // Fetch has already decoded the stream. CORS may expose the wire length
+  // while hiding Content-Encoding, so a missing encoding is ambiguous there.
+  const encoding = response.headers.get('content-encoding')?.trim().toLowerCase()
+  const identity = encoding === 'identity' || (encoding === undefined && response.type !== 'cors')
+  const length = identity ? response.headers.get('content-length') : null
   const size = length === null ? null : Number(length)
   const maxBytes = (model ? 512 : 96) * 1024 ** 2
   const mime = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase() ?? ''
@@ -58,7 +62,7 @@ async function readProtectedMedia(response: Response, model: boolean): Promise<B
     const { done, value } = await reader.read()
     if (done) break
     total += value.byteLength
-    if (total > (size ?? maxBytes)) {
+    if (total > maxBytes || (size !== null && total > size)) {
       await reader.cancel()
       return null
     }
