@@ -1,3 +1,4 @@
+import { LayoutInspection } from './LayoutInspection'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useAppSelector } from '@/hooks/redux'
@@ -7,7 +8,7 @@ import { useGetTourPreviewQuery } from '../api/toursAdminApi'
 
 const ModelCanvas = lazy(() => import('./ModelCanvas'))
 type World = components['schemas']['PublicTourWorld']
-type Asset = { title: string; url?: string | null; world?: World }
+type Asset = { title: string; url?: string | null; world?: World; floor?: components['schemas']['PublicPlanModel'] }
 type ReviewProps = { id: string; onComplete?: (review: string | null) => void }
 
 /** Keep binaries out of Redux. Reject unknown origins, redirects and oversized responses. */
@@ -82,7 +83,8 @@ function ReviewItems({ id, assets, revision, onComplete }: ReviewProps & { asset
       {assets.map((item, i) => <option key={i} value={i}>{seen.has(i) ? '✓ ' : ''}{item.title}</option>)}
     </select>
     <p>{seen.size} of {assets.length} reviewed</p>
-    <Inspection key={index} id={id} asset={asset} onRead={mark} />
+    {asset.floor ? <LayoutInspection key={index} floor={asset.floor} onRead={mark} /> :
+      <Inspection key={index} id={id} asset={asset} onRead={mark} />}
   </div>
 }
 
@@ -101,6 +103,9 @@ export function Review({ id, onComplete }: ReviewProps) {
   }
   for (const world of currentData.worlds ?? []) {
     assets.push({ title: world.kind + ' · ' + world.format + ' · ' + world.provenance, url: world.url, world })
+  }
+  for (const floor of currentData.plan_models ?? []) {
+    if (floor.rooms.length || floor.walls.length) assets.push({ title: 'Floor ' + floor.floor_index + ' · layout', floor })
   }
   const revision = [currentData.review_revision, requestId, session].join('/')
   return <ReviewItems key={revision} revision={revision} id={id} assets={assets} onComplete={onComplete} />
