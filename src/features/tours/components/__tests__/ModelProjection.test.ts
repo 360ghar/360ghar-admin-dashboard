@@ -1,6 +1,6 @@
 import {
   BufferGeometry, Float32BufferAttribute, InterleavedBuffer, InterleavedBufferAttribute,
-  PerspectiveCamera, Points, Scene, Uint8BufferAttribute, Uint16BufferAttribute,
+  Mesh, MeshBasicMaterial, PlaneGeometry, PerspectiveCamera, Points, Scene, Uint8BufferAttribute, Uint16BufferAttribute,
 } from 'three'
 import { afterEach, expect, it, vi } from 'vitest'
 import { projectModel } from '../ModelProjection'
@@ -33,4 +33,24 @@ it.each([
   preview.draw()
   expect(context.putImageData).toHaveBeenCalledWith(pixels, 0, 0)
   expect([...pixels.data]).toEqual([137, 188, 225, 255])
+})
+
+it('keeps point colours in a mixed mesh and point preview and hides points behind a face', () => {
+  const pixels = { data: new Uint8ClampedArray(12) }
+  const context = { createImageData: () => pixels, putImageData: vi.fn() }
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext')
+    .mockReturnValue(context as unknown as CanvasRenderingContext2D)
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new Float32BufferAttribute([-2, 0, -1, 0, 0, -3], 3))
+  geometry.setAttribute('color', new Uint8BufferAttribute([64, 128, 192, 0, 255, 0], 3, true))
+  const points = new Points(geometry)
+  const plane = new Mesh(new PlaneGeometry(8, 2), new MeshBasicMaterial({ color: 0xff0000 }))
+  plane.position.z = -2
+  const preview = projectModel(new Scene().add(plane, points), new PerspectiveCamera(90, 3))
+  preview.resize(3, 1)
+  preview.draw()
+  expect([...pixels.data.slice(0, 4)]).toEqual([137, 188, 225, 255])
+  expect([...pixels.data.slice(4, 8)]).toEqual([255, 0, 0, 255])
+  expect(points.visible).toBe(true)
+  expect(plane.visible).toBe(true)
 })
