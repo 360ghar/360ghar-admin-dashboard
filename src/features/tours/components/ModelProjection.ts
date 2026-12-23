@@ -1,5 +1,5 @@
 import type { SplatMesh } from '@sparkjsdev/spark'
-import { Color, Line, LineLoop, LineSegments, Matrix4, Mesh, Points, Vector3, type PerspectiveCamera, type Scene } from 'three'
+import { Color, Light, Line, LineLoop, LineSegments, Matrix4, Mesh, Points, Scene, Vector3, type Material, type PerspectiveCamera } from 'three'
 import { SVGRenderer } from 'three/addons/renderers/SVGRenderer.js'
 import { drawFaces, ModelRaster, opacity, ProjectionLimitError } from './ModelRaster'
 
@@ -7,37 +7,78 @@ import { drawFaces, ModelRaster, opacity, ProjectionLimitError } from './ModelRa
 // so we never present a sampled subset as the entire model.
 const maxPoints = 2_000_000
 
+function visible(material: Material | undefined): material is Material {
+  return !!material?.visible && opacity(material, 1) > 0
+}
+
+function hasVisibleMaterial(material: Material | Material[]) {
+  return Array.isArray(material) ? material.some(visible) : visible(material)
+}
+
+// SVGRenderer expands even transparent point clouds and unconditionally drops
+// lines with opacity zero. Project only the drawable objects, sharing geometry.
+function filteredSvgScene(scene: Scene) {
+  const view = new Scene()
+  scene.traverseVisible(node => {
+    if (!(node instanceof Mesh || node instanceof Line || node instanceof Light)) return
+    if (!(node instanceof Light) && !hasVisibleMaterial((node as Mesh | Line).material)) return
+    const copy = node.clone(false)
+    if (copy instanceof Line) {
+      const line = copy as Line
+      if (Array.isArray(line.material)) throw new ProjectionLimitError()
+      if (!line.material.transparent && line.material.opacity !== 1) {
+        line.material = line.material.clone()
+        line.material.opacity = 1
+      }
+    }
+    copy.matrixAutoUpdate = false
+    copy.matrix.copy(node.matrixWorld)
+    view.add(copy)
+  })
+  return view
+}
+
 /** A rotatable CPU projection of the decoded private asset, without a second request. */
 export function projectModel(scene: Scene, camera: PerspectiveCamera, splats?: SplatMesh) {
   const clouds: Points[] = []
   const meshes: Mesh[] = []
+  let hasPoints = false, hasLines = false, filterSvg = false
   if (!splats) {
-    let hasLines = false
     scene.updateMatrixWorld()
     scene.traverseVisible(node => {
+      if (!(node instanceof Points || node instanceof Mesh || node instanceof Line)) return
+      if (node instanceof Points) hasPoints = true
+      const { material } = node as Points | Mesh | Line
+      if (!hasVisibleMaterial(material)) {
+        filterSvg = true
+        return
+      }
       if (node instanceof Points) clouds.push(node as Points)
       if (node instanceof Mesh) meshes.push(node as Mesh)
       if (node instanceof Line) {
         const line = node as Line
-        const materials = Array.isArray(line.material) ? line.material : [line.material]
-        if (!materials.some(material => material.visible)) return
         // Three's SVG projector reads indices in pairs and never closes loops.
         if (line instanceof LineLoop || (line.geometry.index && !(line instanceof LineSegments))) {
           throw new ProjectionLimitError()
         }
+        if (Array.isArray(material) || (!material.transparent && material.opacity !== 1)) filterSvg = true
         hasLines = true
       }
     })
     // Neither the point raster nor the SVG renderer can show this combination faithfully.
     if (hasLines && clouds.length) throw new ProjectionLimitError()
+    if (!hasLines && !clouds.length && !meshes.length) {
+      throw Error(hasPoints ? 'No points to inspect' : 'No visible geometry to inspect')
+    }
   }
-  if (!splats && !clouds.length) {
+  if (!splats && (!hasPoints || hasLines)) {
+    const source = filterSvg ? filteredSvgScene(scene) : scene
     const svg = new SVGRenderer()
     svg.setQuality('low')
     return {
       element: svg.domElement,
       resize: (width: number, height: number) => svg.setSize(width, height),
-      draw: () => svg.render(scene, camera),
+      draw: () => svg.render(source, camera),
     }
   }
 
@@ -73,7 +114,7 @@ export function projectModel(scene: Scene, camera: PerspectiveCamera, splats?: S
       const ranges = Array.isArray(cloud.material) ? groups : [{ start: 0, count, materialIndex: 0 }]
       for (const group of ranges) {
         const material = Array.isArray(cloud.material) ? cloud.material[group.materialIndex ?? 0] : cloud.material
-        if (!material?.visible || (material.transparent && material.opacity <= 0)) continue
+        if (!visible(material)) continue
         tint.set('color' in material && material.color instanceof Color ? material.color : 0xffffff)
         const vertexColor = material.vertexColors ? color : undefined
         const base = tint.getHex()

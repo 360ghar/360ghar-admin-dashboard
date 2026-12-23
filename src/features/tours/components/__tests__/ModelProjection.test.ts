@@ -1,6 +1,6 @@
 import type { SplatMesh } from '@sparkjsdev/spark'
 import {
-  BufferGeometry, Float32BufferAttribute, InterleavedBuffer, InterleavedBufferAttribute,
+  BufferGeometry, Float32BufferAttribute, Group, InterleavedBuffer, InterleavedBufferAttribute,
   BackSide, Color, DoubleSide, Line, LineBasicMaterial, LineLoop, LineSegments, Matrix4, Mesh, MeshBasicMaterial,
   PointsMaterial, PlaneGeometry,
   PerspectiveCamera, Points, Scene, Uint8BufferAttribute, Uint16BufferAttribute, Vector3,
@@ -111,6 +111,55 @@ it('requires WebGL for lines and points even without any mesh, but ignores hidde
   expect(render([line, point])).toEqual([255, 0, 0, 255])
 })
 
+it('ignores transparent line primitives before choosing the point raster or rejecting loops', () => {
+  const point = cloud([0, 0, -1], [255, 0, 0, 255])
+  const material = new LineBasicMaterial({ transparent: true, opacity: 0 })
+  const segments = new LineSegments(lineGeometry(), material)
+  expect(render([segments, point])).toEqual([255, 0, 0, 255])
+  expect(render([new LineLoop(lineGeometry(), material), point])).toEqual([255, 0, 0, 255])
+  material.opacity = 0.25
+  expect(() => render([segments, point])).toThrow(ProjectionLimitError)
+  material.opacity = 0
+  material.transparent = false
+  expect(() => render([segments, point])).toThrow(ProjectionLimitError)
+})
+
+it('draws lines without projecting invisible clouds and keeps zero-opacity opaque lines solid', () => {
+  const points = cloud([0, 0, -1])
+  points.material.opacity = 0
+  const line = new LineSegments(lineGeometry(), new LineBasicMaterial({ opacity: 0 }))
+  const parent = new Group().add(line)
+  parent.position.x = 0.75
+  const scene = new Scene().add(points, parent)
+  const preview = projectModel(scene, new PerspectiveCamera(90, 1))
+  preview.resize(32, 32)
+  preview.draw()
+  expect(preview.element).toBeInstanceOf(SVGElement)
+  const path = preview.element.querySelector('path')
+  expect(path?.getAttribute('style')).toContain('stroke-opacity:1')
+  // At z = -2 the first x, translated from -0.5 to 0.25, maps to 2 SVG units.
+  expect(Number.parseFloat(path?.getAttribute('d')?.slice(1) ?? '')).toBeCloseTo(2)
+  expect(line.material.opacity).toBe(0)
+  expect(line.parent).toBe(parent)
+  expect(points.visible).toBe(true)
+  points.material.transparent = false
+  expect(() => projectModel(scene, new PerspectiveCamera())).toThrow(ProjectionLimitError)
+})
+
+it('does not approve an empty preview when all points are transparent', () => {
+  const points = cloud([0, 0, -1])
+  points.material.opacity = 0
+  expect(() => render([points])).toThrow('No points to inspect')
+})
+
+it('rejects an empty SVG preview of only invisible faces and lines', () => {
+  const line = new LineSegments(lineGeometry(), new LineBasicMaterial({ transparent: true, opacity: 0 }))
+  const mesh = surface(-2, 0xff0000)
+  mesh.material.visible = false
+  const scene = new Scene().add(line, mesh)
+  expect(() => projectModel(scene, new PerspectiveCamera())).toThrow(/No visible geometry/)
+})
+
 it.each([
   ['indexed strip', new Line(lineGeometry().setIndex([0, 1, 2, 3]))],
   ['closed loop', new LineLoop(lineGeometry())],
@@ -123,12 +172,14 @@ it.each([
   ['indexed segments', new LineSegments(lineGeometry().setIndex([0, 1, 2, 3])), 2],
   ['strip', new Line(lineGeometry()), 3],
 ] as const)('preserves all %s in a line-only SVG preview', (_, line, count) => {
+  const clone = vi.spyOn(line, 'clone')
   const preview = projectModel(new Scene().add(line), new PerspectiveCamera(90, 1))
   preview.resize(32, 32)
   preview.draw()
   expect(preview.element).toBeInstanceOf(SVGElement)
   const paths = Array.from(preview.element.querySelectorAll('path'), path => path.getAttribute('d'))
   expect(paths.join('').match(/L/g)).toHaveLength(count)
+  expect(clone).not.toHaveBeenCalled()
 })
 
 it.each(['point', 'face'])('treats opaque %s material and vertex alpha like Three', kind => {
