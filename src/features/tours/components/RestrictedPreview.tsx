@@ -22,6 +22,25 @@ type InspectionProps = { id: string; asset: Asset; onRead: () => void }
 
 const isPoint = (point: unknown) => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite)
 
+// Match app/services/tour_ai/metric_plan.py in the backend.
+const MIN_ROOM_AREA_M2 = 0.1
+const MIN_WALL_LENGTH_M = 0.01
+const OPENING_TOLERANCE_M = 0.001
+
+function hasRoomArea(polygon: [number, number][]) {
+  if (!Array.isArray(polygon) || polygon.length < 3 || !polygon.every(isPoint)) return false
+  // Sum signed triangle areas relative to the first vertex. Translation
+  // reduces rounding error for small rooms far from the plan origin.
+  const [x, z] = polygon[0]
+  let twiceArea = 0
+  for (let i = 1; i < polygon.length - 1; i++) {
+    const a = (polygon[i][0] - x) * (polygon[i + 1][1] - z)
+    const b = (polygon[i][1] - z) * (polygon[i + 1][0] - x)
+    twiceArea += a - b
+  }
+  return Number.isFinite(twiceArea) && Math.abs(twiceArea) / 2 >= MIN_ROOM_AREA_M2
+}
+
 // Empty arrays are valid. Missing arrays or geometry the preview would skip
 // must never turn into an acknowledgement of an empty floor.
 function canInspectLayout(floor: components['schemas']['PublicPlanModel']) {
@@ -29,13 +48,23 @@ function canInspectLayout(floor: components['schemas']['PublicPlanModel']) {
     !Array.isArray(floor.rooms) || !Array.isArray(floor.walls) ||
     (floor.openings !== undefined && !Array.isArray(floor.openings)) ||
     (floor.furniture != null && !Array.isArray(floor.furniture))) return false
-  if (!floor.rooms.every(room => Array.isArray(room?.polygon) && room.polygon.length >= 3 && room.polygon.every(isPoint)) ||
-    !floor.walls.every(wall => isPoint(wall?.a) && isPoint(wall?.b))) return false
-  const walls = new Map(floor.walls.map(wall => [wall.id, wall]))
+  if (!floor.rooms.every(room => hasRoomArea(room?.polygon))) return false
+  const lengths = new Map<string, number>()
+  for (const wall of floor.walls) {
+    if (!isPoint(wall?.a) || !isPoint(wall?.b)) return false
+    const length = Math.hypot(wall.b[0] - wall.a[0], wall.b[1] - wall.a[1])
+    if (!Number.isFinite(length) || length < MIN_WALL_LENGTH_M) return false
+    if (wall.thickness_m !== undefined && (!Number.isFinite(wall.thickness_m) || wall.thickness_m <= 0)) return false
+    // Anonymous walls can be drawn but cannot be referenced by an opening.
+    if (wall.id == null) continue
+    if (typeof wall.id !== 'string' || !wall.id || lengths.has(wall.id)) return false
+    lengths.set(wall.id, length)
+  }
   return (floor.openings ?? []).every(opening => {
-    const wall = walls.get(opening?.wall_id)
-    return wall && opening?.wall_id && (wall.a[0] !== wall.b[0] || wall.a[1] !== wall.b[1]) &&
-      Number.isFinite(opening.offset_m) && Number.isFinite(opening.width_m) && opening.width_m > 0
+    const length = lengths.get(opening?.wall_id)
+    return length !== undefined && Number.isFinite(opening.offset_m) && opening.offset_m >= 0 &&
+      Number.isFinite(opening.width_m) && opening.width_m > 0 &&
+      opening.offset_m + opening.width_m <= length + OPENING_TOLERANCE_M
   }) && (floor.furniture ?? []).every(item =>
     item && [item.x, item.z, item.width_m, item.depth_m, item.yaw_deg ?? 0].every(Number.isFinite) &&
     item.width_m > 0 && item.depth_m > 0)

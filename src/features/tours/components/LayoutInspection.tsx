@@ -32,7 +32,7 @@ export function LayoutInspection({ floor, onRead }: { floor: Floor; onRead: () =
       viewBox={[x - 0.5, y - 0.5, Math.max(...xs) - x + 1, Math.max(...ys) - y + 1].join(' ')}>
       {floor.rooms.map(room => <polygon key={room.id} fill="#e2e8f0" stroke="#94a3b8" strokeWidth={0.04}
         points={room.polygon.map(([px, pz]) => px + ',' + -pz).join(' ')} />)}
-      {floor.walls.map((w, index) => <line key={w.id ?? index} x1={w.a[0]} y1={-w.a[1]} x2={w.b[0]} y2={-w.b[1]}
+      {floor.walls.map((w, index) => <line key={w.id == null ? 'index:' + index : 'wall:' + w.id} x1={w.a[0]} y1={-w.a[1]} x2={w.b[0]} y2={-w.b[1]}
         stroke="#334155" strokeWidth={w.thickness_m ?? 0.1} />)}
       {floor.openings?.map(o => {
         const wall = walls.get(o.wall_id)

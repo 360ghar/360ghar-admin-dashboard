@@ -274,6 +274,69 @@ it.each([
   expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled()
 })
 
+const wall = { id: 'w', a: [1, 1], b: [4, 1] }
+const opening = { id: 'o', kind: 'window', wall_id: 'w', offset_m: 1, width_m: 1 }
+
+it.each([
+  { problem: 'zero-length wall', walls: [{ ...wall, b: [1, 1] }] },
+  { problem: 'wall under one centimetre', walls: [{ a: [0, 0], b: [0.0099, 0] }] },
+  { problem: 'zero thickness', walls: [{ ...wall, thickness_m: 0 }] },
+  { problem: 'negative thickness', walls: [{ ...wall, thickness_m: -0.1 }] },
+  { problem: 'non-numeric thickness', walls: [{ ...wall, thickness_m: '0.1' }] },
+  { problem: 'ambiguous wall id', walls: [wall, { ...wall, b: [1, 3] }], openings: [opening] },
+  { problem: 'opening beyond wall', walls: [wall], openings: [{ ...opening, offset_m: 10 }] },
+  { problem: 'opening past the millimetre tolerance', walls: [wall], openings: [{ ...opening, offset_m: 2.0011 }] },
+  { problem: 'opening starts before wall', walls: [wall], openings: [{ ...opening, offset_m: -1 }] },
+  { problem: 'coincident vertices', rooms: [{ id: 'r', polygon: [[1, 1], [1, 1], [1, 1]] }] },
+  { problem: 'collinear room', rooms: [{ id: 'r', polygon: [[1, 1], [2, 2], [3, 3]] }] },
+  { problem: 'room under 0.1 square metres', rooms: [{ id: 'r', polygon: [[0, 0], [1, 0], [0, 0.199]] }] },
+  { problem: 'zero-area room next to visible wall', walls: [wall], rooms: [{ id: 'r', polygon: [[0, 0], [2, 2], [0, 2], [2, 0]] }] },
+  { problem: 'invalid coordinate', walls: [{ ...wall, b: [null, 3] }] },
+  { problem: 'invalid furniture size', furniture: [{ x: 1, z: 2, width_m: 0, depth_m: 1 }] },
+])('blocks review of a layout with $problem', async ({ problem: _problem, ...geometry }) => {
+  getPreview.mockResolvedValueOnce(Response.json({
+    review_revision: 'invalid', scene_count: 0, plan_models: [{ ...emptyFloor, ...geometry }],
+  }))
+  mount(true)
+  expect(await screen.findByText('Incomplete review')).toBeVisible()
+  expect(screen.queryByText('Mark reviewed')).toBeNull()
+  expect(screen.queryByText('Confirm empty layout')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled()
+})
+
+it('renders a clockwise closed room and multiple unnamed walls with default or explicit thickness', async () => {
+  const floor = {
+    ...emptyFloor,
+    rooms: [{ id: 'r', polygon: [[1, 1], [1, 3], [4, 3], [4, 1], [1, 1]] }],
+    walls: [{ a: [1, 1], b: [1, 3] }, { id: null, a: [1, 3], b: [4, 3], thickness_m: 0.2 }, { ...wall, id: '0' }],
+    openings: [{ ...opening, wall_id: '0', offset_m: 2 }],
+  }
+  getPreview.mockResolvedValueOnce(Response.json({ review_revision: 'valid', scene_count: 0, plan_models: [floor] }))
+  mount(true)
+  const layout = await screen.findByRole('img', { name: 'Floor layout for moderation' })
+  const lines = layout.querySelectorAll('line')
+  expect(lines).toHaveLength(4)
+  expect(lines[0]).toHaveAttribute('stroke-width', '0.1')
+  expect(lines[1]).toHaveAttribute('stroke-width', '0.2')
+  fireEvent.click(screen.getByText('Mark reviewed'))
+  expect(screen.getByRole('button', { name: 'Approve' })).toBeEnabled()
+})
+
+it('accepts the backend wall length, room area and opening tolerance boundaries', async () => {
+  const floor = {
+    ...emptyFloor,
+    rooms: [{ id: 'r', polygon: [[0, 0], [1, 0], [0, 0.2]] }],
+    walls: [{ a: [0, 0], b: [0.01, 0] }, wall],
+    openings: [{ ...opening, offset_m: 2.001 }],
+  }
+  getPreview.mockResolvedValueOnce(Response.json({ review_revision: 'boundary', scene_count: 0, plan_models: [floor] }))
+  mount(true)
+  const layout = await screen.findByRole('img', { name: 'Floor layout for moderation' })
+  expect(layout.querySelectorAll('line')).toHaveLength(3)
+  fireEvent.click(screen.getByText('Mark reviewed'))
+  expect(screen.getByRole('button', { name: 'Approve' })).toBeEnabled()
+})
+
 it('streams an image with no Content-Length and checks its actual bytes', async () => {
   media.mockResolvedValueOnce(new Response('abc', { headers: { 'content-type': 'image/webp' } }))
   const { done } = mount()
