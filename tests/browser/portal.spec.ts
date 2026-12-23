@@ -326,6 +326,11 @@ test('CRM queues open a customer journey and record a follow-up', async ({ page 
   await page.screenshot({ path: screenshotDir + '/customer-overview.png' })
   await page.getByText('High intent · unassigned').click()
   await expect(page).toHaveURL(/queue=Priority/)
+  for (const name of ['Select page', 'Select Test Customer']) {
+    const checkbox = page.getByRole('checkbox', {name, exact: true})
+    await checkbox.press('Space')
+    await expect(checkbox).toBeFocused()
+  }
   await page.getByRole('link', {name:'Test Customer'}).click()
   await expect(page.getByText('User 360°')).toBeVisible()
   await page.screenshot({ path: screenshotDir + '/customer-profile.png' })

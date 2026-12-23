@@ -174,6 +174,10 @@ export function Action({
               validation.setError('root', { message: String(issue.path[0]) + ' · ' + issue.message })
               return
             }
+            if (download && !globalThis.crypto?.subtle) {
+              validation.setError('root', { message: 'Open the dashboard over HTTPS to export securely.' })
+              return
+            }
             const file = download ? JSON.stringify(download, null, 2) : undefined
             const submit = async () => {
               let reason = parsed.data.reason

@@ -2,7 +2,7 @@ import { pageOffset } from './pagination'
 import { DataTable } from '@/components/ui/data-table'
 import type { ColumnDef } from '@tanstack/react-table'
 import { Leads } from './Leads'
-import { useState } from 'react'
+import { createContext, useContext, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
@@ -69,40 +69,47 @@ function Pipeline({ rows }: { rows: Person[] }) {
     </div>
   )
 }
-function CustomerTable({
-  rows,
-  ids,
-  selected,
-  cols,
-  choose,
-}: {
+type Selection = {
   rows: Person[]
   ids: number[]
   selected: Person[]
-  cols: string[]
   choose: (ids: number[]) => void
-}) {
-  // Select by customer ID so a background resort cannot change the action targets.
+}
+const SelectionContext = createContext<Selection | null>(null)
+function useSelection() {
+  const selection = useContext(SelectionContext)
+  if (!selection) throw new Error('Selection requires a customer table')
+  return selection
+}
+// Stable renderer types preserve keyboard focus when the selection changes.
+const selectionColumn: ColumnDef<Person> = {
+  id: 'select',
+  header: function SelectPage() {
+    const { rows, selected, choose } = useSelection()
+    return (
+      <input
+        aria-label="Select page"
+        type="checkbox"
+        checked={!!rows.length && selected.length === rows.length}
+        onChange={(e) => choose(e.target.checked ? rows.map((p) => p.id) : [])}
+      />
+    )
+  },
+  cell: function SelectCustomer({ row: { original: p } }) {
+    const { ids, choose } = useSelection()
+    return (
+      <input
+        type="checkbox"
+        aria-label={'Select ' + personName(p)}
+        checked={ids.includes(p.id)}
+        onChange={(e) => choose(e.target.checked ? [...ids, p.id] : ids.filter((id) => id !== p.id))}
+      />
+    )
+  },
+}
+function CustomerTable({ cols, ...selection }: Selection & { cols: string[] }) {
   const definitions: ColumnDef<Person>[] = [
-    {
-      id: 'select',
-      header: () => (
-        <input
-          aria-label="Select page"
-          type="checkbox"
-          checked={!!rows.length && selected.length === rows.length}
-          onChange={(e) => choose(e.target.checked ? rows.map((p) => p.id) : [])}
-        />
-      ),
-      cell: ({ row: { original: p } }) => (
-        <input
-          type="checkbox"
-          aria-label={'Select ' + personName(p)}
-          checked={ids.includes(p.id)}
-          onChange={(e) => choose(e.target.checked ? [...ids, p.id] : ids.filter((id) => id !== p.id))}
-        />
-      ),
-    },
+    selectionColumn,
     {
       id: 'customer',
       header: 'Customer',
@@ -128,7 +135,11 @@ function CustomerTable({
       },
     })),
   ]
-  return <DataTable columns={definitions} data={rows} maxHeightClassName="max-h-[65vh]" />
+  return (
+    <SelectionContext.Provider value={selection}>
+      <DataTable columns={definitions} data={selection.rows} maxHeightClassName="max-h-[65vh]" />
+    </SelectionContext.Provider>
+  )
 }
 function useDirectoryPreferences() {
   const { user } = useUserRole()

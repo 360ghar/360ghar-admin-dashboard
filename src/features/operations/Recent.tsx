@@ -121,7 +121,7 @@ export function Recent({ assigned }: { assigned: boolean }) {
                     (key === 'overdue' && totals[key] > 0 ? 'text-destructive' : '')
                   }
                 >
-                  {totals[key]}
+                  {totals[key] ?? '—'}
                 </span>
               </Link>
             ))}

@@ -37,7 +37,7 @@ export function Overview() {
     skipPollingIfUnfocused: true,
   })
   const data = query.currentData
-  const peak = Math.max(1, ...(data?.series ?? []).map((r) => r.customers))
+  const peak = Math.max(1, ...(data?.series ?? []).map((r) => Math.max(r.customers, r.signups)))
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap gap-3 justify-between items-center">
