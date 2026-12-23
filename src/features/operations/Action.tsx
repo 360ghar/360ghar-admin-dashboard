@@ -104,7 +104,19 @@ export function Action({
     toast({ title: getErrorMessage(error), variant: 'destructive' })
   }
   const a = cmd.action
-  const { data } = ops.useOperationsQuery({ section: 'access' })
+  const permissions = ops.useOperationsQuery({ section: 'access' })
+  const data = permissions.currentData
+  if (permissions.isError)
+    return (
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={permissions.isFetching}
+        onClick={() => void permissions.refetch()}
+      >
+        Retry permissions
+      </Button>
+    )
   if (!data?.access) return null
   const { access, rules, agents, crm } = data
   const agent = access.role === 'agent'
