@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
+import { LoadingState } from '@/components/ui/loading-state'
+import { ErrorState } from '@/components/ui/error-state'
 import { formatNumber, formatCurrency } from '@/lib/format'
 import type { Person } from './api'
 export const field = 'min-h-10 rounded-md border bg-background px-3 py-2 text-sm max-w-full'
@@ -57,14 +58,9 @@ export function budget(p: Person) {
 }
 export function Pending({ query }: { query: { isError: boolean; refetch: () => unknown } }) {
   return query.isError ? (
-    <div role="alert" className={panel}>
-      Couldn’t load this section.{' '}
-      <Button variant="outline" onClick={() => void query.refetch()}>
-        Retry
-      </Button>
-    </div>
+    <ErrorState size="sm" onRetry={() => void query.refetch()} />
   ) : (
-    <Skeleton className="h-36 w-full" aria-label="Loading customer data" />
+    <LoadingState rows={2} text="Loading customer data" />
   )
 }
 export function Choice({

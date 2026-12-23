@@ -81,6 +81,9 @@ type Profile = {
   picks: { id: number; title: string; interactions: number }[]
 }
 type Params = Record<string, string | number | undefined>
+export const customerLists = (['User', 'Agent', 'Property', 'Booking', 'Visit', 'Swipe'] as const)
+  .map(type => ({ type, id: 'LIST' }))
+
 export const customers = api.injectEndpoints({
   endpoints: (b) => ({
     callbacks: b.query<
@@ -107,29 +110,30 @@ export const customers = api.injectEndpoints({
       number
     >({
       query: (days) => ({ url: '/customers/overview', params: { days } }),
-      providesTags: ['User'],
+      providesTags: customerLists,
     }),
     customerReports: b.query<Record<string, Record<string, number | string>[]>, number>({
       query: (days) => ({ url: '/customers/reports', params: { days } }),
-      providesTags: ['User'],
+      providesTags: customerLists,
     }),
     directory: b.query<Person[], Params>({
       query: (params) => ({ url: '/customers/directory', params }),
-      providesTags: ['User'],
+      providesTags: customerLists,
       keepUnusedDataFor: 0,
     }),
     customerProfile: b.query<Profile, number>({
       query: (id) => '/customers/profile/' + id,
-      providesTags: (_, __, id) => [{ type: 'User', id }],
+      providesTags: (_, __, id) => [...customerLists, { type: 'User', id }],
       keepUnusedDataFor: 0,
     }),
     timeline: b.query<Entry[], Params>({
       query: (params) => ({ url: '/customers/activity', params }),
+      providesTags: customerLists,
       keepUnusedDataFor: 0,
     }),
     customerAudit: b.query<Change[], Params>({
       query: (params) => ({ url: '/customers/audit', params }),
-      providesTags: ['User'],
+      providesTags: customerLists,
       keepUnusedDataFor: 0,
     }),
     brief: b.mutation<{ summary: string }, number>({

@@ -1,3 +1,4 @@
+import { customerLists } from '../customers/api'
 import { api } from '@/store/api'
 import type { components } from '@/lib/api/schema.gen'
 export type Command = components['schemas']['Operation']
@@ -126,7 +127,12 @@ export const ops = api.injectEndpoints({
   endpoints: (b) => ({
     operations: b.query<Data, string>({
       query: (path) => '/operations/' + path,
-      providesTags: ['User'],
+      providesTags: data => [
+        ...customerLists,
+        ...(['FlatmatesReport', 'BlogPost', 'BugReport', 'PmMaintenanceRequest', 'PmRentCharge', 'PmRentPayment', 'PmExpense'] as const).map(type => ({ type, id: 'LIST' })),
+        ...(data?.person ? [{ type: 'User' as const, id: data.person.id }] : []),
+        ...(data?.listing ? [{ type: 'Property' as const, id: data.listing.id }] : []),
+      ],
       keepUnusedDataFor: 0,
     }),
     operate: b.mutation<{ id: number; items?: Row[]; summary?: string }, Command>({
