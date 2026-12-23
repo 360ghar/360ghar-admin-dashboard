@@ -18,6 +18,69 @@ import { getErrorMessage } from '@/lib/errors'
 import { useToast } from '@/hooks/use-toast'
 import { field } from '../customers/shared'
 import { ops, url, type Command, type Row } from './api'
+function actionFields(cmd: Omit<Command, 'reason'>, row?: Row) {
+  const select = (name: string, options: string[]) => (
+    <label className="grid gap-1 capitalize">
+      {name}
+      <select
+        defaultValue={
+          name === 'category' ? cmd.category : name === 'status' ? (row?.status ?? undefined) : undefined
+        }
+        name={name}
+        className={field}
+      >
+        {options.map((o) => (
+          <option key={o}>{o}</option>
+        ))}
+      </select>
+    </label>
+  )
+  const num = (key: string, name: string, val?: number | null, min = 0, max = 100000) => (
+    <label className="grid gap-1">
+      {name}
+      <input
+        className={field}
+        type="number"
+        required
+        name={key}
+        min={min}
+        max={max}
+        defaultValue={val ?? min}
+      />
+    </label>
+  )
+
+  return { select, num }
+}
+function parseOperation(cmd: Omit<Command, 'reason'>, fields: FormData) {
+  const input: Record<string, unknown> = { ...cmd }
+  fields.forEach((v, k) => {
+    if (typeof v !== 'string' || !v) return
+    input[k] =
+      k === 'due'
+        ? localInputToServerTimestamp(v)
+        : [
+              'capacity',
+              'monthly_target',
+              'commission_bps',
+              'sla_hours',
+              'inactivity_days',
+              'priority_score',
+              'agent',
+            ].includes(k)
+          ? Number(v)
+          : v
+  })
+  if (cmd.action === 'Grant') input.modules = fields.getAll('modules')
+  return operationSchema.safeParse(input)
+}
+function downloadFile(file: string) {
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([file], { type: 'application/json' }))
+  link.download = 'operations.json'
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+}
 export function Action({
   cmd,
   label,
@@ -50,36 +113,7 @@ export function Action({
     return null
   if (a === 'Review' && !can('review')) return null
   if (a === 'Export' && (!can('export') || !crm.includes('Export'))) return null
-  const select = (name: string, options: string[]) => (
-    <label className="grid gap-1 capitalize">
-      {name}
-      <select
-        defaultValue={
-          name === 'category' ? cmd.category : name === 'status' ? (row?.status ?? undefined) : undefined
-        }
-        name={name}
-        className={field}
-      >
-        {options.map((o) => (
-          <option key={o}>{o}</option>
-        ))}
-      </select>
-    </label>
-  )
-  const num = (key: string, name: string, val?: number | null, min = 0, max = 100000) => (
-    <label className="grid gap-1">
-      {name}
-      <input
-        className={field}
-        type="number"
-        required
-        name={key}
-        min={min}
-        max={max}
-        defaultValue={val ?? min}
-      />
-    </label>
-  )
+  const { select, num } = actionFields(cmd, row)
   const review = ['Approval', 'Payment review'].includes(row?.category || '')
   return (
     <Dialog
@@ -122,26 +156,7 @@ export function Action({
             if (state.isLoading || preparing) return
             validation.clearErrors()
             const fields = new FormData(e.currentTarget)
-            const input: Record<string, unknown> = { ...cmd }
-            fields.forEach((v, k) => {
-              if (typeof v !== 'string' || !v) return
-              input[k] =
-                k === 'due'
-                  ? localInputToServerTimestamp(v)
-                  : [
-                        'capacity',
-                        'monthly_target',
-                        'commission_bps',
-                        'sla_hours',
-                        'inactivity_days',
-                        'priority_score',
-                        'agent',
-                      ].includes(k)
-                    ? Number(v)
-                    : v
-            })
-            if (a === 'Grant') input.modules = fields.getAll('modules')
-            const parsed = operationSchema.safeParse(input)
+            const parsed = parseOperation(cmd, fields)
             if (!parsed.success) {
               const issue = parsed.error.issues[0]
               validation.setError('root', { message: String(issue.path[0]) + ' · ' + issue.message })
@@ -164,11 +179,7 @@ export function Action({
               .then(() => {
                 if (a === 'Ask') return
                 if (file) {
-                  const link = document.createElement('a')
-                  link.href = URL.createObjectURL(new Blob([file], { type: 'application/json' }))
-                  link.download = 'operations.json'
-                  link.click()
-                  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+                  downloadFile(file)
                 }
                 toast({ title: label + ' · saved' })
                 set(false)
