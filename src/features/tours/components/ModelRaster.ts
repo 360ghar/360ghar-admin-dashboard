@@ -1,4 +1,5 @@
-import { BackSide, Color, DoubleSide, Matrix4, NormalBlending, Vector4, type Material, type Mesh } from 'three'
+import { BackSide, Color, DoubleSide, Matrix4, Vector4, type Material, type Mesh } from 'three'
+import { opacity, visible } from './ModelVisibility'
 
 // Limit memory explicitly. A partial drawing must never pass as a complete inspection.
 export class ProjectionLimitError extends Error {
@@ -111,14 +112,6 @@ export class ModelRaster {
   }
 }
 
-export function opacity(material: Material, alpha: number) {
-  const value = material.opacity * alpha
-  if (material.alphaTest > 0 && value < material.alphaTest) return 0
-  // Three tests the combined alpha before its OPAQUE shader forces a solid fragment.
-  const opaque = !material.transparent && material.blending === NormalBlending && !material.alphaToCoverage
-  return opaque ? 1 : value
-}
-
 class Vertex {
   p = new Vector4()
   color = new Color()
@@ -228,7 +221,7 @@ export function drawFaces(meshes: Mesh[], view: Matrix4, frame: ModelRaster) {
     const ranges = Array.isArray(mesh.material) ? groups : [{ start: 0, count, materialIndex: 0 }]
     for (const group of ranges) {
       const material = Array.isArray(mesh.material) ? mesh.material[group.materialIndex ?? 0] : mesh.material
-      if (!material?.visible || (material.transparent && material.opacity <= 0)) continue
+      if (!visible(material)) continue
       const end = Math.min(count, group.start + group.count, drawRange.start + drawRange.count)
       const start = Math.max(0, group.start, drawRange.start)
       if (end <= start) continue

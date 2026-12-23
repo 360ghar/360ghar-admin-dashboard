@@ -1,35 +1,85 @@
 import type { SplatMesh } from '@sparkjsdev/spark'
-import { Color, Light, Line, LineLoop, LineSegments, Matrix4, Mesh, Points, Scene, Vector3, type Material, type PerspectiveCamera } from 'three'
+import { Color, InstancedMesh, InterleavedBufferAttribute, Light, Line, LineLoop, LineSegments, Matrix4, Mesh, Points, Scene, Vector3, type Material, type PerspectiveCamera } from 'three'
 import { SVGRenderer } from 'three/addons/renderers/SVGRenderer.js'
-import { drawFaces, ModelRaster, opacity, ProjectionLimitError } from './ModelRaster'
+import { drawFaces, ModelRaster, ProjectionLimitError } from './ModelRaster'
+import { hasVisibleMaterial, opacity, visible } from './ModelVisibility'
 
 // Five float32s per point (RGB24 fits exactly). Require WebGL above 40 MB
 // so we never present a sampled subset as the entire model.
 const maxPoints = 2_000_000
 
-function visible(material: Material | undefined): material is Material {
-  return !!material?.visible && opacity(material, 1) > 0
+// SVGRenderer builds and sorts a pool of JS objects on every draw. Three r187's
+// Projector reads raw arrays without applying strides, ignores drawRange
+// and visits repeated groups and shared geometry once per occurrence.
+function checkSvgBudget(meshes: Mesh[], lines: Line[], lights: number) {
+  let positions = 65_536, primitives = 16_384, groups = 16_384, auxiliary = 262_144
+  function spend(left: number, count: number) {
+    if (!Number.isSafeInteger(count) || count < 0 || count > left) throw new ProjectionLimitError()
+    return left - count
+  }
+  function visits(attribute: { count: number; array: ArrayLike<number> }, stride: number) {
+    if (attribute instanceof InterleavedBufferAttribute) throw new ProjectionLimitError()
+    const { count, array } = attribute
+    if (!Number.isSafeInteger(count) || count < 0 || !Number.isSafeInteger(array.length) || array.length < 0) {
+      throw new ProjectionLimitError()
+    }
+    return Math.max(count, Math.ceil(array.length / stride))
+  }
+  for (const objects of [meshes, lines]) for (const object of objects) {
+    const geometry = object.geometry
+    const { position, color, normal, uv } = geometry.attributes
+    if (!position) throw new ProjectionLimitError()
+    const vertices = visits(position, 3)
+    positions = spend(positions, vertices)
+    const count = geometry.index ? visits(geometry.index, 1) : vertices
+    if (color) auxiliary = spend(auxiliary, visits(color, 3))
+    if (object instanceof Line) {
+      // Indexed strips and loops have already been refused.
+      const segments = object instanceof LineSegments ? Math.ceil(count / 2) : Math.max(0, count - 1)
+      primitives = spend(primitives, segments)
+      continue
+    }
+    if (normal) auxiliary = spend(auxiliary, visits(normal, 3))
+    if (uv) auxiliary = spend(auxiliary, visits(uv, 2))
+    auxiliary = spend(auxiliary, vertices * (geometry.morphAttributes.position?.length ?? 0))
+    let faces = Math.ceil(count / 3)
+    if (geometry.groups.length) {
+      groups = spend(groups, geometry.groups.length)
+      faces = 0
+      for (const group of geometry.groups) {
+        if (!group || !Number.isSafeInteger(group.start) || group.start < 0 ||
+          !Number.isSafeInteger(group.count) || group.count < 0 || group.count > count - group.start) {
+          throw new ProjectionLimitError()
+        }
+        faces += Math.ceil(group.count / 3)
+      }
+    }
+    primitives = spend(primitives, faces)
+    auxiliary = spend(auxiliary, faces * lights)
+  }
 }
 
-function hasVisibleMaterial(material: Material | Material[]) {
-  return Array.isArray(material) ? material.some(visible) : visible(material)
+// SVGRenderer uses the raw opacity, even for opaque materials and hidden groups.
+function svgMaterial(material: Material) {
+  const alpha = material.visible ? opacity(material, 1) : 0
+  if (alpha === material.opacity) return material
+  const copy = material.clone()
+  copy.opacity = alpha
+  return copy
 }
 
-// SVGRenderer expands even transparent point clouds and unconditionally drops
-// lines with opacity zero. Project only the drawable objects, sharing geometry.
+// SVGRenderer expands even transparent point clouds. Project only the drawable
+// objects, sharing geometry and preserving the source materials for WebGL.
 function filteredSvgScene(scene: Scene) {
   const view = new Scene()
   scene.traverseVisible(node => {
     if (!(node instanceof Mesh || node instanceof Line || node instanceof Light)) return
     if (!(node instanceof Light) && !hasVisibleMaterial((node as Mesh | Line).material)) return
     const copy = node.clone(false)
-    if (copy instanceof Line) {
-      const line = copy as Line
-      if (Array.isArray(line.material)) throw new ProjectionLimitError()
-      if (!line.material.transparent && line.material.opacity !== 1) {
-        line.material = line.material.clone()
-        line.material.opacity = 1
-      }
+    if (copy instanceof Line || copy instanceof Mesh) {
+      const drawable = copy as Line | Mesh
+      const { material } = drawable
+      drawable.material = Array.isArray(material) ? material.map(svgMaterial) : svgMaterial(material)
     }
     copy.matrixAutoUpdate = false
     copy.matrix.copy(node.matrixWorld)
@@ -42,10 +92,12 @@ function filteredSvgScene(scene: Scene) {
 export function projectModel(scene: Scene, camera: PerspectiveCamera, splats?: SplatMesh) {
   const clouds: Points[] = []
   const meshes: Mesh[] = []
-  let hasPoints = false, hasLines = false, filterSvg = false
+  const lines: Line[] = []
+  let hasPoints = false, filterSvg = false, lights = 0
   if (!splats) {
     scene.updateMatrixWorld()
     scene.traverseVisible(node => {
+      if (node instanceof Light) lights++
       if (!(node instanceof Points || node instanceof Mesh || node instanceof Line)) return
       if (node instanceof Points) hasPoints = true
       const { material } = node as Points | Mesh | Line
@@ -53,7 +105,13 @@ export function projectModel(scene: Scene, camera: PerspectiveCamera, splats?: S
         filterSvg = true
         return
       }
-      if (node instanceof Points) clouds.push(node as Points)
+      if (node instanceof Points) {
+        clouds.push(node as Points)
+        return
+      }
+      // Neither CPU renderer applies per-instance transforms.
+      if (node instanceof InstancedMesh) throw new ProjectionLimitError()
+      if (Array.isArray(material) || opacity(material, 1) !== material.opacity) filterSvg = true
       if (node instanceof Mesh) meshes.push(node as Mesh)
       if (node instanceof Line) {
         const line = node as Line
@@ -61,17 +119,18 @@ export function projectModel(scene: Scene, camera: PerspectiveCamera, splats?: S
         if (line instanceof LineLoop || (line.geometry.index && !(line instanceof LineSegments))) {
           throw new ProjectionLimitError()
         }
-        if (Array.isArray(material) || (!material.transparent && material.opacity !== 1)) filterSvg = true
-        hasLines = true
+        if (Array.isArray(material)) throw new ProjectionLimitError()
+        lines.push(line)
       }
     })
     // Neither the point raster nor the SVG renderer can show this combination faithfully.
-    if (hasLines && clouds.length) throw new ProjectionLimitError()
-    if (!hasLines && !clouds.length && !meshes.length) {
+    if (lines.length && clouds.length) throw new ProjectionLimitError()
+    if (!lines.length && !clouds.length && !meshes.length) {
       throw Error(hasPoints ? 'No points to inspect' : 'No visible geometry to inspect')
     }
   }
-  if (!splats && (!hasPoints || hasLines)) {
+  if (!splats && !clouds.length) {
+    checkSvgBudget(meshes, lines, lights)
     const source = filterSvg ? filteredSvgScene(scene) : scene
     const svg = new SVGRenderer()
     svg.setQuality('low')

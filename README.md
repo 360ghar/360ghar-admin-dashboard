@@ -180,9 +180,13 @@ Open **Admin Tools > 360 Tours** in the sidebar. `/tours` opens the jobs page.
     4,194,304 translucent fragments. For meshes mixed with points, each draw
     allows 131,072 triangles including extra triangles from clipping, and
     4,194,304 pixel tests across all clipped triangle bounding boxes.
-  - Models that mix points and lines, contain line loops or use indexed
-    line strips also require WebGL. Without points, the SVG preview supports
-    line segments and non-indexed line strips.
+  - Use WebGL for instanced meshes, models with both visible points and
+    visible lines, line loops or indexed line strips. The SVG preview needs
+    separate attribute buffers. It supports line segments and non-indexed
+    line strips. Across the model, it accepts up to 16,384
+    triangles and line segments combined, 65,536 positions, 16,384 geometry
+    groups and 262,144 operations on other attributes, morph targets and lights.
+    A repeated mesh counts each time it appears.
 
 ### Blog & Content (Admin Only)
 - **Posts**: Create/edit blog posts with categories and tags

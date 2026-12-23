@@ -152,6 +152,53 @@ it('does not approve an empty preview when all points are transparent', () => {
   expect(() => render([points])).toThrow('No points to inspect')
 })
 
+function svgStyles(...objects: Array<Points | Mesh>) {
+  const preview = projectModel(new Scene().add(...objects), new PerspectiveCamera(90, 1))
+  expect(preview.element).toBeInstanceOf(SVGElement)
+  preview.resize(32, 32)
+  preview.draw()
+  return Array.from(preview.element.querySelectorAll('path'), path => path.getAttribute('style'))
+}
+
+it.each(['transparent', 'hidden'])('uses SVG for a mesh beside a %s point cloud', reason => {
+  const points = cloud([0, 0, -1])
+  if (reason === 'transparent') points.material.opacity = 0
+  else points.material.visible = false
+  const mesh = surface(-2, 0x00ff00)
+  const styles = svgStyles(points, mesh)
+  expect(styles).toEqual([expect.stringContaining('fill-opacity:1')])
+  expect(points.material.visible).toBe(reason !== 'hidden')
+  expect(points.material.opacity).toBe(reason === 'transparent' ? 0 : 1)
+})
+
+it.each([0, 0.375])('draws an opaque mesh with source opacity %s as solid SVG', value => {
+  const mesh = surface(-2, 0xff0000)
+  const original = mesh.material
+  original.opacity = value
+  expect(svgStyles(mesh)).toEqual([expect.stringContaining('fill-opacity:1')])
+  expect(mesh.material).toBe(original)
+  expect(original.opacity).toBe(value)
+  expect(original.transparent).toBe(false)
+})
+
+it('preserves transparent material groups when correcting an opaque SVG face', () => {
+  const solid = new MeshBasicMaterial({ color: 0xff0000, opacity: 0 })
+  const glass = new MeshBasicMaterial({ color: 0x00ff00, transparent: true, opacity: 0.375 })
+  const materials = [solid, glass]
+  const mesh = new Mesh(new PlaneGeometry(1, 1), materials)
+  mesh.geometry.addGroup(0, 3, 0)
+  mesh.geometry.addGroup(3, 3, 1)
+  mesh.position.z = -2
+  expect(svgStyles(mesh)).toEqual(expect.arrayContaining([
+    expect.stringContaining('fill-opacity:1'),
+    expect.stringContaining('fill-opacity:0.375'),
+  ]))
+  expect(mesh.material).toBe(materials)
+  expect(materials[0]).toBe(solid)
+  expect(materials[1]).toBe(glass)
+  expect([solid.opacity, glass.opacity]).toEqual([0, 0.375])
+})
+
 it('rejects an empty SVG preview of only invisible faces and lines', () => {
   const line = new LineSegments(lineGeometry(), new LineBasicMaterial({ transparent: true, opacity: 0 }))
   const mesh = surface(-2, 0xff0000)
@@ -202,7 +249,8 @@ it.each(['point', 'face'])('treats opaque %s material and vertex alpha like Thre
   front.material.alphaTest = 0.25
   expect(render([front, rear])).toEqual([64, 191, 0, 255])
   front.material.opacity = 0
-  expect(render([front, rear])).toEqual([0, 255, 0, 255])
+  // Keep this pixel check on the raster with a drawable point beyond the far plane.
+  expect(render([front, rear, cloud()])).toEqual([0, 255, 0, 255])
 })
 
 it('composites a translucent face once across the shared edge and preserves front and rear points', () => {

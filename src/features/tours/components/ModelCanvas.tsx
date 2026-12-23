@@ -2,7 +2,7 @@ import type { SparkRenderer, SplatMesh } from '@sparkjsdev/spark';
 import type { components } from '@/lib/api/schema.gen';
 import { useEffect, useRef, useState } from 'react';
 import {
-  Box3,
+  type Box3,
   type BufferGeometry,
   type Material,
   HemisphereLight,
@@ -19,6 +19,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { visibleBounds } from './ModelVisibility';
 type World = components['schemas']['PublicTourWorld'];
 function disposeModel(model: Object3D) {
   model.traverse(child => {
@@ -64,7 +65,12 @@ async function openModel(world: World, renderer: WebGLRenderer | undefined, scen
       const object = result.scene;
       object.applyMatrix4(transform);
       scene.add(object);
-      return { box: new Box3().setFromObject(object), dispose: () => disposeModel(object) };
+      try {
+        return { box: visibleBounds(object), dispose: () => disposeModel(object) };
+      } catch (error) {
+        disposeModel(object);
+        throw error;
+      }
     } finally {
       draco.dispose();
     }
