@@ -1,5 +1,5 @@
 import {
-  BoxGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Points,
+  BoxGeometry, BufferGeometry, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Points,
   PointsMaterial, Scene, Vector3,
 } from 'three'
 import { expect, it } from 'vitest'
@@ -26,10 +26,72 @@ it('frames the transformed visible mesh without distant transparent or hidden ge
 
 it('frames every instance in WebGL mode without changing local geometry bounds', () => {
   const mesh = new InstancedMesh(new BoxGeometry(2, 2, 2), new MeshBasicMaterial(), 2)
+  mesh.geometry.computeBoundingBox()
+  const local = mesh.geometry.boundingBox
+  expect(local).not.toBeNull()
   mesh.setMatrixAt(1, new Matrix4().makeTranslation(6, 0, 0))
   mesh.position.y = 1
   const box = visibleBounds(mesh)
   expect(box.min.toArray()).toEqual([-1, 0, -1])
   expect(box.max.toArray()).toEqual([7, 2, 1])
-  expect(mesh.boundingBox?.min.toArray()).toEqual([-1, -1, -1])
+  expect(mesh.geometry.boundingBox).toBe(local)
+  expect(local?.min.toArray()).toEqual([-1, -1, -1])
+  expect(local?.max.toArray()).toEqual([1, 1, 1])
+})
+
+function grouped(indexed: boolean) {
+  const geometry = new BufferGeometry()
+  // The two outer triangles share the visible material but lie outside drawRange.
+  const offsets = [-400, 0, 600, -700, 50, 400]
+  const positions = (indexed ? [...offsets].reverse() : offsets)
+    .flatMap(x => [x, 0, 0, x + 2, 0, 0, x, 4, 6])
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
+  if (indexed) geometry.setIndex([15, 16, 17, 12, 13, 14, 9, 10, 11, 6, 7, 8, 3, 4, 5, 0, 1, 2])
+  geometry.addGroup(0, 6, 0)
+  geometry.addGroup(6, 3, 1)
+  geometry.addGroup(9, 3, 2)
+  geometry.addGroup(12, 6, 0)
+  geometry.setDrawRange(3, 12)
+  return new Mesh(geometry, [
+    new MeshBasicMaterial(),
+    new MeshBasicMaterial({ visible: false }),
+    new MeshBasicMaterial({ transparent: true, opacity: 0 }),
+  ])
+}
+
+it.each([true, false])('intersects visible groups with both draw range edges (indexed %s)', indexed => {
+  const mesh = grouped(indexed)
+  const box = visibleBounds(mesh)
+  expect(box.min.toArray()).toEqual([0, 0, 0])
+  expect(box.max.toArray()).toEqual([52, 4, 6])
+  mesh.geometry.setDrawRange(3, 3)
+  expect(visibleBounds(mesh).max.toArray()).toEqual([2, 4, 6])
+  mesh.geometry.setDrawRange(6, 6)
+  expect(visibleBounds(mesh).isEmpty()).toBe(true)
+  mesh.geometry.setDrawRange(0, Infinity)
+  const full = visibleBounds(mesh)
+  expect(full.min.toArray()).toEqual([-400, 0, 0])
+  expect(full.max.toArray()).toEqual([402, 4, 6])
+})
+
+it('excludes off-range triangles even with a single material', () => {
+  const { geometry } = grouped(true)
+  geometry.setDrawRange(12, 3)
+  const box = visibleBounds(new Mesh(geometry, new MeshBasicMaterial()))
+  expect(box.min.toArray()).toEqual([50, 0, 0])
+  expect(box.max.toArray()).toEqual([52, 4, 6])
+})
+
+it('applies instance and parent transforms only to visible indexed group primitives', () => {
+  const { geometry, material } = grouped(true)
+  geometry.setDrawRange(3, 9)
+  const mesh = new InstancedMesh(geometry, material, 2)
+  mesh.setMatrixAt(1, new Matrix4().makeTranslation(-8, 0, 6))
+  mesh.position.x = 1
+  const parent = new Group().add(mesh)
+  parent.scale.x = 2
+  parent.position.y = 3
+  const box = visibleBounds(parent)
+  expect(box.min.toArray()).toEqual([-14, 3, 0])
+  expect(box.max.toArray()).toEqual([6, 7, 12])
 })
