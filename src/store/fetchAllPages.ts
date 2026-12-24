@@ -36,7 +36,6 @@ export async function fetchAllPages<T>(
   params: Record<string, unknown> = {},
 ): Promise<{ data: T[]; error?: undefined } | { error: FetchBaseQueryError; data?: undefined }> {
   const items: T[] = []
-  const seen = new Set<string>()
   let cursor: string | null = null
   for (let page = 0; page < MAX_PAGES; page += 1) {
     const result = await baseQuery({ url, params: { ...params, limit: MAX_PAGE_LIMIT, cursor } })
@@ -46,11 +45,9 @@ export async function fetchAllPages<T>(
     }
     items.push(...(result.data.items as T[]))
     if (!result.data.has_more) return { data: items }
-    const next = result.data.next_cursor
-    if (typeof next !== 'string' || !next.trim()) return incomplete('The server sent no usable cursor')
-    if (seen.has(next)) return incomplete('The list is incomplete because the server repeated a cursor')
-    seen.add(next)
-    cursor = next
+    // has_more without a cursor cannot continue. Report it, so a partial list never reads as complete.
+    if (!result.data.next_cursor) return incomplete('The server reported more pages but sent no cursor')
+    cursor = result.data.next_cursor
   }
   return incomplete(`The list has more than ${MAX_PAGES} pages`)
 }
