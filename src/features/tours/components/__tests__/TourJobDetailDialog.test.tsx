@@ -168,21 +168,22 @@ describe('TourJobDetailDialog', () => {
     expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument()
 
     await advance(TOUR_JOB_DETAIL_POLLING_MS)
-    // The retries wait a few seconds. Stop before the next poll.
-    for (let turn = 0; turn < 6 && jobReads(fetchMock) < 5; turn += 1) await advance(2000)
+    // The fifth read starts before its rejection reaches React. Wait for the alert
+    // through the randomized retry backoff, bounded by the next poll.
+    const alert = await within(dialog).findByRole('alert', undefined, {
+      timeout: TOUR_JOB_DETAIL_POLLING_MS,
+      interval: 250,
+    })
     expect(jobReads(fetchMock)).toBe(5)
-    // The shared error state, above the cached job.
-    const alert = within(dialog).getByRole('alert')
     expect(within(alert).getByRole('heading', { name: 'Could not refresh the job' })).toBeInTheDocument()
     expect(alert).toHaveTextContent('The details below can be out of date.')
     // The cached job stays.
     expect(within(dialog).getByText('Processing')).toBeInTheDocument()
 
     fireEvent.click(within(alert).getByRole('button', { name: 'Refresh job' }))
-    await advance(0)
+    expect(await within(dialog).findByText(FULL_ERROR)).toBeInTheDocument()
     expect(jobReads(fetchMock)).toBe(6)
     expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument()
-    expect(within(dialog).getByText(FULL_ERROR)).toBeInTheDocument()
   })
 
   it('does not poll a job that is already final', async () => {
