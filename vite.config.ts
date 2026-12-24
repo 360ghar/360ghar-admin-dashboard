@@ -14,11 +14,15 @@ import path from 'node:path'
 function cspPlugin(): Plugin {
   const CSP = [
     "default-src 'self'",
-    "script-src 'self'",
+    // Spark and Draco compile WASM and run isolated decoding workers. Keep
+    // regular scripts self-hosted without inline or JavaScript eval permissions.
+    "script-src 'self' 'wasm-unsafe-eval'",
+    "worker-src 'self' blob: data:",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
-    "connect-src 'self' https: wss:",
+    // Three fetches embedded GLB buffers and images through data URLs.
+    "connect-src 'self' https: wss: blob: data:",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",

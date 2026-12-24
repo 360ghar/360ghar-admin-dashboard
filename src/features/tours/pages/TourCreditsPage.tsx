@@ -41,14 +41,13 @@ const tourJobsOfUserPath = (userId: number) => `/tours/jobs?${tourJobFiltersToSe
  * adjustments and both forms start again when the user changes.
  */
 function TourCreditsDetail({ userId }: { userId: number }) {
-  // Ledger rows that the adjust form wrote in this session, newest first. The API has no ledger list (gap G1).
+  // Ledger rows that the adjust form wrote in this session, newest first.
   const [entries, setEntries] = useState<CreditLedgerEntry[]>([])
   const addEntry = useCallback((entry: CreditLedgerEntry) => setEntries((previous) => [entry, ...previous]), [])
   // currentData: a new user id never shows the credits of the previous user.
   const { currentData: summary, error, refetch, isFetching, startedTimeStamp } = useGetTourCreditsQuery(userId)
-  // RTK Query keeps the result of the latest read only. When no read runs and the last read did not fail,
-  // startedTimeStamp is the start of the read that gave the summary.
-  const summaryReadAt = !isFetching && error === undefined ? startedTimeStamp : undefined
+  // The stamp belongs to currentData even while a newer request runs or fails.
+  const summaryReadAt = summary?.readId ?? (!isFetching && error === undefined ? startedTimeStamp : undefined)
   const retry = () => { void refetch() }
 
   if (error !== undefined && !summary) {

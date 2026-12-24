@@ -1,4 +1,7 @@
-import { useId } from 'react'
+import { Review } from './RestrictedPreview'
+import { useGetTourPreviewQuery } from '../api/toursAdminApi'
+import { useAppSelector } from '@/hooks/redux'
+import { useId, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Button } from '@/components/ui/button'
@@ -65,6 +68,12 @@ export function TourModerationDialog({ item, action, open, onOpenChange }: TourM
     defaultValues: { action, note: '' },
   })
   const { errors, isSubmitting } = form.formState
+  const preview = useGetTourPreviewQuery(item.tour_id, { skip: !open || action !== 'approve' })
+  const revision = preview.currentData?.review_revision
+  const session = useAppSelector(state => state.auth.sessionVersion)
+  const [seen, setSeen] = useState<string | null>(null)
+  const current = [revision, preview.requestId, session].join('/')
+  const needsReview = action === 'approve' && (!revision || Boolean(preview.error) || preview.isFetching || seen !== current)
   const busy = isLoading || isSubmitting
   const noteRequired = action !== 'approve'
   const actionLabel = TOUR_MODERATION_ACTION_LABELS[action]
@@ -72,10 +81,17 @@ export function TourModerationDialog({ item, action, open, onOpenChange }: TourM
   const submit = async (values: TourModerationFormValues) => {
     form.clearErrors()
     try {
-      await moderateTour({ tourId: item.tour_id, body: toTourModerationRequest(values) }).unwrap()
+      if (needsReview) return
+      const body = toTourModerationRequest(values)
+      if (action === 'approve') body.expected_review_revision = revision
+      await moderateTour({ tourId: item.tour_id, body }).unwrap()
       toast({ title: DONE_TITLES[action], description: item.title })
       onOpenChange(false)
     } catch (error) {
+      if (action === 'approve') {
+        setSeen(null)
+        if (preview.refetch) void preview.refetch()
+      }
       // The mutation also invalidates the list on an error, so a deleted tour (404) leaves the queue.
       applyServerValidation(error, form.setError, { knownFields: KNOWN_FIELDS, fallback: 'Could not save the action.' })
       toast({ title: 'Could not moderate the tour', description: getErrorMessage(error, 'Try again.'), variant: 'destructive' })
@@ -84,7 +100,7 @@ export function TourModerationDialog({ item, action, open, onOpenChange }: TourM
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!busy || next) onOpenChange(next) }}>
-      <DialogContent>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{actionLabel} tour</DialogTitle>
           <DialogDescription>
@@ -93,6 +109,7 @@ export function TourModerationDialog({ item, action, open, onOpenChange }: TourM
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={(event) => void form.handleSubmit(submit)(event)} className="space-y-4" noValidate>
+          {open && action === 'approve' && <Review id={item.tour_id} onComplete={setSeen} />}
           <FormRootError form={form} />
           <div className="space-y-1.5">
             <Label htmlFor={noteId}>{noteRequired ? 'Reason' : 'Note (optional)'}</Label>
@@ -111,7 +128,7 @@ export function TourModerationDialog({ item, action, open, onOpenChange }: TourM
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
               Cancel
             </Button>
-            <Button type="submit" variant={TOUR_MODERATION_ACTION_VARIANTS[action]} disabled={busy}>
+            <Button type="submit" variant={TOUR_MODERATION_ACTION_VARIANTS[action]} disabled={busy || needsReview}>
               {busy ? 'Saving…' : actionLabel}
             </Button>
           </DialogFooter>

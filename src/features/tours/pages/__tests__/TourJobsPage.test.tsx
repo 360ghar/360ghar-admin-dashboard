@@ -143,11 +143,12 @@ describe('TourJobsPage', () => {
     mocks.job = { currentData: undefined, error: undefined, refetch: vi.fn() }
   })
 
-  it('shows the label, status, attempts, timing and GPU cost of a job', () => {
+  it('shows the original queue, timing and cost of a historical GPU stitch', () => {
     renderAt()
     expect(screen.getByRole('heading', { level: 1, name: 'Tour jobs' })).toBeInTheDocument()
-    const row = rowOf('Stitch panorama v3 (GPU)')
+    const row = rowOf('Stitch panorama v3')
     expect(within(row).getByText('GPU')).toBeInTheDocument()
+    expect(cellOf(row, 'Credits')).toHaveTextContent(/^4$/)
     expect(within(row).getByText('Failed')).toBeInTheDocument()
     expect(within(row).getByText('2 / 3')).toBeInTheDocument()
     expect(cellOf(row, 'Wait')).toHaveTextContent('4.2 s')
@@ -157,6 +158,31 @@ describe('TourJobsPage', () => {
     expect(within(row).getByRole('link', { name: '#5' })).toHaveAttribute('href', '/tours/credits/5')
     // The row shows only the start of the error.
     expect(within(row).queryByText(FULL_ERROR)).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['cpu', null, '—'],
+    ['cpu', 0, '$0.00'],
+    ['gpu', null, '—'],
+  ] as const)('shows the %s stitch queue with GPU cost %s', (queue, gpu_cost_usd, cost) => {
+    const stitch: AdminAIJob = {
+      ...completedJob, job_type: 'pano_stitch_v3', queue, max_attempts: 2, cost_credits: 5, gpu_cost_usd,
+    }
+    mocks.list.currentData = page([stitch])
+    renderAt()
+    const row = rowOf('Stitch panorama v3')
+    expect(within(cellOf(row, 'Type')).getByText(queue.toUpperCase())).toBeInTheDocument()
+    expect(cellOf(row, 'Credits')).toHaveTextContent(/^5$/)
+    expect(within(cellOf(row, 'GPU')).getByText(cost)).toBeInTheDocument()
+  })
+
+  it('shows zero credits for panorama preprocessing on the CPU queue', () => {
+    mocks.list.currentData = page([{ ...completedJob, job_type: 'pano_preprocess', cost_credits: 0 }])
+    renderAt()
+    const row = rowOf('Prepare panorama')
+    expect(within(cellOf(row, 'Type')).getByText('CPU')).toBeInTheDocument()
+    expect(cellOf(row, 'Credits')).toHaveTextContent(/^0$/)
+    expect(cellOf(row, 'GPU')).toHaveTextContent(/^—$/)
   })
 
   it('shows a dash for a job with no GPU time and no GPU cost', () => {
@@ -259,7 +285,7 @@ describe('TourJobsPage', () => {
   it('opens the job on a row click and shows the full error', async () => {
     mocks.job = { currentData: failedJob, error: undefined, refetch: vi.fn() }
     renderAt()
-    fireEvent.click(cellOf(rowOf('Stitch panorama v3 (GPU)'), 'Created'))
+    fireEvent.click(cellOf(rowOf('Stitch panorama v3'), 'Created'))
 
     const dialog = await screen.findByRole('dialog')
     // A fresh read on each open. A failed job is final, so no polling.
@@ -277,7 +303,7 @@ describe('TourJobsPage', () => {
   it('polls the detail of a processing job like the list', async () => {
     mocks.job = { currentData: { ...failedJob, status: 'processing', error_message: null }, error: undefined, refetch: vi.fn() }
     renderAt()
-    fireEvent.click(cellOf(rowOf('Stitch panorama v3 (GPU)'), 'Created'))
+    fireEvent.click(cellOf(rowOf('Stitch panorama v3'), 'Created'))
     await screen.findByRole('dialog')
     expect(mocks.jobArgs).toHaveBeenLastCalledWith('job-failed-1', {
       skip: false,

@@ -34,7 +34,7 @@ export const TOUR_JOB_STATUS_LABELS: Record<AIJobStatus, string> = {
 
 export const TOUR_JOB_STATUSES = Object.keys(TOUR_JOB_STATUS_LABELS) as AIJobStatus[]
 
-/** Labels of the job types this client knows. The 8 types of the GPU queue end with " (GPU)". */
+/** Stitch v3 moved from GPU to CPU. Each job row shows its recorded queue. */
 export const TOUR_JOB_TYPE_LABELS: Record<AIJobType, string> = {
   analyze_scene: 'Analyze scene',
   analyze_scenes: 'Analyze all scenes',
@@ -49,8 +49,12 @@ export const TOUR_JOB_TYPE_LABELS: Record<AIJobType, string> = {
   panorama_stitch: 'Stitch panorama',
   pano_derive: 'Make panorama tiles',
   tour_media_purge: 'Delete tour media',
-  pano_stitch_v3: 'Stitch panorama v3 (GPU)',
+  pano_stitch_v3: 'Stitch panorama v3',
   pano_preprocess: 'Prepare panorama',
+  building_massing: 'Build shell',
+  atlas_draft: 'Create Atlas draft',
+  stage_room: 'Stage or declutter room',
+  floorplan_parse: 'Read floor plan',
   floorplan_build: 'Build floor plan (GPU)',
   floorplan_render: 'Render floor plan (GPU)',
   video_to_tour: 'Video to tour (GPU)',

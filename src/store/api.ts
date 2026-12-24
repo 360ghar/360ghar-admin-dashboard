@@ -15,13 +15,24 @@ interface AuthState {
   sessionVersion: number
 }
 
-const rawBaseQuery = fetchBaseQuery({
+// fetchBaseQuery clones every response and decodes its body as text even with
+// a custom responseHandler. Drain large binaries once, before that clone, and
+// let the normal retry/auth path inspect only status and headers.
+type BinaryReader = (response: Response) => Promise<void>
+type AuthFetchArgs = string | (FetchArgs & { readBinary?: BinaryReader })
+const createRawQuery = (readBinary?: BinaryReader) => fetchBaseQuery({
   baseUrl: API_BASE_URL,
   timeout: 15_000,
   // Resolve the global `fetch` at call time (instead of module-eval time, RTK's
   // default) so tests can `vi.stubGlobal('fetch', ...)` and integration tests
   // can swap in a mock network. No behaviour change in production.
-  fetchFn: (...args) => fetch(...args),
+  fetchFn: async (...args) => {
+    const response = await fetch(...args)
+    if (!readBinary) return response
+    if (response.ok) await readBinary(response)
+    else await response.body?.cancel().catch(() => undefined)
+    return new Response(null, { status: response.status, headers: response.headers })
+  },
   prepareHeaders: async (headers, { getState }) => {
     // Fast path: the Redux token is kept fresh by App.tsx on TOKEN_REFRESHED,
     // so most requests never touch Supabase. Only consult Supabase when Redux
@@ -36,6 +47,8 @@ const rawBaseQuery = fetchBaseQuery({
   },
 })
 
+const rawBaseQuery = createRawQuery()
+
 /** Longest wait taken from a Retry-After header. A longer ask shows as the error instead of freezing the screen. */
 const MAX_RETRY_AFTER_MS = 10_000
 
@@ -44,14 +57,19 @@ function isGetRequest(args: string | FetchArgs): boolean {
 }
 
 // Wrap rawBaseQuery to bail out of retries on auth errors (401/403)
-const baseQueryNoRetryOnAuth: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> = async (
+const baseQueryNoRetryOnAuth: BaseQueryFn<AuthFetchArgs, unknown, FetchBaseQueryError> = async (
   args,
   api,
   extraOptions,
 ) => {
   let result: Awaited<ReturnType<typeof rawBaseQuery>>
   try {
-    result = await rawBaseQuery(args, api, extraOptions)
+    if (typeof args !== 'string' && args.readBinary) {
+      const { readBinary, ...request } = args
+      result = await createRawQuery(readBinary)(request, api, extraOptions)
+    } else {
+      result = await rawBaseQuery(args, api, extraOptions)
+    }
   } catch (err) {
     // Convert unexpected throws into an error result instead of propagating:
     // the `retry` wrapper would otherwise loop forever (it only consults
@@ -191,7 +209,7 @@ function refreshAccessToken(accountId: string): Promise<string | null> {
   return refreshInFlight.promise
 }
 
-const baseQueryWithAuth: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> = async (
+const baseQueryWithAuth: BaseQueryFn<AuthFetchArgs, unknown, FetchBaseQueryError> = async (
   args,
   api,
   extraOptions,
@@ -202,7 +220,7 @@ const baseQueryWithAuth: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQuery
     (api.getState() as { auth: AuthState }).auth.sessionVersion !== sessionVersion
   // Bind every retry to the starting session. A queued retry must never pick
   // up a different account's token from prepareHeaders.
-  const sessionBoundQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> = async (
+  const sessionBoundQuery: BaseQueryFn<AuthFetchArgs, unknown, FetchBaseQueryError> = async (
     requestArgs,
     requestApi,
     requestOptions,

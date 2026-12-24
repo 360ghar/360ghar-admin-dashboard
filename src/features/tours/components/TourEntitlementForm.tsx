@@ -1,3 +1,4 @@
+import { readOrder } from '../lib/readOrder'
 import { useId, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -26,8 +27,8 @@ export interface TourEntitlementFormProps {
   /** The current credits of the user. The tier select starts at `summary.tier`. */
   summary: AdminTourCreditSummary
   /**
-   * When the read that gave `summary` started (ms since the epoch). Undefined when it is not known: while a read runs,
-   * after a failed read, or before the first read.
+   * Sequence number assigned when the last successful summary read started.
+   * Retained while a refresh runs or fails. Undefined before the first successful read.
    */
   summaryReadAt?: number
 }
@@ -84,13 +85,13 @@ export function TourEntitlementForm({ userId, summary, summaryReadAt }: TourEnti
   // The body that waits for the confirm step. It stays set while the dialog closes, so the text does not change.
   const [pendingDefault, setPendingDefault] = useState<TourEntitlementFormValues | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
-  // The last entitlement that this form saved, and when the form sent it. The refetch after the save can fail or still
+  // The last entitlement that this form saved, and when the server confirmed it. The refetch after the save can fail or still
   // run, and a read that started before the save can end after it: until then the confirm step reads the save. When a
   // read that started after the save gives the summary, the save is old and the form forgets it. RTK Query applies the
   // result of the latest read only, so no older read can follow, and a later read that runs or fails keeps that summary.
-  const [saved, setSaved] = useState<{ entitlement: TourEntitlementResponse; sentAt: number } | null>(null)
-  if (saved !== null && summaryReadAt !== undefined && summaryReadAt > saved.sentAt) setSaved(null)
-  const lastSave = saved !== null && !(summaryReadAt !== undefined && summaryReadAt > saved.sentAt) ? saved.entitlement : null
+  const [saved, setSaved] = useState<{ entitlement: TourEntitlementResponse; savedAt: number } | null>(null)
+  if (saved !== null && summaryReadAt !== undefined && summaryReadAt > saved.savedAt) setSaved(null)
+  const lastSave = saved !== null && !(summaryReadAt !== undefined && summaryReadAt > saved.savedAt) ? saved.entitlement : null
   // A save in this form makes the entitlement admin-set, also when the response has no granted_by.
   const adminSet = summary.granted_by != null || lastSave !== null
   const current: CurrentGrant =
@@ -100,9 +101,8 @@ export function TourEntitlementForm({ userId, summary, summaryReadAt }: TourEnti
   const save = async (body: TourEntitlementFormValues) => {
     form.clearErrors()
     try {
-      const sentAt = Date.now()
       const result = await setTourEntitlement({ userId, body }).unwrap()
-      setSaved({ entitlement: result, sentAt })
+      setSaved({ entitlement: result, savedAt: result.savedAt ?? readOrder() })
       const grant = result.monthly_grant == null ? 'the tier default grant' : `${formatNumber(result.monthly_grant)} credits a month`
       toast({ title: 'Tier saved', description: `User #${userId} is on ${TOUR_TIER_LABELS[result.tier] ?? result.tier} with ${grant}.` })
     } catch (error) {

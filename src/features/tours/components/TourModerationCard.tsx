@@ -1,3 +1,4 @@
+import { RestrictedPreview } from './RestrictedPreview'
 import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { CheckCircle2, ExternalLink, EyeOff, Flag, XCircle, type LucideIcon } from 'lucide-react'
@@ -62,11 +63,8 @@ function LastAction({ item }: { item: AdminTourModerationItem }) {
 
 const linkClass = 'underline-offset-4 hover:underline'
 
-/**
- * The viewer link, or a disabled control with the reason when the viewer would give "not found" (a hidden, draft,
- * archived or private tour). The admin API has no read path for a hidden tour yet (gap G3).
- */
 function PreviewControl({ item }: { item: AdminTourModerationItem }) {
+  if (isHiddenModerationStatus(item.moderation_status)) return <RestrictedPreview id={item.tour_id} />
   const unavailable = tourPreviewUnavailableReason(item)
   if (unavailable) {
     return (

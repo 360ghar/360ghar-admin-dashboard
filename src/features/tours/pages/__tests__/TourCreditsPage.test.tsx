@@ -16,7 +16,7 @@ const summaryOf = (userId: number, patch: Partial<AdminTourCreditSummary> = {}):
   refunded: 5,
   adjusted: 10,
   resets_at: '2027-01-01T00:00:00Z',
-  costs: { analyze_scene: 1, pano_stitch_v3: 4 },
+  costs: { analyze_scene: 1, pano_stitch_v3: 5, pano_preprocess: 0 },
   granted_by: null,
   ...patch,
 })
@@ -69,6 +69,7 @@ class ResizeObserverStub {
 vi.stubGlobal('ResizeObserver', ResizeObserverStub)
 
 vi.mock('@/features/tours/api/toursAdminApi', () => ({
+  useGetCreditLedgerQuery: () => ({ currentData: { items: [], next_cursor: null } }),
   useGetTourCreditsQuery: (userId: number, options: unknown) => {
     mocks.creditsArgs(userId, options)
     return mocks.credits(userId)
@@ -189,11 +190,12 @@ describe('TourCreditsPage', () => {
     expect(screen.queryByText(/starts on/)).not.toBeInTheDocument()
 
     const costs = screen.getByRole('table', { name: 'Credit cost of each job type' })
-    expect(within(costs).getByText('Stitch panorama v3 (GPU)').closest('tr')).toHaveTextContent('4')
+    expect(within(costs).getByRole('row', { name: 'Stitch panorama v3 5' })).toBeInTheDocument()
+    expect(within(costs).getByRole('row', { name: 'Prepare panorama 0' })).toBeInTheDocument()
     expect(within(costs).getByText('Analyze scene')).toBeInTheDocument()
 
     expect(screen.getByRole('link', { name: 'Jobs of this user' })).toHaveAttribute('href', '/tours/jobs?user_id=5')
-    expect(screen.getByText('Full ledger history is not available in the admin API yet.')).toBeInTheDocument()
+    expect(screen.getByText('Ledger history')).toBeInTheDocument()
     expect(screen.getByText('No adjustments in this session')).toBeInTheDocument()
   })
 
@@ -370,8 +372,8 @@ describe('TourCreditsPage', () => {
   const otherAdminGrant = summaryOf(5, { monthly_grant: 800, granted_by: 2 })
 
   it('reads a newer summary after a save, not the saved grant (another admin set 800)', async () => {
-    // The read started after the save was sent.
-    const confirm = await saveThenRead({ currentData: otherAdminGrant, isFetching: false, startedTimeStamp: Date.now() + 1000 })
+    // The read started after the save succeeded.
+    const confirm = await saveThenRead({ currentData: otherAdminGrant, isFetching: false, startedTimeStamp: Number.MAX_SAFE_INTEGER - 1 })
     expect(confirm).toHaveTextContent('The current grant is 800 credits a month.')
     expect(confirm).not.toHaveTextContent('500')
   })
@@ -386,9 +388,9 @@ describe('TourCreditsPage', () => {
     ['fails', { isFetching: false, error: { status: 500, data: { error: { code: 'INTERNAL_ERROR', message: 'Database is busy' } } } }],
   ] as const)('keeps a newer summary when a later read %s', async (_label, state) => {
     await saveGrant500()
-    await readAgain({ currentData: otherAdminGrant, isFetching: false, startedTimeStamp: Date.now() + 1000 })
+    await readAgain({ currentData: otherAdminGrant, isFetching: false, startedTimeStamp: Number.MAX_SAFE_INTEGER - 1 })
     // The next read runs or fails. RTK Query keeps the summary of the newer read.
-    await readAgain({ currentData: otherAdminGrant, startedTimeStamp: Date.now() + 2000, ...state })
+    await readAgain({ currentData: otherAdminGrant, startedTimeStamp: Number.MAX_SAFE_INTEGER, ...state })
     const confirm = await confirmEmptyGrant()
     expect(confirm).toHaveTextContent('The current grant is 800 credits a month.')
     expect(confirm).not.toHaveTextContent('500')
@@ -398,7 +400,7 @@ describe('TourCreditsPage', () => {
     ['still runs', { isFetching: true }],
     ['failed', { isFetching: false, error: { status: 500, data: { error: { code: 'INTERNAL_ERROR', message: 'Database is busy' } } } }],
   ] as const)('keeps the saved grant while the read after the save %s', async (_label, state) => {
-    const confirm = await saveThenRead({ currentData: otherAdminGrant, startedTimeStamp: Date.now() + 1000, ...state })
+    const confirm = await saveThenRead({ currentData: otherAdminGrant, startedTimeStamp: Number.MAX_SAFE_INTEGER - 1, ...state })
     expect(confirm).toHaveTextContent('The current grant is 500 credits a month.')
   })
 

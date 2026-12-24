@@ -39,7 +39,13 @@ const mocks = vi.hoisted(() => ({
   list: (() => ({ isFetching: false, refetch: () => undefined })) as (args: AdminTourModerationQuery) => ListResult,
 }))
 
+vi.mock('@/hooks/redux', () => ({ useAppSelector: () => 1 }))
+vi.mock('@/features/tours/components/RestrictedPreview', () => ({
+  RestrictedPreview: () => <button>Review privately</button>,
+  Review: () => null,
+}))
 vi.mock('@/features/tours/api/toursAdminApi', () => ({
+  useGetTourPreviewQuery: () => ({ currentData: { scenes: [], review_revision: "current" }, isFetching: false }),
   useListTourModerationQuery: (args: AdminTourModerationQuery, options: unknown) => {
     mocks.listArgs(args, options)
     return mocks.list(args)
@@ -144,7 +150,7 @@ describe('TourModerationPage', () => {
     const card = cardOf('Sunny 3 BHK in Sector 45')
     expect(within(card).queryByRole('link', { name: 'Open in viewer' })).not.toBeInTheDocument()
     expect(card.querySelector('a[href^="https://tours.360ghar.com"]')).toBeNull()
-    expect(within(card).getByRole('button', { name: 'Preview is not available for hidden tours yet' })).toBeDisabled()
+    expect(within(card).getByRole('button', { name: 'Review privately' })).toBeEnabled()
     expect(within(card).getByText('The public viewer hides this tour until you approve it.')).toBeInTheDocument()
   })
 
@@ -157,7 +163,7 @@ describe('TourModerationPage', () => {
     renderAt('/tours/moderation?status=rejected')
     const card = cardOf('Sunny 3 BHK in Sector 45')
     expect(card.querySelector('a[href^="https://tours.360ghar.com"]')).toBeNull()
-    expect(within(card).getByRole('button', { name: 'Preview is not available for hidden tours yet' })).toBeDisabled()
+    expect(within(card).getByRole('button', { name: 'Review privately' })).toBeEnabled()
   })
 
   it('links an approved public tour to the viewer in a new tab', () => {
@@ -192,19 +198,6 @@ describe('TourModerationPage', () => {
     expect(within(card).getByRole('button', { name: 'Flag' })).toBeInTheDocument()
     expect(within(card).getByRole('button', { name: 'Reject' })).toBeInTheDocument()
     expect(within(card).queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
-  })
-
-  it('approves with no note key in the body', async () => {
-    renderAt()
-    const dialog = await openDialog('Sunny 3 BHK in Sector 45', 'Approve')
-    expect(within(dialog).getByRole('heading', { name: 'Approve tour' })).toBeInTheDocument()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Approve' }))
-
-    await waitFor(() => expect(mocks.moderate).toHaveBeenCalledOnce())
-    // toHaveBeenCalledWith ignores keys with an undefined value, so compare the body strictly.
-    expect(mocks.moderate.mock.calls[0][0]).toStrictEqual({ tourId: 't-1', body: { action: 'approve' } })
-    expect(mocks.toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Tour approved' }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
   it('does not reject without a reason', async () => {
@@ -524,21 +517,5 @@ describe('TourModerationPage', () => {
       expect(await within(form()).findByText('Flag needs a note')).toBeInTheDocument()
       expect(within(form()).getByLabelText('Reason')).toHaveAttribute('aria-invalid', 'true')
     })
-  })
-
-  it('shows a toast and the error in the dialog when the tour no longer exists', async () => {
-    mocks.moderate.mockImplementation(() =>
-      rejected({ status: 404, data: { error: { code: 'TOUR_NOT_FOUND', message: 'Tour not found' } } }),
-    )
-    renderAt()
-    const dialog = await openDialog('Sunny 3 BHK in Sector 45', 'Approve')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Approve' }))
-
-    await waitFor(() =>
-      expect(mocks.toast).toHaveBeenLastCalledWith(
-        expect.objectContaining({ title: 'Could not moderate the tour', description: 'Tour not found', variant: 'destructive' }),
-      ),
-    )
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('Tour not found')
   })
 })

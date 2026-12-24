@@ -42,6 +42,7 @@
 		"@radix-ui/react-tooltip": "^1.5.1",
 		"@react-three/fiber": "^9.8.2",
 		"@reduxjs/toolkit": "^2.16.0",
+		"@sparkjsdev/spark": "^2.4.0",
 		"@supabase/supabase-js": "^2.120.1",
 		"@tanstack/react-table": "^8.21.3",
 		"@tiptap/extension-image": "^3.35.3",
