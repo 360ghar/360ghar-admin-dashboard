@@ -235,7 +235,7 @@ const CreateApplicationFormDialog: React.FC<CreateApplicationFormDialogProps> = 
           </div>
         </div>
         <div className="flex justify-end gap-2 pt-2">
-          <Button variant="outline" onClick={() => setCreateOpen(false)}>
+          <Button variant="outline" onClick={() => handleOpenChange(false)}>
             Cancel
           </Button>
           <Button

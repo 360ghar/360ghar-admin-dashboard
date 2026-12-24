@@ -163,7 +163,7 @@ export default function UploadDocumentDialog({
           </div>
         </div>
         <div className="flex justify-end gap-2 pt-2">
-          <Button variant="outline" onClick={() => setOpen(false)}>
+          <Button variant="outline" onClick={() => handleOpenChange(false)}>
             Cancel
           </Button>
           <Button onClick={() => { void submit(); }} disabled={uploadDocState.isLoading}>

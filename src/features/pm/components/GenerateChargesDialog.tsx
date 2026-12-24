@@ -77,6 +77,11 @@ export default function GenerateChargesDialog({
 
   const scope = form.watch("scope");
 
+  const handleOpenChange = (isOpen: boolean) => {
+    setOpen(isOpen);
+    if (!isOpen) form.reset();
+  };
+
   const onSubmit = async (values: PmChargeGenerateForm) => {
     const payload: RentChargeGenerateRequest = {
       owner_id: values.scope === "owner" ? ownerId || undefined : undefined,
@@ -88,8 +93,7 @@ export default function GenerateChargesDialog({
     try {
       const res = await generateCharges(payload).unwrap();
       toast({ title: "Generated", description: `Created ${res.created}, skipped ${res.skipped}.` });
-      form.reset();
-      setOpen(false);
+      handleOpenChange(false);
     } catch (e: unknown) {
       applyServerValidation(e, form.setError);
       toast({ title: "Failed", description: getErrorMessage(e, "Could not generate charges."), variant: "destructive" });
@@ -97,7 +101,7 @@ export default function GenerateChargesDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) form.reset(); }}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button variant="outline">
           <Plus className="mr-2 h-4 w-4" />
@@ -191,7 +195,7 @@ export default function GenerateChargesDialog({
               />
             </div>
             <div className="flex justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+              <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
                 Cancel
               </Button>
               <Button

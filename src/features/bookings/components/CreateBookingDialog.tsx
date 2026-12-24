@@ -109,7 +109,9 @@ const CreateBookingDialog: React.FC<{ propertyId?: number; onSuccess?: () => voi
   const isPricing = Boolean(propertyId && selectedDates.from && selectedDates.to) &&
     (calculatePricing.isLoading || calculatePricing.isFetching)
 
-  const resetDialog = () => {
+  const handleOpenChange = (open: boolean) => {
+    setIsOpen(open)
+    if (open) return
     form.reset({
       property_id: externalPropertyId ?? 0,
       check_in_date: '',
@@ -170,8 +172,7 @@ const CreateBookingDialog: React.FC<{ propertyId?: number; onSuccess?: () => voi
         check_out_date: selectedDates.to.toISOString(),
       }).unwrap()
       toast({ title: 'Booking Created', description: 'The booking has been created for the selected guest.' })
-      setIsOpen(false)
-      resetDialog()
+      handleOpenChange(false)
       onSuccess?.()
     } catch (error) {
       applyServerValidation(error, form.setError)
@@ -184,13 +185,7 @@ const CreateBookingDialog: React.FC<{ propertyId?: number; onSuccess?: () => voi
   }
 
   return (
-    <Dialog
-      open={isOpen}
-      onOpenChange={(open) => {
-        setIsOpen(open)
-        if (!open) resetDialog()
-      }}
-    >
+    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button>
           <Plus className="h-4 w-4 mr-2" />
@@ -407,7 +402,7 @@ const CreateBookingDialog: React.FC<{ propertyId?: number; onSuccess?: () => voi
             >
               {isCreating ? 'Creating…' : isCheckingAvailability || isPricing ? 'Checking price…' : 'Create Booking'}
             </Button>
-            <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>
+            <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
               Cancel
             </Button>
           </div>

@@ -40,6 +40,15 @@ export default function UploadKycDialog({
   const [docTitle, setDocTitle] = useState("KYC Document");
   const [docFile, setDocFile] = useState<File | null>(null);
 
+  const handleOpenChange = (isOpen: boolean) => {
+    setOpen(isOpen);
+    if (!isOpen) {
+      setDocType("id_proof");
+      setDocTitle("KYC Document");
+      setDocFile(null);
+    }
+  };
+
   const submit = async () => {
     if (!docFile) {
       toast({ title: "Missing file", description: "Choose a file to upload.", variant: "destructive" });
@@ -55,15 +64,14 @@ export default function UploadKycDialog({
       fd.append("shared_with_agent", "true");
       await uploadDoc(fd).unwrap();
       toast({ title: "Uploaded", description: "Document uploaded successfully." });
-      setOpen(false);
-      setDocFile(null);
+      handleOpenChange(false);
     } catch (e: unknown) {
       toast({ title: "Upload failed", description: getErrorMessage(e, "Please try again."), variant: "destructive" });
     }
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button size="sm" variant="outline" disabled={disabled}>
           <FileUp className="mr-2 h-4 w-4" />
@@ -106,7 +114,7 @@ export default function UploadKycDialog({
             }} />
           </div>
           <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setOpen(false)}>
+            <Button variant="outline" onClick={() => handleOpenChange(false)}>
               Cancel
             </Button>
             <Button

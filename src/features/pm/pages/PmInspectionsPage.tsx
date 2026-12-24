@@ -151,8 +151,7 @@ export default function PmInspectionsPage() {
     try {
       await createInspection(payload).unwrap()
       toast({ title: 'Created', description: 'Inspection created.' })
-      form.reset()
-      setCreateOpen(false)
+      handleCreateOpenChange(false)
     } catch (e: unknown) {
       applyServerValidation(e, form.setError)
       toast({ title: 'Failed', description: getErrorMessage(e, 'Could not create inspection.'), variant: 'destructive' })
@@ -267,7 +266,7 @@ export default function PmInspectionsPage() {
                     )}
                   />
                   <div className="flex justify-end gap-2 pt-2 md:col-span-2">
-                    <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
+                    <Button type="button" variant="outline" onClick={() => handleCreateOpenChange(false)}>
                       Cancel
                     </Button>
                     <Button type="submit" disabled={createState.isLoading}>

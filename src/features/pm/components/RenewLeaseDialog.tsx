@@ -64,6 +64,10 @@ export default function RenewLeaseDialog({ leaseId, canRenew }: RenewLeaseDialog
       toast({ title: "Invalid rent", description: "Monthly rent must be greater than 0.", variant: "destructive" });
       return;
     }
+    if (renewDeposit && !(Number(renewDeposit) >= 0)) {
+      toast({ title: "Invalid deposit", description: "Security deposit cannot be negative.", variant: "destructive" });
+      return;
+    }
     const payload: LeaseRenew = {
       start_date: renewStart,
       end_date: renewEnd,
@@ -75,7 +79,7 @@ export default function RenewLeaseDialog({ leaseId, canRenew }: RenewLeaseDialog
     try {
       await renewLease({ lease_id: leaseId, payload }).unwrap();
       toast({ title: "Renewed", description: "New lease created." });
-      setOpen(false);
+      handleOpenChange(false);
     } catch (e: unknown) {
       toast({ title: "Failed", description: getErrorMessage(e, "Could not renew lease."), variant: "destructive" });
     }
@@ -128,7 +132,7 @@ export default function RenewLeaseDialog({ leaseId, canRenew }: RenewLeaseDialog
           </div>
         </div>
         <div className="flex justify-end gap-2 pt-2">
-          <Button variant="outline" onClick={() => setOpen(false)}>
+          <Button variant="outline" onClick={() => handleOpenChange(false)}>
             Cancel
           </Button>
           <Button onClick={() => { void submit(); }} disabled={renewState.isLoading}>
