@@ -478,15 +478,17 @@ it('removes a prior world review when reinspection fails before the last floor i
   }))
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
-  vi.stubGlobal('Blob', (await new Response().blob()).constructor)
   const fetchAsset = globalThis.fetch
   let current: Blob
   vi.stubGlobal('URL', Object.assign(class extends URL {}, {
     createObjectURL: (blob: Blob) => { current = blob; return 'blob:protected' },
     revokeObjectURL: revoke,
   }))
-  vi.stubGlobal('fetch', (request: RequestInfo | URL, init?: RequestInit) =>
-    request === 'blob:protected' ? Promise.resolve(new Response(current)) : fetchAsset(request, init))
+  vi.stubGlobal('fetch', async (request: RequestInfo | URL, init?: RequestInit) => {
+    if (request !== 'blob:protected') return fetchAsset(request, init)
+    // Node's Response may stringify a jsdom Blob. Forward its original bytes and MIME type.
+    return new Response(await current.arrayBuffer(), { headers: { 'Content-Type': current.type } })
+  })
   media.mockImplementation(request => Promise.resolve(request.url.endsWith('b') ? triangle() : image()))
   mount(true)
   const approval = screen.getByRole('button', { name: 'Approve' })
