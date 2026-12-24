@@ -1,6 +1,6 @@
 import {
-  BoxGeometry, BufferGeometry, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Points,
-  PointsMaterial, Scene, Vector3,
+  Bone, BoxGeometry, BufferGeometry, Float32BufferAttribute, Group, InstancedMesh, Line, Matrix4, Mesh, MeshBasicMaterial,
+  Points, PointsMaterial, Scene, Skeleton, SkinnedMesh, Vector3,
 } from 'three'
 import { expect, it, vi } from 'vitest'
 import { ProjectionLimitError, visibleBounds } from '../ModelVisibility'
@@ -145,7 +145,7 @@ it('rejects large instanced CPU previews before visiting any instance matrices',
   expect(read).not.toHaveBeenCalled()
 })
 
-it('counts morph targets in the CPU framing budget', () => {
+it('counts inactive mesh morph targets in the CPU framing budget', () => {
   const geometry = new BufferGeometry()
   const position = new Float32BufferAttribute([0, 0, 0], 3)
   Object.defineProperty(position, 'count', { value: 1_200_000 })
@@ -155,4 +155,63 @@ it('counts morph targets in the CPU framing budget', () => {
   const read = vi.spyOn(mesh, 'getVertexPosition').mockImplementation(() => { throw Error('unexpected vertex read') })
   expect(() => visibleBounds(mesh, true)).toThrow(ProjectionLimitError)
   expect(read).not.toHaveBeenCalled()
+})
+
+it.each(['points', 'line'])('does not charge inactive morphs for CPU %s framing', kind => {
+  const geometry = new BufferGeometry()
+  const position = new Float32BufferAttribute(new Float32Array(1200 * 3), 3)
+  position.setXYZ(1199, 2, 4, 6)
+  geometry.setAttribute('position', position)
+  const target = position.clone()
+  target.setXYZ(0, 100, 100, 100)
+  geometry.morphAttributes.position = Array.from({ length: 2000 }, () => target)
+  const object = kind === 'points' ? new Points(geometry) : new Line(geometry)
+  const read = vi.spyOn(target, 'getX')
+  const box = visibleBounds(object, true)
+  expect(box.min.toArray()).toEqual([0, 0, 0])
+  expect(box.max.toArray()).toEqual([2, 4, 6])
+  expect(read).not.toHaveBeenCalled()
+})
+
+it.each(['mesh', 'points', 'line', 'skinned mesh'])('requires WebGL before framing an active %s morph', kind => {
+  const geometry = new BufferGeometry()
+  const position = new Float32BufferAttribute([0, 0, 0, 2, 0, 0, 0, 4, 6], 3)
+  geometry.setAttribute('position', position)
+  geometry.morphAttributes.position = [new Float32BufferAttribute([100, 0, 0, 102, 0, 0, 100, 4, 6], 3)]
+  const object = kind === 'points' ? new Points(geometry)
+    : kind === 'line' ? new Line(geometry)
+      : kind === 'mesh' ? new Mesh(geometry) : new SkinnedMesh(geometry)
+  if (object instanceof SkinnedMesh) {
+    geometry.setAttribute('skinIndex', new Float32BufferAttribute(new Float32Array(12), 4))
+    geometry.setAttribute('skinWeight', new Float32BufferAttribute([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], 4))
+    object.bind(new Skeleton([new Bone()]))
+  }
+  object.morphTargetInfluences![0] = 1
+  const read = vi.spyOn(position, 'getX')
+  expect(() => visibleBounds(object, true)).toThrow(ProjectionLimitError)
+  expect(read).not.toHaveBeenCalled()
+  expect(visibleBounds(object).max.toArray()).toEqual([102, 4, 6])
+})
+
+it.each([
+  { relative: false, min: [51, -2, 4], max: [53, 2, 10] },
+  { relative: true, min: [52, 0, 7], max: [55, 6, 16] },
+])('frames only the active WebGL morph on points and lines (relative $relative)', ({ relative, min, max }) => {
+  for (const indexed of [false, true]) {
+    const geometry = new BufferGeometry()
+    // Indexed data includes a distant unused vertex in both the base and the target.
+    const unused = indexed ? [10_000, 10_000, 10_000] : []
+    geometry.setAttribute('position', new Float32BufferAttribute([2, 4, 6, 4, 4, 6, 2, 8, 12, ...unused], 3))
+    geometry.morphAttributes.position = [
+      new Float32BufferAttribute([100, -8, 2, 102, -8, 2, 100, -4, 8, ...unused], 3),
+    ]
+    geometry.morphTargetsRelative = relative
+    if (indexed) geometry.setIndex([2, 0, 1])
+    for (const object of [new Points(geometry), new Line(geometry)]) {
+      object.morphTargetInfluences![0] = 0.5
+      const bounds = visibleBounds(object)
+      expect(bounds.min.toArray()).toEqual(min)
+      expect(bounds.max.toArray()).toEqual(max)
+    }
+  }
 })

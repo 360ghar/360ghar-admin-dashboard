@@ -26,7 +26,7 @@ export function hasVisibleMaterial(material: Material | Material[]) {
 
 // Three uses a material array only through geometry groups. Intersect each
 // active group with the draw range in index space before reading positions.
-function rangeBounds(object: Mesh | Line | Points, budget: { reads: number }) {
+function rangeBounds(object: Mesh | Line | Points, activeMorph: boolean, budget: { reads: number }) {
   const { geometry, material } = object
   const { index, attributes: { position }, drawRange } = geometry
   const count = index?.count ?? position.count
@@ -37,7 +37,9 @@ function rangeBounds(object: Mesh | Line | Points, budget: { reads: number }) {
     const start = Math.max(0, drawRange.start, group.start)
     const end = Math.min(count, drawRange.start + drawRange.count, group.start + group.count)
     if (end <= start) continue
-    const reads = (end - start) * (1 + (geometry.morphAttributes.position?.length ?? 0))
+    // Points and lines read the raw position unless WebGL deforms them.
+    const morphs = object instanceof Mesh || activeMorph ? geometry.morphAttributes.position?.length ?? 0 : 0
+    const reads = (end - start) * (1 + morphs)
     if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || reads > budget.reads) {
       throw new ProjectionLimitError()
     }
@@ -45,6 +47,9 @@ function rangeBounds(object: Mesh | Line | Points, budget: { reads: number }) {
     for (let i = start; i < end; i++) {
       const id = index ? index.getX(i) : i
       if (object instanceof Mesh) object.getVertexPosition(id, vertex)
+      // Points and lines share the same morph attributes and influence
+      // weights as Mesh but have no getVertexPosition method of their own.
+      else if (activeMorph) Mesh.prototype.getVertexPosition.call(object, id, vertex)
       else vertex.fromBufferAttribute(position, id)
       box.expandByPoint(vertex)
     }
@@ -67,19 +72,22 @@ export function visibleBounds(root: Object3D, cpu = false) {
     if (!(node instanceof Mesh || node instanceof Points || node instanceof Line)) return
     const drawable = node as Mesh | Points | Line
     if (!hasVisibleMaterial(drawable.material)) return
-    // The CPU projection cannot draw instances. Stop before computing an
-    // aggregate box, which would visit every instance in the model.
-    if (cpu && node instanceof InstancedMesh) throw new ProjectionLimitError()
+    // The CPU raster uses the original positions. Never frame a deformed
+    // model and then let the reviewer approve its undeformed geometry.
+    const activeMorph = drawable.morphTargetInfluences?.some(weight => weight !== 0) ?? false
+    if (cpu && (node instanceof InstancedMesh || node instanceof SkinnedMesh || activeMorph)) {
+      throw new ProjectionLimitError()
+    }
     const { geometry, material } = drawable
     const { drawRange, index } = geometry
     // Even non-indexed buffers must pass the read budget on the CPU path.
     // BufferGeometry.computeBoundingBox() can otherwise scan all positions.
-    if (cpu || index || Array.isArray(material) || drawRange.start !== 0 || drawRange.count !== Infinity) {
+    if (cpu || activeMorph || index || Array.isArray(material) || drawRange.start !== 0 || drawRange.count !== Infinity) {
       const shared = !Array.isArray(material) && !(node instanceof SkinnedMesh) &&
         !geometry.morphAttributes.position?.length
       let local = shared ? referenced.get(geometry) : undefined
       if (!local) {
-        local = rangeBounds(drawable, budget)
+        local = rangeBounds(drawable, activeMorph, budget)
         if (shared) referenced.set(geometry, local)
       }
       if (local.isEmpty()) return
