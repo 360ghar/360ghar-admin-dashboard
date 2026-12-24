@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import * as fc from 'fast-check'
 import { downloadCsv, csvFilename } from '@/lib/csv'
 
 /** jsdom's Blob has no `.text()` — read it via FileReader. */
@@ -15,6 +16,8 @@ describe('downloadCsv', () => {
 
   beforeEach(() => {
     captured.length = 0
+    // The delayed revoke must not outlive the stubs below.
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
     // `a.click()` triggers a jsdom "navigation not implemented" warning; the
     // download trigger itself is irrelevant to these assertions.
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
@@ -28,6 +31,7 @@ describe('downloadCsv', () => {
   })
 
   afterEach(() => {
+    vi.useRealTimers()
     vi.restoreAllMocks()
     delete (URL as unknown as Record<string, unknown>).createObjectURL
     delete (URL as unknown as Record<string, unknown>).revokeObjectURL
@@ -49,6 +53,11 @@ describe('downloadCsv', () => {
     expect(text).toContain('"safe"')
   })
 
+  it('keeps numbers as numbers, including negative ones', async () => {
+    downloadCsv('x.csv', [{ a: -500, b: -0.5 }])
+    expect(await readBlob(captured[0])).toBe('a,b\n"-500","-0.5"')
+  })
+
   it('emits a headerless file for empty rows without throwing', () => {
     expect(() => downloadCsv('empty.csv', [])).not.toThrow()
     expect(captured.length).toBe(1)
@@ -59,5 +68,21 @@ describe('csvFilename', () => {
   it('prefixes with the current date', () => {
     const name = csvFilename('rent_roll')
     expect(name).toMatch(/^rent_roll_\d{4}-\d{2}-\d{2}\.csv$/)
+  })
+
+  it('uses the date in India at any instant', async () => {
+    vi.useFakeTimers()
+    try {
+      await fc.assert(fc.property(
+        fc.integer({ min: Date.UTC(2020, 0, 1), max: Date.UTC(2040, 0, 1) }),
+        (instant) => {
+          vi.setSystemTime(instant)
+          const indiaDate = new Date(instant + 5.5 * 3_600_000).toISOString().slice(0, 10)
+          expect(csvFilename('x')).toBe(`x_${indiaDate}.csv`)
+        },
+      ), { examples: [[Date.UTC(2026, 5, 17, 18, 30)], [Date.UTC(2026, 5, 17, 18, 29, 59)]] })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

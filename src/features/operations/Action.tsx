@@ -10,6 +10,7 @@ import {
   DialogDescription,
   DialogTrigger,
 } from '@/components/ui/dialog'
+import { downloadBlob } from '@/lib/csv'
 import { localInputToServerTimestamp } from '@/lib/dateTime'
 import { useForm } from 'react-hook-form'
 import { applyServerValidation } from '@/lib/formErrors'
@@ -73,13 +74,6 @@ function parseOperation(cmd: Omit<Command, 'reason'>, fields: FormData) {
   })
   if (cmd.action === 'Grant') input.modules = fields.getAll('modules')
   return operationSchema.safeParse(input)
-}
-function downloadFile(file: string) {
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([file], { type: 'application/json' }))
-  link.download = 'operations.json'
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
 export function Action({
   cmd,
@@ -195,7 +189,7 @@ export function Action({
               .then(() => {
                 if (a === 'Ask') return
                 if (file) {
-                  downloadFile(file)
+                  downloadBlob('operations.json', new Blob([file], { type: 'application/json' }))
                 }
                 toast({ title: label + ' · saved' })
                 set(false)

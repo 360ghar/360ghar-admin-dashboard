@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Download, FileBarChart } from 'lucide-react'
-import { downloadCsv } from '@/lib/csv'
+import { csvFilename, downloadCsv } from '@/lib/csv'
 import { formatCurrency } from '@/lib/format'
 import OwnerScopeGate from '@/features/pm/components/OwnerScopeGate'
 import { useUserRole } from '@/hooks/useUserRole'
@@ -73,7 +73,7 @@ export default function PmReportsPage() {
         return
       }
       downloadCsv(
-        `rent_roll_${new Date().toISOString().slice(0, 10)}.csv`,
+        csvFilename('rent_roll'),
         rows.map((r) => ({
           property_id: r.property_id,
           title: r.title,

@@ -13,6 +13,7 @@ import { useListAllAgentsQuery } from '@/features/agents/api/agentsApi'
 import { useForm } from 'react-hook-form'
 import { applyServerValidation } from '@/lib/formErrors'
 import { FormRootError } from '@/components/ui/form-root-error'
+import { downloadBlob } from '@/lib/csv'
 import { getErrorMessage } from '@/lib/errors'
 import { localInputToServerTimestamp } from '@/lib/dateTime'
 import { useToast } from '@/hooks/use-toast'
@@ -57,11 +58,7 @@ function download(people: Person[]) {
     last_active,
     score,
   }))
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([JSON.stringify(content, null, 2)], { type: 'application/json' }))
-  link.download = 'customers.json'
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+  downloadBlob('customers.json', new Blob([JSON.stringify(content, null, 2)], { type: 'application/json' }))
 }
 export function Actions({ people, task, done }: { people: Person[]; task?: number; done?: () => void }) {
   const [open, setOpen] = useState(false)

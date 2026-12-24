@@ -3,7 +3,7 @@ import {useMemo, useState} from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Download, Receipt } from "lucide-react";
 import { EXPENSE_CATEGORIES, PAGE_SIZES } from "@/features/pm/constants";
-import { downloadCsv } from "@/lib/csv";
+import { csvFilename, downloadCsv } from "@/lib/csv";
 import { formatCurrency } from "@/lib/format"
 import { formatDate } from "@/lib/format";
 import OwnerScopeGate from "@/features/pm/components/OwnerScopeGate";
@@ -132,7 +132,7 @@ export default function PmExpensesPage() {
                     receipt_document_id: e.receipt_document_id,
                     description: e.description,
                     notes: e.notes}));
-                  downloadCsv(`expenses_${new Date().toISOString().slice(0, 10)}.csv`, rows);
+                  downloadCsv(csvFilename("expenses"), rows);
                 }}
               >
                 <Download className="mr-2 h-4 w-4" />

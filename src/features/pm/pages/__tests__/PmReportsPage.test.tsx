@@ -29,7 +29,7 @@ vi.mock('@/components/reactbits/CountUp', () => ({ default: ({ to }: { to: numbe
 vi.mock('@/features/pm/components/OwnerScopeGate', () => ({
   default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }))
-vi.mock('@/lib/csv', () => ({ downloadCsv: mocks.downloadCsv }))
+vi.mock('@/lib/csv', async (original) => ({ ...await original<typeof import('@/lib/csv')>(), downloadCsv: mocks.downloadCsv }))
 vi.mock('@/features/pm/api/pmApi', () => ({
   useGetRentRollReportQuery: (args: unknown) => {
     mocks.rentRollArgs(args)

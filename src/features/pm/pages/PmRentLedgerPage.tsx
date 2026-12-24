@@ -2,7 +2,7 @@ import { pmCursorKey } from '@/features/pm/hooks/pmCursorKey'
 import {useEffect, useMemo, useState} from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Download, IndianRupee } from "lucide-react";
-import { downloadCsv } from "@/lib/csv";
+import { csvFilename, downloadCsv } from "@/lib/csv";
 import { PAYMENT_METHODS, RENT_CHARGE_STATUSES, RENT_PAYMENT_STATUSES, getStatusLabel } from "@/features/pm/constants";
 import { formatCurrency } from "@/lib/format"
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -316,7 +316,7 @@ export default function PmRentLedgerPage() {
                     outstanding: c.outstanding,
                     property_id: c.charge.property_id,
                     lease_id: c.charge.lease_id}));
-                  downloadCsv(`rent_charges_${new Date().toISOString().slice(0, 10)}.csv`, rows);
+                  downloadCsv(csvFilename("rent_charges"), rows);
                 } else {
                   const rows = (paymentsDisplayData || []).map((p) => ({
                     payment_id: p.id,
@@ -330,7 +330,7 @@ export default function PmRentLedgerPage() {
                     lease_id: p.lease_id,
                     property_id: p.property_id,
                     receipt_document_id: p.receipt_document_id}));
-                  downloadCsv(`rent_payments_${new Date().toISOString().slice(0, 10)}.csv`, rows);
+                  downloadCsv(csvFilename("rent_payments"), rows);
                 }
               }}
             >
