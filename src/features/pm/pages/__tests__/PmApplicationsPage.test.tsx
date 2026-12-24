@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -16,14 +17,19 @@ vi.mock('@/features/pm/components/OwnerScopeGate', () => ({
   default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }))
 vi.mock('@/features/pm/components/CreateApplicationFormDialog', () => ({ CreateApplicationFormDialog: () => null }))
-vi.mock('@/features/pm/components/ApplicationTable', () => ({
-  ApplicationTable: ({ tab, formId, onClearForm }: { tab: string; formId: number | null; onClearForm: () => void }) => (
-    <div>
-      <span>tab:{tab}</span>
-      <span>form:{String(formId)}</span>
-      <button onClick={onClearForm}>Clear form filter</button>
-    </div>
-  ),
+vi.mock('@/features/pm/components/FormsTab', () => ({ default: () => <span>tab:forms</span> }))
+vi.mock('@/features/pm/components/InboxTab', () => ({
+  default: function InboxTab({ formId, onClearForm }: { formId: number | null; onClearForm: () => void }) {
+    const [selected, setSelected] = useState(false)
+    return (
+      <div>
+        <span>tab:inbox</span>
+        <span>form:{String(formId)}</span>
+        <button onClick={() => setSelected(true)}>{selected ? 'row selected' : 'select row'}</button>
+        <button onClick={onClearForm}>Clear form filter</button>
+      </div>
+    )
+  },
 }))
 vi.mock('@/features/pm/api/pmApi', () => {
   const query = { currentData: { items: [], has_more: false, next_cursor: null }, isFetching: false, isError: false, refetch: vi.fn() }
@@ -81,5 +87,13 @@ describe('PmApplicationsPage tab and form filter', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear form filter' }))
     expect(screen.getByText('tab:inbox')).toBeInTheDocument()
     expect(screen.getByText('form:null')).toBeInTheDocument()
+  })
+
+  it('drops the row selection when the filter changes', () => {
+    renderAt('/pm/applications?tab=inbox&form_id=7')
+    fireEvent.click(screen.getByRole('button', { name: 'select row' }))
+    expect(screen.getByRole('button', { name: 'row selected' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear form filter' }))
+    expect(screen.getByRole('button', { name: 'select row' })).toBeInTheDocument()
   })
 })

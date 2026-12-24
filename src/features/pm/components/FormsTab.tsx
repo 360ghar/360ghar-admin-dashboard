@@ -31,7 +31,6 @@ interface FormsTabProps {
   formsIsLoading: boolean;
   formsIsError: boolean;
   formsRefetch: () => void;
-  formsLimit: number;
   formsCanPrev: boolean;
   formsCanNext: boolean;
   onFormsPrev: () => void;
@@ -48,7 +47,6 @@ export default function FormsTab({
   formsIsLoading,
   formsIsError,
   formsRefetch,
-  formsLimit: _formsLimit,
   formsCanPrev,
   formsCanNext,
   onFormsPrev,
@@ -187,5 +185,3 @@ export default function FormsTab({
     </Card>
   );
 }
-
-export { buildPublicFormUrl };

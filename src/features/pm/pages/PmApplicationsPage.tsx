@@ -25,7 +25,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { getErrorMessage } from "@/lib/errors";
 import OwnerScopeGate from "@/features/pm/components/OwnerScopeGate";
-import { ApplicationTable } from "@/features/pm/components/ApplicationTable";
+import FormsTab from "@/features/pm/components/FormsTab";
+import InboxTab from "@/features/pm/components/InboxTab";
 import { CreateApplicationFormDialog } from "@/features/pm/components/CreateApplicationFormDialog";
 import { useCursorPagination } from "@/hooks/useCursorPagination";
 import { PageHeader } from "@/components/ui/page-header";
@@ -184,42 +185,45 @@ export default function PmApplicationsPage() {
           </button>
         </div>
 
-        <ApplicationTable
-          key={tab === "inbox" ? inboxScopeKey : "forms"}
-          tab={tab}
-          formsData={formsDisplayData}
-          formsIsLoading={(!forms.currentData && forms.isFetching)}
-          formsIsError={forms.isError}
-          formsRefetch={() => { void forms.refetch() }}
-          formsLimit={formsLimit}
-          formsCanPrev={formsPager.canPrev}
-          formsCanNext={forms.currentData?.has_more ?? false}
-          onFormsPrev={formsPager.prev}
-          onFormsNext={() => forms.currentData && formsPager.next(forms.currentData.next_cursor)}
-          formsQ={formsQ}
-          onFormsQChange={setFormsQ}
-          formsLimitValue={formsLimit}
-          onFormsLimitChange={setFormsLimit}
-          toast={toast}
-          applicationsData={appsDisplayData}
-          applicationsIsLoading={!applications.currentData && applications.isFetching}
-          applicationsIsError={applications.isError}
-          applicationsRefetch={() => { void applications.refetch() }}
-          appsLimit={appsLimit}
-          appsCanPrev={appsPager.canPrev}
-          appsCanNext={applications.currentData?.has_more ?? false}
-          onAppsPrev={appsPager.prev}
-          onAppsNext={() => applications.currentData && appsPager.next(applications.currentData.next_cursor)}
-          status={status}
-          onStatusChange={setStatus}
-          formId={formId}
-          onClearForm={clearFormFilter}
-          appsLimitValue={appsLimit}
-          onAppsLimitChange={setAppsLimit}
-          decideIsLoading={decideState.isLoading}
-          onApprove={(app) => openConfirmDialog("approve", app)}
-          onReject={(app) => openConfirmDialog("reject", app)}
-        />
+        {tab === "forms" ? (
+          <FormsTab
+            formsData={formsDisplayData}
+            formsIsLoading={(!forms.currentData && forms.isFetching)}
+            formsIsError={forms.isError}
+            formsRefetch={() => { void forms.refetch() }}
+            formsCanPrev={formsPager.canPrev}
+            formsCanNext={forms.currentData?.has_more ?? false}
+            onFormsPrev={formsPager.prev}
+            onFormsNext={() => forms.currentData && formsPager.next(forms.currentData.next_cursor)}
+            formsQ={formsQ}
+            onFormsQChange={setFormsQ}
+            formsLimitValue={formsLimit}
+            onFormsLimitChange={setFormsLimit}
+            toast={toast}
+          />
+        ) : (
+          // The key clears the row selection when the owner, a filter or the page changes.
+          <InboxTab
+            key={inboxScopeKey}
+            applicationsData={appsDisplayData}
+            applicationsIsLoading={!applications.currentData && applications.isFetching}
+            applicationsIsError={applications.isError}
+            applicationsRefetch={() => { void applications.refetch() }}
+            appsCanPrev={appsPager.canPrev}
+            appsCanNext={applications.currentData?.has_more ?? false}
+            onAppsPrev={appsPager.prev}
+            onAppsNext={() => applications.currentData && appsPager.next(applications.currentData.next_cursor)}
+            status={status}
+            onStatusChange={setStatus}
+            formId={formId}
+            onClearForm={clearFormFilter}
+            appsLimitValue={appsLimit}
+            onAppsLimitChange={setAppsLimit}
+            decideIsLoading={decideState.isLoading}
+            onApprove={(app) => openConfirmDialog("approve", app)}
+            onReject={(app) => openConfirmDialog("reject", app)}
+          />
+        )}
       </div>
 
       {/* Confirmation Dialog for Approve/Reject */}

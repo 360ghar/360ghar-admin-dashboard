@@ -42,7 +42,6 @@ const renderInbox = (rows: RentalApplication[]) => render(<InboxTab
     applicationsIsLoading={false}
     applicationsIsError={false}
     applicationsRefetch={vi.fn()}
-    appsLimit={50}
     appsCanPrev={false}
     appsCanNext={false}
     onAppsPrev={vi.fn()}

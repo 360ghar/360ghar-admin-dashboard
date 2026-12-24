@@ -31,7 +31,6 @@ interface InboxTabProps {
   applicationsIsLoading: boolean;
   applicationsIsError: boolean;
   applicationsRefetch: () => void;
-  appsLimit: number;
   appsCanPrev: boolean;
   appsCanNext: boolean;
   onAppsPrev: () => void;
@@ -53,7 +52,6 @@ export default function InboxTab({
   applicationsIsLoading,
   applicationsIsError,
   applicationsRefetch,
-  appsLimit: _appsLimit,
   appsCanPrev,
   appsCanNext,
   onAppsPrev,
