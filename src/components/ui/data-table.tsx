@@ -14,11 +14,10 @@ import {
   type ColumnDef,
   type SortingState,
   type SortDirection,
-  type RowSelectionState,
 } from "@tanstack/react-table"
 import { LoadingState } from './loading-state'
 import { ErrorState } from './error-state'
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -34,10 +33,6 @@ interface DataTableProps<TData, TValue> {
   maxHeightClassName?: string
   /** Enable client-side column sorting. Default: false. */
   enableSorting?: boolean
-  /** Enable row selection via TanStack Table. Parent must add a checkbox column. */
-  enableRowSelection?: boolean
-  /** Called with the selected rows' original data whenever selection changes. */
-  onSelectionChange?: (selectedRows: TData[]) => void
 }
 
 /** Render a sortable column header with direction indicator. */
@@ -66,11 +61,8 @@ export function DataTable<TData, TValue>({
   tableRows = 5,
   maxHeightClassName,
   enableSorting = false,
-  enableRowSelection = false,
-  onSelectionChange,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = useState<SortingState>([])
-  const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
   const table = useReactTable({
     data,
     columns,
@@ -83,19 +75,7 @@ export function DataTable<TData, TValue>({
           enableSortingRemoval: true,
         }
       : {}),
-    ...(enableRowSelection
-      ? {
-          enableRowSelection: true,
-          state: { sorting, rowSelection },
-          onRowSelectionChange: setRowSelection,
-        }
-      : {}),
   })
-
-  useEffect(() => {
-    if (!enableRowSelection || !onSelectionChange) return
-    onSelectionChange(table.getSelectedRowModel().rows.map((r) => r.original))
-  }, [enableRowSelection, onSelectionChange, rowSelection, table])
 
   if (isLoading) {
     return (
@@ -107,47 +87,7 @@ export function DataTable<TData, TValue>({
     return <ErrorState error={error} onRetry={onRetry} />
   }
 
-  if (!data.length) {
-    return (
-      emptyState ?? (
-        <div className="rounded-cohere-md border border-cohere-card-border bg-card/40 backdrop-blur-sm">
-          <Table containerClassName={maxHeightClassName}>
-            <TableHeader className={maxHeightClassName && 'sticky top-0 z-10 bg-card'}>
-              {table.getHeaderGroups().map((headerGroup) => (
-                <TableRow key={headerGroup.id}>
-                  {headerGroup.headers.map((header) => {
-                    return (
-                      <TableHead key={header.id} aria-sort={enableSorting && header.column.getCanSort()
-                        ? header.column.getIsSorted() === 'asc' ? 'ascending'
-                          : header.column.getIsSorted() === 'desc' ? 'descending' : 'none'
-                        : undefined}>
-                        {header.isPlaceholder
-                          ? null
-                          : flexRender(
-                              header.column.columnDef.header,
-                              header.getContext()
-                            )}
-                      </TableHead>
-                    )
-                  })}
-                </TableRow>
-              ))}
-            </TableHeader>
-            <TableBody>
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="h-24 text-center"
-                >
-                  No results.
-                </TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
-        </div>
-      )
-    )
-  }
+  if (!data.length && emptyState != null) return emptyState
 
   return (
     <div className="rounded-cohere-md border border-cohere-card-border bg-card/40 backdrop-blur-sm">
@@ -176,10 +116,7 @@ export function DataTable<TData, TValue>({
         <TableBody>
           {table.getRowModel().rows?.length ? (
             table.getRowModel().rows.map((row) => (
-              <TableRow
-                key={row.id}
-                data-state={row.getIsSelected() && "selected"}
-              >
+              <TableRow key={row.id}>
                 {row.getVisibleCells().map((cell) => (
                   <TableCell key={cell.id}>
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
