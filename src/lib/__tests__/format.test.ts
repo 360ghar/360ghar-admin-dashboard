@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
+import * as fc from 'fast-check'
 import {
   formatIndiaDate,
   formatIndiaDateTime,
@@ -69,6 +70,22 @@ describe('format', () => {
       expect(formatDate(null)).toBe('—')
       expect(formatDate('not-a-date')).toBe('—')
     })
+
+    it.each(['America/Los_Angeles', 'Asia/Kolkata', 'Pacific/Auckland'])('keeps the day of a date-only value in %s', async (zone) => {
+      vi.stubEnv('TZ', zone)
+      vi.resetModules()
+      try {
+        const { formatDate: format } = await import('@/lib/format')
+        await fc.assert(fc.property(fc.date({ min: new Date('2000-01-01'), max: new Date('2099-12-31'), noInvalidDate: true }), (date) => {
+          const day = date.toISOString().slice(0, 10)
+          expect(format(day).slice(0, 2)).toBe(day.slice(8))
+          expect(format(day).slice(-4)).toBe(day.slice(0, 4))
+        }))
+      } finally {
+        vi.unstubAllEnvs()
+        vi.resetModules()
+      }
+    })
   })
 
   describe('formatRelativeTime', () => {
@@ -79,6 +96,19 @@ describe('format', () => {
     it('returns the fallback for empty input', () => {
       expect(formatRelativeTime(null)).toBe('')
       expect(formatRelativeTime(undefined, 'n/a')).toBe('n/a')
+    })
+    it('moves to the next unit instead of printing a full one', async () => {
+      const full: Record<string, number> = { second: 60, minute: 60, hour: 24, day: 7, week: 5, month: 12 }
+      vi.useFakeTimers({ now: Date.UTC(2026, 5, 4) })
+      try {
+        await fc.assert(fc.property(fc.integer({ min: -400 * 86_400_000, max: 400 * 86_400_000 }), (offset) => {
+          const phrase = formatRelativeTime(new Date(Date.now() + offset))
+          const [, count, unit] = /(\d+) (second|minute|hour|day|week|month)/.exec(phrase) ?? []
+          if (unit) expect(Number(count)).toBeLessThan(full[unit])
+        }), { examples: [[-59_600], [-59.6 * 60_000], [-23.6 * 3_600_000], [-6.6 * 86_400_000]] })
+      } finally {
+        vi.useRealTimers()
+      }
     })
   })
 

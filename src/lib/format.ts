@@ -48,6 +48,14 @@ const dateFormatter = new Intl.DateTimeFormat(LOCALE, {
   year: 'numeric',
 })
 
+// `YYYY-MM-DD` parses as UTC midnight, so UTC keeps its calendar day in every zone.
+const dateOnlyFormatter = new Intl.DateTimeFormat(LOCALE, {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+
 const dateTimeFormatter = new Intl.DateTimeFormat(LOCALE, {
   day: '2-digit',
   month: 'short',
@@ -153,7 +161,9 @@ export function formatPercent(
 /** Absolute date (e.g. `04 Jun 2026`). */
 export function formatDate(value: string | Date | null | undefined, fallback = DEFAULT_FALLBACK): string {
   const date = parseServerTimestamp(value)
-  return date ? dateFormatter.format(date) : fallback
+  if (!date) return fallback
+  const isDateOnly = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.trim())
+  return (isDateOnly ? dateOnlyFormatter : dateFormatter).format(date)
 }
 
 /** Absolute date + time (e.g. `04 Jun 2026, 14:30`). */
@@ -168,8 +178,9 @@ export function formatRelativeTime(value: string | Date | null | undefined, fall
   if (!date) return fallback
   let duration = (date.getTime() - Date.now()) / 1000
   for (const division of RELATIVE_DIVISIONS) {
-    if (Math.abs(duration) < division.amount) {
-      return relativeFormatter.format(Math.round(duration), division.unit)
+    const rounded = Math.round(duration)
+    if (Math.abs(rounded) < division.amount) {
+      return relativeFormatter.format(rounded, division.unit)
     }
     duration /= division.amount
   }
