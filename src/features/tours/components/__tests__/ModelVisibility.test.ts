@@ -3,7 +3,7 @@ import {
   PointsMaterial, Scene, Vector3,
 } from 'three'
 import { expect, it } from 'vitest'
-import { visibleBounds } from '../ModelVisibility'
+import { ProjectionLimitError, visibleBounds } from '../ModelVisibility'
 
 it('frames the transformed visible mesh without distant transparent or hidden geometry', () => {
   const points = new Points(new BoxGeometry(), new PointsMaterial({ transparent: true, opacity: 0 }))
@@ -82,6 +82,24 @@ it('excludes off-range triangles even with a single material', () => {
   expect(box.max.toArray()).toEqual([52, 4, 6])
 })
 
+it.each(['mesh', 'points', 'instances'])('ignores unreferenced vertices at the default draw range for %s', kind => {
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new Float32BufferAttribute([
+    0, 0, 0, 1_000_000, 0, 0, 2, 0, 0, 0, 4, 6, 2, 4, 6,
+  ], 3))
+  // More indices than positions still doesn't imply every vertex is used.
+  geometry.setIndex([0, 2, 3, 3, 2, 4])
+  geometry.computeBoundingBox()
+  const object = kind === 'points' ? new Points(geometry, new PointsMaterial())
+    : kind === 'instances' ? new InstancedMesh(geometry, new MeshBasicMaterial(), 2)
+      : new Mesh(geometry, new MeshBasicMaterial())
+  if (object instanceof InstancedMesh) object.setMatrixAt(1, new Matrix4().makeTranslation(8, 0, 0))
+  const box = visibleBounds(object)
+  expect(box.min.toArray()).toEqual([0, 0, 0])
+  expect(box.max.toArray()).toEqual([kind === 'instances' ? 10 : 2, 4, 6])
+  expect(geometry.boundingBox?.max.toArray()).toEqual([1_000_000, 4, 6])
+})
+
 it('applies instance and parent transforms only to visible indexed group primitives', () => {
   const { geometry, material } = grouped(true)
   geometry.setDrawRange(3, 9)
@@ -94,4 +112,13 @@ it('applies instance and parent transforms only to visible indexed group primiti
   const box = visibleBounds(parent)
   expect(box.min.toArray()).toEqual([-14, 3, 0])
   expect(box.max.toArray()).toEqual([6, 7, 12])
+})
+
+it('stops an oversized indexed CPU preview before reading any positions', () => {
+  const { geometry } = grouped(true)
+  geometry.setDrawRange(0, Infinity)
+  Object.defineProperty(geometry.index, 'count', { value: 3_000_000 })
+  geometry.index!.getX = () => { throw Error('unexpected index read') }
+  const mesh = new Mesh(geometry, new MeshBasicMaterial())
+  expect(() => visibleBounds(mesh, true)).toThrow(ProjectionLimitError)
 })

@@ -175,6 +175,9 @@ Open **Admin Tools > 360 Tours** in the sidebar. `/tours` opens the jobs page.
     Use **Confirm no media** in the approval dialog only when the entire
     checklist is empty. A new revision, preview request or session requires
     a fresh review.
+  - The CPU preview shows geometry only. Before you approve a model, use
+    a WebGL device to check textures and other surface details, even if
+    the model fits within the CPU limits.
   - Use a WebGL device when the CPU preview reaches a limit. The CPU
     rasterizer accepts up to 2,000,000 points or splats and stores up to
     4,194,304 translucent fragments. For meshes mixed with points, each draw

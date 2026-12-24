@@ -66,7 +66,7 @@ async function openModel(world: World, renderer: WebGLRenderer | undefined, scen
       object.applyMatrix4(transform);
       scene.add(object);
       try {
-        return { box: visibleBounds(object), dispose: () => disposeModel(object) };
+        return { box: visibleBounds(object, !renderer), dispose: () => disposeModel(object) };
       } catch (error) {
         disposeModel(object);
         throw error;

@@ -21,7 +21,8 @@ function cspPlugin(): Plugin {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
-    "connect-src 'self' https: wss: blob:",
+    // Three fetches embedded GLB buffers and images through data URLs.
+    "connect-src 'self' https: wss: blob: data:",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",

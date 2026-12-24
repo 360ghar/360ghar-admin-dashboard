@@ -1,4 +1,12 @@
-import { Box3, InstancedMesh, Line, Matrix4, Mesh, NormalBlending, Points, SkinnedMesh, Vector3, type Material, type Object3D } from 'three'
+import { Box3, InstancedMesh, Line, Matrix4, Mesh, NormalBlending, Points, SkinnedMesh, Vector3, type BufferGeometry, type Material, type Object3D } from 'three'
+
+// Limit memory explicitly. A partial drawing must never pass as a complete inspection.
+export class ProjectionLimitError extends Error {
+  constructor() {
+    super('This model exceeds the CPU preview limit. Use a WebGL device to inspect it.')
+    this.name = 'ProjectionLimitError'
+  }
+}
 
 export function opacity(material: Material, alpha: number) {
   const value = material.opacity * alpha
@@ -18,7 +26,7 @@ export function hasVisibleMaterial(material: Material | Material[]) {
 
 // Three uses a material array only through geometry groups. Intersect each
 // active group with the draw range in index space before reading positions.
-function rangeBounds(object: Mesh | Line | Points) {
+function rangeBounds(object: Mesh | Line | Points, budget: { reads: number }) {
   const { geometry, material } = object
   const { index, attributes: { position }, drawRange } = geometry
   const count = index?.count ?? position.count
@@ -28,6 +36,11 @@ function rangeBounds(object: Mesh | Line | Points) {
     if (Array.isArray(material) && !visible(material[group.materialIndex ?? 0])) continue
     const start = Math.max(0, drawRange.start, group.start)
     const end = Math.min(count, drawRange.start + drawRange.count, group.start + group.count)
+    if (end <= start) continue
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || end - start > budget.reads) {
+      throw new ProjectionLimitError()
+    }
+    budget.reads -= end - start
     for (let i = start; i < end; i++) {
       const id = index ? index.getX(i) : i
       if (object instanceof Mesh) object.getVertexPosition(id, vertex)
@@ -40,16 +53,29 @@ function rangeBounds(object: Mesh | Line | Points) {
 
 // Box3.setFromObject includes hidden descendants. Frame only the primitives
 // that can appear, including visible children of a transparent parent mesh.
-export function visibleBounds(root: Object3D) {
+export function visibleBounds(root: Object3D, cpu = false) {
+  // Framing precedes projection. Bound index reads even on the first load
+  // using the combined point and mixed-mesh limits of the CPU renderer.
+  const budget = { reads: cpu ? 2_000_000 + 3 * 131_072 : Infinity }
   const box = new Box3(), part = new Box3()
+  // A glTF accessor can include unused positions. Scan the indices once
+  // per shared static primitive, never once per instance or camera frame.
+  const referenced = new Map<BufferGeometry, Box3>()
   root.updateWorldMatrix(true, true)
   root.traverseVisible(node => {
     if (!(node instanceof Mesh || node instanceof Points || node instanceof Line)) return
     const drawable = node as Mesh | Points | Line
     if (!hasVisibleMaterial(drawable.material)) return
-    const { drawRange } = drawable.geometry
-    if (Array.isArray(drawable.material) || drawRange.start !== 0 || drawRange.count !== Infinity) {
-      const local = rangeBounds(drawable)
+    const { geometry, material } = drawable
+    const { drawRange, index } = geometry
+    if (index || Array.isArray(material) || drawRange.start !== 0 || drawRange.count !== Infinity) {
+      const shared = !Array.isArray(material) && !(node instanceof SkinnedMesh) &&
+        !geometry.morphAttributes.position?.length
+      let local = shared ? referenced.get(geometry) : undefined
+      if (!local) {
+        local = rangeBounds(drawable, budget)
+        if (shared) referenced.set(geometry, local)
+      }
       if (local.isEmpty()) return
       if (node instanceof InstancedMesh) {
         const matrix = new Matrix4()
@@ -62,8 +88,7 @@ export function visibleBounds(root: Object3D) {
       }
       return
     }
-    // The usual GLTFLoader case is one whole primitive per object. Reuse
-    // the loader's bounds and avoid scanning every vertex on that path.
+    // For a full non-indexed primitive, every position contributes.
     const source = node instanceof InstancedMesh || node instanceof SkinnedMesh ? node : drawable.geometry
     if (!source.boundingBox) source.computeBoundingBox()
     if (source.boundingBox) box.union(part.copy(source.boundingBox).applyMatrix4(node.matrixWorld))

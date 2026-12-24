@@ -1,13 +1,7 @@
 import { BackSide, Color, DoubleSide, Matrix4, Vector4, type Material, type Mesh } from 'three'
-import { opacity, visible } from './ModelVisibility'
+import { opacity, ProjectionLimitError, visible } from './ModelVisibility'
 
-// Limit memory explicitly. A partial drawing must never pass as a complete inspection.
-export class ProjectionLimitError extends Error {
-  constructor() {
-    super('This model exceeds the CPU preview limit. Use a WebGL device to inspect it.')
-    this.name = 'ProjectionLimitError'
-  }
-}
+export { ProjectionLimitError } from './ModelVisibility'
 
 const blockSize = 16384
 const maxFragments = 4_194_304 // 64 MiB of translucent fragments
