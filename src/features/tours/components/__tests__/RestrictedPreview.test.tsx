@@ -1,3 +1,4 @@
+import { Blob as NodeBlob } from 'node:buffer'
 import { configureStore } from '@reduxjs/toolkit'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Provider } from 'react-redux'
@@ -478,7 +479,9 @@ it('removes a prior world review when reinspection fails before the last floor i
   }))
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
-  vi.stubGlobal('Blob', (await new Response().blob()).constructor)
+  // The fetch stub returns a Node Response. A jsdom Blob can be coerced to
+  // the text "[object Blob]" instead of the GLB bytes by that constructor.
+  vi.stubGlobal('Blob', NodeBlob)
   const fetchAsset = globalThis.fetch
   let current: Blob
   vi.stubGlobal('URL', Object.assign(class extends URL {}, {
