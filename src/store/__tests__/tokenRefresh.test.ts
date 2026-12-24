@@ -155,3 +155,29 @@ describe('401 refresh and retry in the base query', () => {
     expect(store.getState().auth.token).toBe('token-b2')
   })
 })
+
+describe('403 in the base query', () => {
+  const requestAgent = async (code: string) => {
+    const fetchMock = vi.fn(() => Promise.resolve(json({ error: { code, message: 'no' } }, 403)))
+    vi.stubGlobal('fetch', fetchMock)
+    auth.getSession.mockReset().mockResolvedValue({ data: { session: { access_token: 'token-1', user: { id: 'account-a' } } } })
+    auth.signOut.mockReset().mockResolvedValue({})
+    const store = makeStore()
+    await expect(store.dispatch(agentsApi.endpoints.getAgent.initiate(3)).unwrap()).rejects.toMatchObject({ status: 403 })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    return store
+  }
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('ends the session when the account was deactivated', async () => {
+    const store = await requestAgent('USER_INACTIVE')
+    expect(store.getState().auth.token).toBeNull()
+    await vi.waitFor(() => expect(auth.signOut).toHaveBeenCalledTimes(1))
+  })
+
+  it('keeps the session when only the resource is forbidden', async () => {
+    const store = await requestAgent('ADMIN_REQUIRED')
+    expect(store.getState().auth.token).toBe('token-1')
+    expect(auth.signOut).not.toHaveBeenCalled()
+  })
+})

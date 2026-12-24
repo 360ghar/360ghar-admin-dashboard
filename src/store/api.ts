@@ -8,6 +8,7 @@ import { API_BASE_URL } from '@/lib/config'
 import { toast } from '@/hooks/use-toast'
 import { requestStaffProfileRecheck } from '@/lib/sessionEvents'
 import { parseRetryAfter } from '@/lib/retryAfter'
+import { getErrorCode } from '@/lib/errors'
 
 interface AuthState {
   token: string | null
@@ -276,9 +277,11 @@ const baseQueryWithAuth: BaseQueryFn<AuthFetchArgs, unknown, FetchBaseQueryError
   }
 
   const currentAuth = (api.getState() as { auth: AuthState }).auth
-  if (result.error && result.error.status === 401) {
+  // The account was deactivated. No other token of this account works, so the session ends like a dead one.
+  const inactive = result.error?.status === 403 && getErrorCode(result.error) === 'USER_INACTIVE'
+  if (result.error && (inactive || result.error.status === 401)) {
     // Sign out only when the retried request, sent with the current token, also got a 401.
-    if (currentAuth.token !== tokenUsed) return result
+    if (!inactive && currentAuth.token !== tokenUsed) return result
     // Only clear an active session. Anonymous requests can receive 401 by design.
     const hadSession = Boolean(currentAuth.token && currentAuth.accountId)
     if (hadSession) {
@@ -299,13 +302,13 @@ const baseQueryWithAuth: BaseQueryFn<AuthFetchArgs, unknown, FetchBaseQueryError
         })
       }
       toast({
-        title: 'Session expired',
-        description: 'Please sign in again to continue.',
+        title: inactive ? 'Account deactivated' : 'Session expired',
+        description: inactive ? 'Ask an administrator to restore your access.' : 'Please sign in again to continue.',
         variant: 'destructive',
       })
     }
   }
-  if (result.error && result.error.status === 403 && currentAuth.token && currentAuth.accountId) {
+  if (result.error && result.error.status === 403 && !inactive && currentAuth.token && currentAuth.accountId) {
     requestStaffProfileRecheck()
   }
   return result
