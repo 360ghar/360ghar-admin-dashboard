@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { formatDateTime } from "@/lib/format";
 import { Button } from "@/components/ui/button";
+import { ConfirmAlertDialog } from "@/components/ui/confirm-alert-dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ResponsiveDataTable } from "@/components/ui/responsive-data-table";
 import CursorPager from "@/components/ui/cursor-pager";
@@ -69,19 +70,23 @@ export default function InboxTab({
 }: InboxTabProps) {
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [bulkPending, setBulkPending] = useState(false);
+  const [bulkDecision, setBulkDecision] = useState<'approve' | 'reject' | null>(null);
   const selectedRows = (applicationsData ?? []).filter((app) => rowSelection[String(app.id)]);
+  // A bulk action never overturns a decision that was already made: that is a per-row action.
+  const undecidedRows = selectedRows.filter((app) => app.status === 'applicant');
+  const undecidedCount = `${undecidedRows.length} application${undecidedRows.length === 1 ? '' : 's'}`;
   const { toast } = useToast();
   const [decideApplication] = useDecideApplicationMutation();
 
   const handleBulkDecision = async (type: 'approve' | 'reject') => {
-    if (selectedRows.length === 0) return;
+    if (undecidedRows.length === 0) return;
     setBulkPending(true);
     const decision: RentalApplicationDecision['decision'] = type === 'approve' ? 'approved' : 'rejected';
-    const results = await Promise.allSettled(selectedRows.map((app) =>
+    const results = await Promise.allSettled(undecidedRows.map((app) =>
       decideApplication({ application_id: app.id, payload: { decision } }).unwrap(),
     ));
     const fulfilled = results.filter((r) => r.status === 'fulfilled').length;
-    const failedRows = selectedRows.filter((_app, index) => results[index].status === 'rejected');
+    const failedRows = undecidedRows.filter((_app, index) => results[index].status === 'rejected');
     const rejected = failedRows.length;
     const firstError = results.find((r): r is PromiseRejectedResult => r.status === 'rejected')?.reason as unknown;
     if (rejected === 0) {
@@ -254,16 +259,16 @@ export default function InboxTab({
                 </span>
                 <Button
                   size="sm"
-                  disabled={bulkPending}
-                  onClick={() => { void handleBulkDecision('approve') }}
+                  disabled={bulkPending || undecidedRows.length === 0}
+                  onClick={() => setBulkDecision('approve')}
                 >
                   Approve Selected
                 </Button>
                 <Button
                   size="sm"
                   variant="destructive"
-                  disabled={bulkPending}
-                  onClick={() => { void handleBulkDecision('reject') }}
+                  disabled={bulkPending || undecidedRows.length === 0}
+                  onClick={() => setBulkDecision('reject')}
                 >
                   Reject Selected
                 </Button>
@@ -294,6 +299,17 @@ export default function InboxTab({
         ) : (
           <EmptyState title="No applications" description="Submissions will show up here." />
         )}
+        <ConfirmAlertDialog
+          open={bulkDecision !== null}
+          onOpenChange={(open) => { if (!open) setBulkDecision(null); }}
+          title={bulkDecision === 'reject' ? 'Reject applications' : 'Approve applications'}
+          description={bulkDecision === 'reject'
+            ? `Are you sure you want to reject ${undecidedCount}? This action cannot be undone.`
+            : `Are you sure you want to approve ${undecidedCount}?`}
+          confirmLabel={bulkDecision === 'reject' ? 'Reject' : 'Approve'}
+          variant={bulkDecision === 'reject' ? 'destructive' : 'default'}
+          onConfirm={() => bulkDecision ? handleBulkDecision(bulkDecision) : undefined}
+        />
       </CardContent>
     </Card>
   );
