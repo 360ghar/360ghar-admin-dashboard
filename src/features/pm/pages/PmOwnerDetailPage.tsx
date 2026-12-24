@@ -117,7 +117,7 @@ export default function PmOwnerDetailPage() {
                   to={overview.currentData?.total_properties ?? 0}
                   duration={1.2}
                   format={(n) => formatNumber(n)}
-                  className="text-2xl font-semibold tracking-tight tabular-nums"
+                  className="block text-2xl font-semibold tracking-tight tabular-nums"
                 />
               )}
               <Button asChild variant="link" className="h-auto p-0 text-xs mt-2">
@@ -138,7 +138,7 @@ export default function PmOwnerDetailPage() {
                   to={overview.currentData?.outstanding_rent_total ?? 0}
                   duration={1.2}
                   format={(n) => formatCurrency(n)}
-                  className="text-2xl font-semibold tracking-tight tabular-nums"
+                  className="block text-2xl font-semibold tracking-tight tabular-nums"
                 />
               )}
               <Button asChild variant="link" className="h-auto p-0 text-xs mt-2">
