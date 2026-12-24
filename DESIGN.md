@@ -250,7 +250,7 @@ only from `@/components/reactbits/<Name>`.
 | `TiltedCard` (4) | `BookingCard`, `VisitCard`, `ModerationListingCard`, `PropertyDetail` | Subtle 3D tilt on hover; mouse handlers gated by reduced motion |
 | `ShinyText` (3) | `AuthBrandingPanel`, `AuthCardLayout`, `EmptyState` | Shimmering accent label |
 | `GlitchText` (2) | `AccessDeniedPage`, `NotFoundPage` | Glitch headline; static fallback under reduced motion |
-| `ambient-background` (1) | `AuthBrandingPanel` | Lazy WebGL particle canvas; probes WebGL2/WebGL support and falls back to a static gradient (no canvas, no rAF) when unsupported or reduced motion |
+| `ambient-background` (1) | `AuthBrandingPanel` | Lazy WebGL particle canvas; probes WebGL2/WebGL support and falls back to a static gradient (no canvas, no rAF) when unsupported or reduced motion. Starts when the browser is idle after first paint, and never below `lg`, where the panel is hidden |
 | `BlurText` (1) | `SwipeCard` | Blur-in text with `aria-label` |
 | `Magnet` (1) | `QuickActions` | Magnetic hover on quick-action tiles |
 | `GradientText` (1) | `SidebarContent` | Brand wordmark gradient |

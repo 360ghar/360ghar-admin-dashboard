@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, type ComponentType } from 'react'
+import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { cn } from '@/lib/utils'
 
@@ -37,23 +37,35 @@ export interface AmbientBackgroundProps {
   className?: string
 }
 
+// WebGL is required by the ogl/three canvases; without it the lazy component
+// crashes on mount, so the static gradient stays when it is unavailable.
+function supportsWebgl() {
+  try {
+    const c = document.createElement('canvas')
+    return !!(c.getContext('webgl2') || c.getContext('webgl'))
+  } catch {
+    return false
+  }
+}
+
 export function AmbientBackground({ variant = 'aurora', className }: AmbientBackgroundProps) {
   const prefersReducedMotion = usePrefersReducedMotion()
-  // WebGL is required by the ogl/three canvases; without it the lazy component
-  // crashes on mount, so fall back to the static gradient when unavailable.
-  const [webglSupported] = useState(() =>
-    typeof document !== 'undefined' &&
-    (() => {
-      try {
-        const c = document.createElement('canvas')
-        return !!(c.getContext('webgl2') || c.getContext('webgl'))
-      } catch {
-        return false
-      }
-    })()
-  )
+  // The canvas code is large: fetch it once the page is on screen and the main
+  // thread is free, so it never delays the form beside it.
+  const [canStart, setCanStart] = useState(false)
+  useEffect(() => {
+    if (prefersReducedMotion) return
+    const start = () => setCanStart(supportsWebgl())
+    // Safari has no requestIdleCallback.
+    if (typeof window.requestIdleCallback !== 'function') {
+      const timer = setTimeout(start, 500)
+      return () => clearTimeout(timer)
+    }
+    const handle = window.requestIdleCallback(start)
+    return () => window.cancelIdleCallback(handle)
+  }, [prefersReducedMotion])
 
-  if (prefersReducedMotion || !webglSupported) {
+  if (prefersReducedMotion || !canStart) {
     return <div aria-hidden className={cn('h-full w-full', className)} style={{ background: FALLBACK_GRADIENTS[variant] }} />
   }
 

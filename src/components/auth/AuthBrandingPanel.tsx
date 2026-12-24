@@ -3,6 +3,7 @@ import { AmbientBackground } from '@/components/reactbits/ambient-background'
 import SplitText from '@/components/reactbits/SplitText'
 import ShinyText from '@/components/reactbits/ShinyText'
 import FadeContent from '@/components/reactbits/FadeContent'
+import { useIsDesktop } from '@/hooks/useMediaQuery'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 
 interface AuthBrandingPanelProps {
@@ -17,11 +18,13 @@ interface AuthBrandingPanelProps {
  */
 export function AuthBrandingPanel({ title, subtitle, features }: AuthBrandingPanelProps) {
   const prefersReducedMotion = usePrefersReducedMotion()
+  const isDesktop = useIsDesktop()
 
   return (
     <div className="hidden lg:flex lg:w-1/2 relative flex-col justify-center items-center p-12 text-white overflow-hidden">
       <div className="absolute inset-0">
-        <AmbientBackground variant="beams" className="opacity-90" />
+        {/* The panel is hidden below lg, so do not load the canvas there. */}
+        {isDesktop && <AmbientBackground variant="beams" className="opacity-90" />}
         <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/10 to-black/70" />
       </div>
       <div className="relative z-10 text-center">
