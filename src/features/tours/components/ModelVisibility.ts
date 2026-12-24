@@ -37,10 +37,11 @@ function rangeBounds(object: Mesh | Line | Points, budget: { reads: number }) {
     const start = Math.max(0, drawRange.start, group.start)
     const end = Math.min(count, drawRange.start + drawRange.count, group.start + group.count)
     if (end <= start) continue
-    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || end - start > budget.reads) {
+    const reads = (end - start) * (1 + (geometry.morphAttributes.position?.length ?? 0))
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || reads > budget.reads) {
       throw new ProjectionLimitError()
     }
-    budget.reads -= end - start
+    budget.reads -= reads
     for (let i = start; i < end; i++) {
       const id = index ? index.getX(i) : i
       if (object instanceof Mesh) object.getVertexPosition(id, vertex)
@@ -54,7 +55,7 @@ function rangeBounds(object: Mesh | Line | Points, budget: { reads: number }) {
 // Box3.setFromObject includes hidden descendants. Frame only the primitives
 // that can appear, including visible children of a transparent parent mesh.
 export function visibleBounds(root: Object3D, cpu = false) {
-  // Framing precedes projection. Bound index reads even on the first load
+  // Framing precedes projection. Bound position reads even on the first load
   // using the combined point and mixed-mesh limits of the CPU renderer.
   const budget = { reads: cpu ? 2_000_000 + 3 * 131_072 : Infinity }
   const box = new Box3(), part = new Box3()
@@ -66,9 +67,14 @@ export function visibleBounds(root: Object3D, cpu = false) {
     if (!(node instanceof Mesh || node instanceof Points || node instanceof Line)) return
     const drawable = node as Mesh | Points | Line
     if (!hasVisibleMaterial(drawable.material)) return
+    // The CPU projection cannot draw instances. Stop before computing an
+    // aggregate box, which would visit every instance in the model.
+    if (cpu && node instanceof InstancedMesh) throw new ProjectionLimitError()
     const { geometry, material } = drawable
     const { drawRange, index } = geometry
-    if (index || Array.isArray(material) || drawRange.start !== 0 || drawRange.count !== Infinity) {
+    // Even non-indexed buffers must pass the read budget on the CPU path.
+    // BufferGeometry.computeBoundingBox() can otherwise scan all positions.
+    if (cpu || index || Array.isArray(material) || drawRange.start !== 0 || drawRange.count !== Infinity) {
       const shared = !Array.isArray(material) && !(node instanceof SkinnedMesh) &&
         !geometry.morphAttributes.position?.length
       let local = shared ? referenced.get(geometry) : undefined

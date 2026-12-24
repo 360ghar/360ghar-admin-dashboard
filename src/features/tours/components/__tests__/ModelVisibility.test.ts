@@ -2,7 +2,7 @@ import {
   BoxGeometry, BufferGeometry, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Points,
   PointsMaterial, Scene, Vector3,
 } from 'three'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { ProjectionLimitError, visibleBounds } from '../ModelVisibility'
 
 it('frames the transformed visible mesh without distant transparent or hidden geometry', () => {
@@ -121,4 +121,38 @@ it('stops an oversized indexed CPU preview before reading any positions', () => 
   geometry.index!.getX = () => { throw Error('unexpected index read') }
   const mesh = new Mesh(geometry, new MeshBasicMaterial())
   expect(() => visibleBounds(mesh, true)).toThrow(ProjectionLimitError)
+})
+
+it('rejects oversized non-indexed CPU geometry before computing uncached bounds or reading positions', () => {
+  const geometry = new BufferGeometry()
+  const position = new Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3)
+  Object.defineProperty(position, 'count', { value: 3_000_000 })
+  geometry.setAttribute('position', position)
+  const mesh = new Mesh(geometry, new MeshBasicMaterial())
+  const compute = vi.spyOn(geometry, 'computeBoundingBox')
+  const read = vi.spyOn(position, 'getX').mockImplementation(() => { throw Error('unexpected position read') })
+  expect(geometry.boundingBox).toBeNull()
+  expect(() => visibleBounds(mesh, true)).toThrow(ProjectionLimitError)
+  expect(compute).not.toHaveBeenCalled()
+  expect(read).not.toHaveBeenCalled()
+})
+
+it('rejects large instanced CPU previews before visiting any instance matrices', () => {
+  const mesh = new InstancedMesh(new BoxGeometry(), new MeshBasicMaterial(), 1)
+  mesh.count = 3_000_000
+  const read = vi.spyOn(mesh, 'getMatrixAt').mockImplementation(() => { throw Error('unexpected instance read') })
+  expect(() => visibleBounds(mesh, true)).toThrow(ProjectionLimitError)
+  expect(read).not.toHaveBeenCalled()
+})
+
+it('counts morph targets in the CPU framing budget', () => {
+  const geometry = new BufferGeometry()
+  const position = new Float32BufferAttribute([0, 0, 0], 3)
+  Object.defineProperty(position, 'count', { value: 1_200_000 })
+  geometry.setAttribute('position', position)
+  geometry.morphAttributes.position = [position]
+  const mesh = new Mesh(geometry, new MeshBasicMaterial())
+  const read = vi.spyOn(mesh, 'getVertexPosition').mockImplementation(() => { throw Error('unexpected vertex read') })
+  expect(() => visibleBounds(mesh, true)).toThrow(ProjectionLimitError)
+  expect(read).not.toHaveBeenCalled()
 })
