@@ -5,12 +5,13 @@ import type { UserPreferencesPatch } from '@/types/api'
 // One stable object: the page re-reads the profile in an effect, so a new object on every render would loop.
 const mocks = vi.hoisted(() => ({
   updatePreferences: vi.fn<(body: UserPreferencesPatch) => { unwrap: () => Promise<unknown> }>(),
+  updateLocation: vi.fn(),
   toast: vi.fn(),
   profile: {
     preferences: { property_type: ['apartment'], purpose: 'rent', budget_min: 20000, budget_max: 50000, location_preference: ['Pune'] },
     notification_settings: { email_notifications: true, push_notifications: true, sms_notifications: false, promotional_emails: false },
-    current_latitude: 18.5,
-    current_longitude: 73.8,
+    current_latitude: 18.5 as number | null,
+    current_longitude: 73.8 as number | null,
   },
   refetch: vi.fn(),
 }))
@@ -30,7 +31,7 @@ vi.mock('@/features/users/api/usersApi', () => ({
     refetch: mocks.refetch,
   }),
   useUpdatePreferencesMutation: () => [mocks.updatePreferences, { isLoading: false }],
-  useUpdateLocationMutation: () => [vi.fn(), { isLoading: false }],
+  useUpdateLocationMutation: () => [mocks.updateLocation, { isLoading: false }],
   useUpdateProfileMutation: () => [vi.fn(), { isLoading: false }],
 }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: mocks.toast }) }))
@@ -53,5 +54,16 @@ describe('UserPreferencesPage', () => {
     expect(body.purpose).toBe('rent')
     expect(body.property_type).toEqual(['apartment'])
     expect(body.bedrooms_min).toBeNull()
+  })
+
+  it('does not save a location that the user never set', async () => {
+    mocks.profile.current_latitude = null
+    mocks.profile.current_longitude = null
+    render(<UserPreferencesPage />)
+    expect(screen.getByLabelText('Latitude')).toHaveValue(null)
+    fireEvent.click(screen.getByRole('button', { name: /Update Location/ }))
+
+    await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Error' })))
+    expect(mocks.updateLocation).not.toHaveBeenCalled()
   })
 })

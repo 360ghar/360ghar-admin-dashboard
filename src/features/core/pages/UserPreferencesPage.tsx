@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, type FormEvent } from 'react'
+import { useState, useEffect, type FormEvent } from 'react'
 import { useGetProfileQuery, useUpdatePreferencesMutation, useUpdateLocationMutation, useUpdateProfileMutation } from '@/features/users/api/usersApi'
 import type { PropertyPurpose, PropertyType, UserNotificationSettingsWrite, UserPreferencesPatch } from '@/types/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -57,7 +57,7 @@ const UserPreferencesPage = () => {
   const [updateProfile, { isLoading: notifLoading }] = useUpdateProfileMutation()
   const { toast } = useToast()
   const [preferences, setPreferences] = useState<UserPreferencesPatch>({ property_type: [], location_preference: [] })
-  const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null)
+  const [location, setLocation] = useState<{ latitude?: number; longitude?: number }>({})
   const [notifPrefs, setNotifPrefs] = useState<UserNotificationSettingsWrite>({
     email_notifications: true,
     push_notifications: true,
@@ -65,11 +65,9 @@ const UserPreferencesPage = () => {
     promotional_emails: false,
   })
 
-  const initialMount = useRef(true)
   useEffect(() => {
     if (profile?.preferences) setPreferences(normalizePreferences(profile.preferences))
     if (typeof profile?.current_latitude === 'number' && typeof profile?.current_longitude === 'number') setLocation({ latitude: profile.current_latitude, longitude: profile.current_longitude })
-    else if (initialMount.current && profile) setLocation({ latitude: 19.0760, longitude: 72.8777 })
     if (profile?.notification_settings) {
       const { email_notifications, push_notifications, sms_notifications, promotional_emails } = profile.notification_settings
       setNotifPrefs((prev) => ({
@@ -79,7 +77,6 @@ const UserPreferencesPage = () => {
         promotional_emails: promotional_emails ?? prev.promotional_emails,
       }))
     }
-    initialMount.current = false
   }, [profile])
 
   const handleNotifSubmit = async (e: FormEvent) => {
@@ -115,8 +112,9 @@ const UserPreferencesPage = () => {
 
   const handleLocationSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!location) { toast({ title: 'Error', description: 'Location data is not available', variant: 'destructive' }); return }
-    try { await updateLocation(location).unwrap(); toast({ title: 'Success', description: 'Location updated successfully' }) }
+    const { latitude, longitude } = location
+    if (latitude === undefined || longitude === undefined) { toast({ title: 'Error', description: 'Enter a latitude and a longitude', variant: 'destructive' }); return }
+    try { await updateLocation({ latitude, longitude }).unwrap(); toast({ title: 'Success', description: 'Location updated successfully' }) }
     catch (error: unknown) { toast({ title: 'Error', description: getErrorMessage(error, 'Failed to update location'), variant: 'destructive' }) }
   }
 
@@ -183,10 +181,10 @@ const UserPreferencesPage = () => {
         <Card><CardHeader><CardTitle className="flex items-center gap-2"><MapPin className="h-5 w-5" />Location Settings</CardTitle></CardHeader>
           <CardContent><form onSubmit={(e) => { void handleLocationSubmit(e) }} className="space-y-4">
             <div><Label className="text-sm font-medium">Current Location</Label>
-              {location ? <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-2">
-                <div><Label htmlFor="latitude" className="text-xs">Latitude</Label><Input id="latitude" type="number" step="0.0001" min={-90} max={90} value={location.latitude} onChange={(e) => setLocation(prev => prev ? ({ ...prev, latitude: Number(e.target.value) }) : null)} /></div>
-                <div><Label htmlFor="longitude" className="text-xs">Longitude</Label><Input id="longitude" type="number" step="0.0001" min={-180} max={180} value={location.longitude} onChange={(e) => setLocation(prev => prev ? ({ ...prev, longitude: Number(e.target.value) }) : null)} /></div>
-              </div> : <div className="text-sm text-muted-foreground mt-2">Location data is loading...</div>}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-2">
+                <div><Label htmlFor="latitude" className="text-xs">Latitude</Label><Input id="latitude" type="number" step="0.0001" min={-90} max={90} value={location.latitude ?? ''} onChange={(e) => setLocation(prev => ({ ...prev, latitude: e.target.value === '' ? undefined : Number(e.target.value) }))} /></div>
+                <div><Label htmlFor="longitude" className="text-xs">Longitude</Label><Input id="longitude" type="number" step="0.0001" min={-180} max={180} value={location.longitude ?? ''} onChange={(e) => setLocation(prev => ({ ...prev, longitude: e.target.value === '' ? undefined : Number(e.target.value) }))} /></div>
+              </div>
             </div>
             <div><Label className="text-sm font-medium">Preferred Locations</Label><div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
               {['Mumbai', 'Delhi', 'Bangalore', 'Chennai', 'Pune', 'Hyderabad'].map((city) => (

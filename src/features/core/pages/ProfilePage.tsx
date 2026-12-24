@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react'
-import { useAppDispatch, useAppSelector } from '@/hooks/redux'
+import { useAppDispatch } from '@/hooks/redux'
 import { setCredentials } from '@/features/auth/slices/authSlice'
 import { useUserRole } from '@/hooks/useUserRole'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
@@ -43,7 +43,6 @@ const AdminPrivilegesCard = () => (
 const ProfilePage = () => {
   const { user: me, role } = useUserRole()
   const dispatch = useAppDispatch()
-  const authToken = useAppSelector((state) => state.auth.token)
   const { toast } = useToast()
   const form = useForm<ProfileFormValues>({ resolver: zodResolver(profileSchema), defaultValues: { full_name: '', phone: '' } })
   // Own profile: `PUT /users/profile` (UserUpdate, returns SelfUser). The admin route `PUT /users/{id}` returns no supabase_user_id.
@@ -64,7 +63,7 @@ const ProfilePage = () => {
       const fd = new FormData()
       fd.append('file', file)
       const updatedUser = await uploadAvatar(fd).unwrap()
-      dispatch(setCredentials({ token: authToken, user: updatedUser }))
+      dispatch(setCredentials({ user: updatedUser }))
       toast({ title: 'Avatar updated' })
     } catch (error: unknown) {
       toast({ title: 'Upload failed', description: getErrorMessage(error, 'Could not update avatar. Please try again.'), variant: 'destructive' })
@@ -94,7 +93,7 @@ const ProfilePage = () => {
       if (phone && phone !== (me.phone ?? '')) payload.phone = phone
       if (Object.keys(payload).length === 0) { toast({ title: 'No changes', description: 'Edit a field before saving.' }); return }
       const user = await updateProfile(payload).unwrap()
-      dispatch(setCredentials({ token: authToken, user }))
+      dispatch(setCredentials({ user }))
       toast({ title: "Profile Updated", description: "Your profile information has been successfully updated." })
     } catch (error: unknown) { applyServerValidation(error, form.setError, { knownFields: ['full_name', 'phone'] }); toast({ title: "Update Failed", description: getErrorMessage(error, "Failed to update profile. Please try again."), variant: "destructive" }) }
   }

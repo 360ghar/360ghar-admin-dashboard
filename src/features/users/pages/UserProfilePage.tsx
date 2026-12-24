@@ -6,6 +6,8 @@ import { Mail, Phone } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { useToast } from '@/hooks/use-toast'
+import { useAppDispatch } from '@/hooks/redux'
+import { setCredentials } from '@/features/auth/slices/authSlice'
 import {
   useGetProfileQuery,
   useUpdateProfileMutation,
@@ -33,6 +35,7 @@ import type { PropertyPurpose, PropertyType, UserUpdate } from '@/types'
 
 const UserProfilePage: React.FC = () => {
   const { toast } = useToast()
+  const dispatch = useAppDispatch()
   const [activeTab, setActiveTab] = useState<'profile' | 'preferences' | 'location'>('profile')
   const [selectedLocations, setSelectedLocations] = useState<string[]>([])
   const [selectedPropertyTypes, setSelectedPropertyTypes] = useState<string[]>([])
@@ -81,14 +84,7 @@ const UserProfilePage: React.FC = () => {
     defaultValues: {
       property_type: [],
       purpose: undefined,
-      budget_min: 0,
-      budget_max: 0,
-      bedrooms_min: 0,
-      bedrooms_max: 0,
-      area_min: 0,
-      area_max: 0,
       location_preference: [],
-      max_distance_km: 10,
     },
   })
 
@@ -108,14 +104,14 @@ const UserProfilePage: React.FC = () => {
         preferencesForm.reset({
           property_type: types,
           purpose: prefs.purpose && isPurpose(prefs.purpose) ? prefs.purpose : undefined,
-          budget_min: prefs.budget_min ?? 0,
-          budget_max: prefs.budget_max ?? 0,
-          bedrooms_min: prefs.bedrooms_min ?? 0,
-          bedrooms_max: prefs.bedrooms_max ?? 0,
-          area_min: prefs.area_min ?? 0,
-          area_max: prefs.area_max ?? 0,
+          budget_min: prefs.budget_min ?? undefined,
+          budget_max: prefs.budget_max ?? undefined,
+          bedrooms_min: prefs.bedrooms_min ?? undefined,
+          bedrooms_max: prefs.bedrooms_max ?? undefined,
+          area_min: prefs.area_min ?? undefined,
+          area_max: prefs.area_max ?? undefined,
           location_preference: locations,
-          max_distance_km: prefs.max_distance_km ?? 10,
+          max_distance_km: prefs.max_distance_km ?? undefined,
         })
       }
     }
@@ -140,7 +136,7 @@ const UserProfilePage: React.FC = () => {
       return
     }
     try {
-      await updateProfile(payload).unwrap()
+      dispatch(setCredentials({ user: await updateProfile(payload).unwrap() }))
       toast({ title: 'Profile Updated', description: 'Your profile has been updated successfully.' })
     } catch (e: unknown) {
       applyServerValidation(e, profileForm.setError, {
@@ -157,10 +153,18 @@ const UserProfilePage: React.FC = () => {
   const handlePreferencesSubmit = async (data: UserPreferencesFormValues) => {
     preferencesForm.clearErrors()
     try {
+      // The backend keeps unsent keys and `null` removes one, so an empty input must go out as `null`.
       await updatePreferences({
-        ...data,
         property_type: selectedPropertyTypes.filter(isPropertyType),
         location_preference: selectedLocations,
+        purpose: data.purpose ?? null,
+        budget_min: data.budget_min ?? null,
+        budget_max: data.budget_max ?? null,
+        bedrooms_min: data.bedrooms_min ?? null,
+        bedrooms_max: data.bedrooms_max ?? null,
+        area_min: data.area_min ?? null,
+        area_max: data.area_max ?? null,
+        max_distance_km: data.max_distance_km ?? null,
       }).unwrap()
       toast({ title: 'Preferences Updated', description: 'Your preferences have been saved successfully.' })
     } catch (e: unknown) {

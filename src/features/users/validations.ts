@@ -14,14 +14,15 @@ export const userProfileSchema = z.object({
   date_of_birth: z.string().optional(),
 })
 
-// Clearing a valueAsNumber input produces NaN.
-const clearedNumber = (value: unknown) => typeof value === 'number' && Number.isNaN(value) ? 0 : value
+// Clearing a valueAsNumber input produces NaN. An empty limit stays unset; 0 is a real value.
+const clearedNumber = (value: unknown) => typeof value === 'number' && Number.isNaN(value) ? undefined : value
+const inOrder = (min?: number, max?: number) => min === undefined || max === undefined || min <= max
 const numeric = z.number({ error: 'Must be a number' })
 const nonNegInt = z.preprocess(
   clearedNumber,
-  numeric.int('Must be a whole number').min(0, 'Must be 0 or greater'),
+  numeric.int('Must be a whole number').min(0, 'Must be 0 or greater').optional(),
 )
-const nonNegNumber = z.preprocess(clearedNumber, numeric.min(0, 'Must be 0 or greater'))
+const nonNegNumber = z.preprocess(clearedNumber, numeric.min(0, 'Must be 0 or greater').optional())
 
 export const userPreferencesSchema = z.object({
   property_type: z.array(z.string()).min(1, 'Select at least one property type'),
@@ -35,13 +36,13 @@ export const userPreferencesSchema = z.object({
   area_max: nonNegNumber,
   location_preference: z.array(z.string()),
   max_distance_km: nonNegInt,
-}).refine(data => data.budget_min <= data.budget_max, {
+}).refine(data => inOrder(data.budget_min, data.budget_max), {
   message: 'Minimum budget must be less than or equal to maximum budget',
   path: ['budget_max'],
-}).refine(data => data.bedrooms_min <= data.bedrooms_max, {
+}).refine(data => inOrder(data.bedrooms_min, data.bedrooms_max), {
   message: 'Minimum bedrooms must be less than or equal to maximum bedrooms',
   path: ['bedrooms_max'],
-}).refine(data => data.area_min <= data.area_max, {
+}).refine(data => inOrder(data.area_min, data.area_max), {
   message: 'Minimum area must be less than or equal to maximum area',
   path: ['area_max'],
 })
