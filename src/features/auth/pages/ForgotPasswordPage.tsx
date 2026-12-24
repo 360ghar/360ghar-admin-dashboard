@@ -21,6 +21,7 @@ import { isLoginInProgress } from '@/lib/loginState'
 import { useAppDispatch } from '@/hooks/redux'
 import { clearCredentials } from '@/features/auth/slices/authSlice'
 import { useResendTimer } from '@/hooks/useResendTimer'
+import { updateOtpAccountPassword, useOtpAccount } from '@/features/auth/hooks/useOtpAccount'
 import { AuthBrandingPanel } from '@/components/auth/AuthBrandingPanel'
 import { AuthCardLayout } from '@/components/auth/AuthCardLayout'
 import {
@@ -52,14 +53,15 @@ export default function ForgotPasswordPage() {
 
   const resendTimer = useResendTimer()
   const navigateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Set while the new-password step waits. Leaving the page then signs that session out.
+  const otpAccountId = useOtpAccount()
 
-  // Clean up pending navigation timer + release the login race flag on unmount.
+  // Clean up the pending navigation timer on unmount.
   useEffect(() => {
     return () => {
       if (navigateTimerRef.current !== null) {
         clearTimeout(navigateTimerRef.current)
       }
-      isLoginInProgress.current = false
     }
   }, [])
 
@@ -80,6 +82,7 @@ export default function ForgotPasswordPage() {
     // OTP verify may have created a live Supabase session — tear it down so
     // App.tsx does not treat the user as signed in after abandoning the flow.
     isLoginInProgress.current = false
+    otpAccountId.current = null
     dispatch(clearCredentials())
     if (supabase) void supabase.auth.signOut()
     setStep('identifier')
@@ -152,6 +155,7 @@ export default function ForgotPasswordPage() {
         throw result.error ?? new Error('Invalid or expired code. Please try again.')
       }
       // Verified — the session is now live; let the user set a new password.
+      otpAccountId.current = result.data.session.user.id
       passwordForm.reset()
       setInfoMessage(null)
       setStep('password')
@@ -171,14 +175,13 @@ export default function ForgotPasswordPage() {
     setErrorMessage(null)
     setIsSubmitting(true)
     try {
-      const { error } = await sb.auth.updateUser({ password: values.password })
-      if (error) throw error
+      await updateOtpAccountPassword(otpAccountId.current, values.password)
       // End the recovery session so the user must explicitly sign in with the
       // new password (and so Redux does not retain a half-baked login).
       try {
         await sb.auth.signOut()
       } catch {
-        /* best-effort */
+        /* best-effort: useOtpAccount signs the session out locally when the page closes */
       }
       dispatch(clearCredentials())
       isLoginInProgress.current = false

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -11,6 +11,7 @@ import { useAppDispatch } from '@/hooks/redux'
 import { clearCredentials, setCredentials } from '@/features/auth/slices/authSlice'
 import { signupSchema, otpStepSchema, setPasswordStepSchema, type SignupFormValues, type OtpStepFormValues, type SetPasswordStepFormValues } from '@/features/auth/validations'
 import { useResendTimer } from '@/hooks/useResendTimer'
+import { updateOtpAccountPassword, useOtpAccount } from '@/features/auth/hooks/useOtpAccount'
 
 import { AuthBrandingPanel } from '@/components/auth/AuthBrandingPanel'
 import { AuthCardLayout } from '@/components/auth/AuthCardLayout'
@@ -47,12 +48,8 @@ export default function SignupPage() {
   // 30s cooldown for the "Resend code" control on the OTP step.
   const resendTimer = useResendTimer()
 
-  // Never leave the App.tsx race flag stuck if the user leaves mid-signup.
-  useEffect(() => {
-    return () => {
-      isLoginInProgress.current = false
-    }
-  }, [])
+  // Set while the set-password step waits. Leaving the page then signs that session out.
+  const otpAccountId = useOtpAccount()
 
   const onSubmit = async (values: SignupFormValues) => {
     setErrorMessage(null)
@@ -131,6 +128,7 @@ export default function SignupPage() {
       }
 
       // OTP verified — move to set-password step.
+      otpAccountId.current = data.session.user.id
       setStep('setPassword')
       setSuccessMessage(null)
       holdLoginFlag = true
@@ -154,8 +152,7 @@ export default function SignupPage() {
     try {
       const sb = requireSupabase()
       // Set the password while the session is live.
-      const { error } = await sb.auth.updateUser({ password: values.password })
-      if (error) throw error
+      await updateOtpAccountPassword(otpAccountId.current, values.password)
 
       const { data: sessionData } = await sb.auth.getSession()
       const session = sessionData.session
@@ -168,6 +165,7 @@ export default function SignupPage() {
 
       const { user, status } = await fetchUserProfileWithStatus(accessToken, session.user.id)
       if (user?.is_active && (user.role === 'admin' || user.role === 'agent')) {
+        otpAccountId.current = null
         dispatch(setCredentials({ token: accessToken, user }))
         isLoginInProgress.current = false
         void navigate('/dashboard', { replace: true })
@@ -204,6 +202,7 @@ export default function SignupPage() {
 
   const backToForm = () => {
     isLoginInProgress.current = false
+    otpAccountId.current = null
     dispatch(clearCredentials())
     if (supabase) void supabase.auth.signOut()
     setStep('form')

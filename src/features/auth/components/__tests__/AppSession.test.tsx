@@ -141,4 +141,19 @@ describe('App session verification', () => {
     expect(auth.signOut).not.toHaveBeenCalled()
     view.unmount()
   })
+
+  it('does not verify a code session on focus while its password step is open', async () => {
+    auth.fetchProfile.mockResolvedValue({ user, status: 200 })
+    const view = mountApp()
+
+    await act(async () => {
+      isLoginInProgress.current = true
+      emit('SIGNED_IN')
+      window.dispatchEvent(new Event('focus'))
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(auth.fetchProfile).not.toHaveBeenCalled()
+    expect(store.getState().auth.profileStatus).toBe('pending')
+    view.unmount()
+  })
 })

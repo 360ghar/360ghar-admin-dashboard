@@ -31,6 +31,7 @@ import { isLoginInProgress } from '@/lib/loginState'
 import { getLastAuthMethod, setLastAuthMethod } from '@/lib/lastAuthMethod'
 import { useWebOtp } from '@/hooks/useWebOtp'
 import { useResendTimer } from '@/hooks/useResendTimer'
+import { updateOtpAccountPassword, useOtpAccount } from './useOtpAccount'
 import { consumePostLoginDestination, peekPostLoginDestination, rememberPostLoginDestination, safePostLoginDestination } from '../lib/postLoginDestination'
 import {
   identifierSchema,
@@ -74,9 +75,8 @@ export function useLoginFlow() {
   const [hasPassword, setHasPassword] = useState(false)
   // Session token from a successful OTP verify, held while the user sets a password.
   const [otpAccessToken, setOtpAccessToken] = useState<string | null>(null)
-  // The account the OTP session belongs to, and whether the flow waits on a password.
-  const otpAccountId = useRef<string | null>(null)
-  const awaitingPassword = useRef(false)
+  // Set while the mandatory set-password step waits. Leaving the page then signs that session out.
+  const otpAccountId = useOtpAccount()
 
   const [otpVersion, setOtpVersion] = useState(0)
 
@@ -107,26 +107,6 @@ export function useLoginFlow() {
 
   // 30s cooldown for the "Resend code" control on the OTP step.
   const resendTimer = useResendTimer()
-
-  // If the page unmounts mid-flow (e.g. user navigates away during set-password),
-  // never leave the global race flag stuck true for the rest of the SPA session.
-  useEffect(() => {
-    return () => {
-      isLoginInProgress.current = false
-      // Leaving during set-password must not keep a passwordless OTP session.
-      if (awaitingPassword.current) {
-        awaitingPassword.current = false
-        const accountId = otpAccountId.current
-        // Sign out only the OTP session. A different account may have replaced it meanwhile.
-        void import('@/lib/supabase')
-          .then(async ({ supabase: sb }) => {
-            const { data } = (await sb?.auth.getSession()) ?? { data: null }
-            if (data?.session?.user.id === accountId) await sb?.auth.signOut({ scope: 'local' })
-          })
-          .catch(() => {})
-      }
-    }
-  }, [])
 
   // Already signed-in users should not sit on the login form.
   // Skip while mid set-password (isLoginInProgress) — credentials are not set yet.
@@ -166,7 +146,6 @@ export function useLoginFlow() {
 
   const resetToIdentifier = () => {
     isLoginInProgress.current = false
-    awaitingPassword.current = false
     otpAccountId.current = null
     setStep('identifier')
     setNormalized('')
@@ -184,7 +163,7 @@ export function useLoginFlow() {
   const abandonSetPassword = () => {
     // User rejected the session (wrong account) during mandatory set-password.
     isLoginInProgress.current = false
-    awaitingPassword.current = false
+    otpAccountId.current = null
     dispatch(clearCredentials())
     void import('@/lib/supabase').then(({ supabase: sb }) => {
       if (sb) {
@@ -217,7 +196,7 @@ export function useLoginFlow() {
             : 'Could not verify your account. Please try again.',
         )
       }
-      awaitingPassword.current = false
+      otpAccountId.current = null
       dispatch(setCredentials({ token: currentToken, user }))
       setLastAuthMethod(method, displayIdentifier || normalized)
       void recordLastAuthMethod(currentToken, method)
@@ -352,7 +331,6 @@ export function useLoginFlow() {
       if (!hasPassword) {
         setOtpAccessToken(accessToken)
         otpAccountId.current = accountId
-        awaitingPassword.current = true
         setInfoMessage(null)
         setPasswordForm.reset()
         setStep('set-password')
@@ -398,13 +376,7 @@ export function useLoginFlow() {
     // Keep App.tsx from racing while we update the password + finish login.
     isLoginInProgress.current = true
     try {
-      // The session may have switched to another account since OTP verify. Do not change its password.
-      const { data: current } = await sb.auth.getSession()
-      if (!otpAccountId.current || current.session?.user.id !== otpAccountId.current) {
-        throw new Error('Your session expired. Please sign in again.')
-      }
-      const { error } = await sb.auth.updateUser({ password: values.password })
-      if (error) throw error
+      await updateOtpAccountPassword(otpAccountId.current, values.password)
       // Session token is unchanged by updateUser; reuse the one from OTP verify.
       const { data } = await sb.auth.getSession()
       const accessToken = data.session?.access_token ?? otpAccessToken

@@ -127,6 +127,8 @@ function App() {
     }
 
     const runVerification = (session: Session) => {
+      // The login, signup and password pages verify the profile themselves, after the password step.
+      if (isLoginInProgress.current) return
       const key = `${session.user.id}:${session.access_token}`
       if (activeVerification?.key === key) return
       const promise = verifySession(session, ++authEpoch)
