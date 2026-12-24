@@ -34,4 +34,18 @@ describe('UploadDocumentDialog file', () => {
     await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Missing fields' })))
     expect(mocks.uploadDocument).not.toHaveBeenCalled()
   })
+
+  it('drops the earlier file when the next one is over the limit', () => {
+    render(<UploadDocumentDialog ownerId={3} canUpload />)
+    openDialog()
+    pickFile(new File(['deed'], 'deed.pdf', { type: 'application/pdf' }))
+    const tooLarge = new File(['scan'], 'scan.pdf', { type: 'application/pdf' })
+    Object.defineProperty(tooLarge, 'size', { value: 21 * 1024 * 1024 })
+    pickFile(tooLarge)
+    setTitle('Lease')
+    fireEvent.click(screen.getByRole('button', { name: 'Upload' }))
+
+    expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Missing fields' }))
+    expect(mocks.uploadDocument).not.toHaveBeenCalled()
+  })
 })

@@ -108,6 +108,7 @@ export default function UploadKycDialog({
               const f = e.target.files?.[0] ?? null;
               if (!validateFileSize(f, 20)) {
                 e.target.value = "";
+                setDocFile(null);
                 return;
               }
               setDocFile(f);

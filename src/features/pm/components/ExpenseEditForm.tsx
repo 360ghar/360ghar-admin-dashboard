@@ -46,6 +46,8 @@ export default function ExpenseEditForm({
 }: ExpenseEditFormProps) {
   const { toast } = useToast();
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  // Kept after a failed save, so a retry attaches the document that is already uploaded.
+  const [uploadedReceipt, setUploadedReceipt] = useState<{ file: File; id: number } | null>(null);
 
   const form = useForm<PmExpenseUpdateForm>({
     resolver: zodResolver(pmExpenseUpdateSchema),
@@ -62,9 +64,10 @@ export default function ExpenseEditForm({
   const save = async (values: PmExpenseUpdateForm) => {
     form.clearErrors();
     try {
-      let receiptDocumentId: number | undefined;
-      if (receiptFile) {
+      let receiptDocumentId = receiptFile && uploadedReceipt?.file === receiptFile ? uploadedReceipt.id : undefined;
+      if (receiptFile && receiptDocumentId === undefined) {
         receiptDocumentId = await onUploadReceipt(receiptFile);
+        setUploadedReceipt({ file: receiptFile, id: receiptDocumentId });
       }
       // PATCH: only the keys the user changed. An emptied title, description or notes is sent as null to clear it.
       const payload: ExpenseUpdate = {};
@@ -166,6 +169,7 @@ export default function ExpenseEditForm({
                 const f = e.target.files?.[0] ?? null;
                 if (!validateFileSize(f, 20)) {
                   e.target.value = "";
+                  setReceiptFile(null);
                   return;
                 }
                 setReceiptFile(f);

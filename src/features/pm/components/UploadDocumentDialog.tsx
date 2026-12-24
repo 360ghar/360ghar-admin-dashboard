@@ -106,6 +106,7 @@ export default function UploadDocumentDialog({
               const f = e.target.files?.[0] ?? null;
               if (!validateFileSize(f, 20)) {
                 e.target.value = "";
+                setFile(null);
                 return;
               }
               setFile(f);

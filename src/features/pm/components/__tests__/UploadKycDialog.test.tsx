@@ -35,4 +35,15 @@ describe('UploadKycDialog file', () => {
     openDialog()
     expect(screen.getByRole('button', { name: 'Upload' })).toBeDisabled()
   })
+
+  it('drops the earlier file when the next one is over the limit', () => {
+    render(<UploadKycDialog ownerUserId={3} disabled={false} />)
+    openDialog()
+    pickFile(new File(['id'], 'id.pdf', { type: 'application/pdf' }))
+    const tooLarge = new File(['scan'], 'scan.pdf', { type: 'application/pdf' })
+    Object.defineProperty(tooLarge, 'size', { value: 21 * 1024 * 1024 })
+    pickFile(tooLarge)
+
+    expect(screen.getByRole('button', { name: 'Upload' })).toBeDisabled()
+  })
 })

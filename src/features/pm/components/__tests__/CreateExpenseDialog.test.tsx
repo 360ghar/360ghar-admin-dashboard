@@ -10,7 +10,10 @@ vi.mock('@/features/pm/api/pmApi', () => ({
 }))
 vi.mock('@/features/pm/components/PmPropertyPicker', () => ({
   PmPropertyPicker: ({ onSelect }: { onSelect: (property: unknown) => void }) => (
-    <button type="button" onClick={() => onSelect({ id: 4, owner_id: 3 })}>Pick property</button>
+    <>
+      <button type="button" onClick={() => onSelect({ id: 4, owner_id: 3 })}>Pick property</button>
+      <button type="button" onClick={() => onSelect({ id: 9, owner_id: 8 })}>Pick other property</button>
+    </>
   ),
 }))
 vi.mock('@/hooks/useUserRole', () => ({ useUserRole: () => ({ role: 'admin' }) }))
@@ -54,5 +57,51 @@ describe('CreateExpenseDialog receipt', () => {
     await waitFor(() => expect(mocks.createExpense).toHaveBeenCalledTimes(1))
     expect(mocks.uploadDocument).not.toHaveBeenCalled()
     expect(mocks.createExpense.mock.calls[0][0]).toMatchObject({ receipt_document_id: undefined })
+  })
+
+  it('drops the earlier receipt when the next file is over the limit', async () => {
+    render(<CreateExpenseDialog ownerId={3} />)
+    openDialog()
+    fillExpense()
+    pickFile(receipt())
+    const tooLarge = receipt()
+    Object.defineProperty(tooLarge, 'size', { value: 21 * 1024 * 1024 })
+    pickFile(tooLarge)
+    expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'File too large' }))
+    save()
+
+    await waitFor(() => expect(mocks.createExpense).toHaveBeenCalledTimes(1))
+    expect(mocks.uploadDocument).not.toHaveBeenCalled()
+  })
+
+  it('reuses the uploaded receipt when the expense is retried after a failure', async () => {
+    mocks.createExpense.mockImplementationOnce(() => ({ unwrap: () => Promise.reject(new Error('Create failed')) }))
+    render(<CreateExpenseDialog ownerId={3} />)
+    openDialog()
+    fillExpense()
+    pickFile(receipt())
+    save()
+    await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Failed' })))
+
+    save()
+    await waitFor(() => expect(mocks.createExpense).toHaveBeenCalledTimes(2))
+    expect(mocks.uploadDocument).toHaveBeenCalledTimes(1)
+    expect(mocks.createExpense.mock.calls[1][0]).toMatchObject({ receipt_document_id: 57 })
+  })
+
+  it('uploads the receipt again when the retry is for another property', async () => {
+    mocks.createExpense.mockImplementationOnce(() => ({ unwrap: () => Promise.reject(new Error('Create failed')) }))
+    render(<CreateExpenseDialog ownerId={null} />)
+    openDialog()
+    fillExpense()
+    pickFile(receipt())
+    save()
+    await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Failed' })))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pick other property' }))
+    save()
+    await waitFor(() => expect(mocks.createExpense).toHaveBeenCalledTimes(2))
+    expect(mocks.uploadDocument).toHaveBeenCalledTimes(2)
+    expect((mocks.uploadDocument.mock.calls[1][0] as FormData).get('property_id')).toBe('9')
   })
 })

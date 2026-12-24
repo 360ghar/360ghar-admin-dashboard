@@ -54,6 +54,8 @@ export default function CreateExpenseDialog({ ownerId }: CreateExpenseDialogProp
 
   const [open, setOpen] = useState(false);
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  // Kept after a failed save, so a retry attaches the document that is already uploaded.
+  const [uploadedReceipt, setUploadedReceipt] = useState<{ file: File; propertyId: string; ownerId: number | null; id: number } | null>(null);
 
   // The picked property: its owner owns the expense when no owner is selected in the top bar.
   const [selectedProperty, setSelectedProperty] = useState<PmProperty | null>(null);
@@ -78,6 +80,7 @@ export default function CreateExpenseDialog({ ownerId }: CreateExpenseDialogProp
         form.reset();
         setSelectedProperty(null);
         setReceiptFile(null);
+        setUploadedReceipt(null);
       }
     },
     [form],
@@ -87,8 +90,11 @@ export default function CreateExpenseDialog({ ownerId }: CreateExpenseDialogProp
     try {
       const effectiveOwnerId = ownerId ?? selectedProperty?.owner_id ?? null;
 
-      let receiptDocumentId: number | undefined;
-      if (receiptFile) {
+      let receiptDocumentId = receiptFile && uploadedReceipt?.file === receiptFile &&
+        uploadedReceipt.propertyId === values.property_id && uploadedReceipt.ownerId === effectiveOwnerId
+        ? uploadedReceipt.id
+        : undefined;
+      if (receiptFile && receiptDocumentId === undefined) {
         const fd = new FormData();
         fd.append("file", receiptFile);
         fd.append("document_type", "receipt" satisfies DocumentType);
@@ -98,6 +104,7 @@ export default function CreateExpenseDialog({ ownerId }: CreateExpenseDialogProp
         fd.append("shared_with_agent", "true");
         const doc = await uploadDoc(fd).unwrap();
         receiptDocumentId = doc.id;
+        setUploadedReceipt({ file: receiptFile, propertyId: values.property_id, ownerId: effectiveOwnerId, id: doc.id });
       }
 
       const payload: ExpenseCreate = {
@@ -218,6 +225,7 @@ export default function CreateExpenseDialog({ ownerId }: CreateExpenseDialogProp
                 const f = e.target.files?.[0] ?? null;
                 if (!validateFileSize(f, 20)) {
                   e.target.value = "";
+                  setReceiptFile(null);
                   return;
                 }
                 setReceiptFile(f);
