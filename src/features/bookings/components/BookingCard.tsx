@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { MapPin, Star, CreditCard } from 'lucide-react'
 import type { Booking, BookingReview, BookingStaff } from '@/types/api'
+import { bookingStatusLabel, paymentStatusLabel } from '@/features/bookings/constants'
 import { getBookingStatusColor, getBookingPaymentStatusColor } from '@/lib/statusColors'
 import { formatCurrency, formatDate } from '@/lib/format'
 import { BookingReviewForm } from './BookingReviewForm'
@@ -74,10 +75,10 @@ const BookingCard = ({ booking, onUpdate, onCancel, onReview, showActions = true
               </div>
               <div className="flex gap-2">
                 <Badge variant={getBookingStatusColor(booking.booking_status)}>
-                  {booking.booking_status}
+                  {bookingStatusLabel(booking.booking_status)}
                 </Badge>
                 <Badge variant={getBookingPaymentStatusColor(booking.payment_status)}>
-                  {booking.payment_status}
+                  {paymentStatusLabel(booking.payment_status)}
                 </Badge>
               </div>
             </div>

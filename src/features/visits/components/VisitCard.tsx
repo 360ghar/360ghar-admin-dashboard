@@ -9,11 +9,11 @@ import { MapPin, Clock, User, Check, Edit } from 'lucide-react'
 import type { Visit } from '@/types/api'
 import { serverTimestampToLocalInput } from '@/lib/dateTime'
 import { formatDateTime } from '@/lib/format'
-import { getVisitStatusColor, getVisitStatusLabel } from '@/lib/statusColors'
+import { getVisitStatusColor } from '@/lib/statusColors'
 import { ConfirmAlertDialog } from '@/components/ui/confirm-alert-dialog'
 import TiltedCard from '@/components/reactbits/TiltedCard'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
-import { VISIT_CONTEXT_LABELS, counterpartyName, visitAgentName, visitorName } from '@/features/visits/constants'
+import { VISIT_CONTEXT_LABELS, counterpartyName, visitAgentName, visitorName, getVisitStatusLabel } from '@/features/visits/constants'
 
 interface VisitCardProps {
   visit: Visit

@@ -1,7 +1,19 @@
 import { z } from 'zod'
 import { isValidJson } from '@/lib/json'
-import { VALIDATION, PAYMENT_METHOD_VALUES } from './constants'
+import {
+  EXPENSE_CATEGORIES,
+  INSPECTION_TYPES,
+  MAINTENANCE_CATEGORIES,
+  MAINTENANCE_REQUEST_STATUSES,
+  MAINTENANCE_URGENCIES,
+  PAYMENT_METHOD_VALUES,
+  VALIDATION,
+  WORK_ORDER_STATUSES,
+} from './constants'
 import { validatePropertyValues, type PropertyFormMode, type PropertyFormValues } from './propertyForm'
+
+/** Accept the values of an option list in constants.ts, which a test holds equal to the backend enum. */
+const oneOf = <T extends string>(options: { value: T }[]) => z.enum(options.map((option) => option.value))
 
 /**
  * Create and edit form of a managed property. Every value is a string. The rules live in
@@ -72,20 +84,9 @@ export const pmRentPaymentSchema = z.object({
   notes: z.string().optional().or(z.literal('')),
 })
 
-export const pmExpenseCreateSchema = z.object({
-  property_id: z.string().min(1, 'Property is required'),
+export const pmExpenseUpdateSchema = z.object({
   title: z.string().max(200, 'Title must be 200 characters or fewer').optional().or(z.literal('')),
-  category: z.enum([
-    'maintenance',
-    'repairs',
-    'insurance',
-    'property_tax',
-    'hoa',
-    'utilities',
-    'marketing',
-    'legal',
-    'other',
-  ]),
+  category: oneOf(EXPENSE_CATEGORIES),
   amount: z
     .string()
     .min(1, 'Amount is required')
@@ -96,42 +97,14 @@ export const pmExpenseCreateSchema = z.object({
   notes: z.string().optional().or(z.literal('')),
 })
 
-export const pmExpenseUpdateSchema = z.object({
-  title: z.string().max(200, 'Title must be 200 characters or fewer').optional().or(z.literal('')),
-  category: z.enum([
-    'maintenance',
-    'repairs',
-    'insurance',
-    'property_tax',
-    'hoa',
-    'utilities',
-    'marketing',
-    'legal',
-    'other',
-  ]),
-  amount: z
-    .string()
-    .min(1, 'Amount is required')
-    .refine((v) => !isNaN(Number(v)) && Number(v) > 0, 'Amount must be a positive number')
-    .refine((v) => Number(v) <= 9999999999.99, 'Amount must be 9999999999.99 or less'),
-  expense_date: z.string().min(1, 'Expense date is required'),
-  description: z.string().optional().or(z.literal('')),
-  notes: z.string().optional().or(z.literal('')),
+export const pmExpenseCreateSchema = pmExpenseUpdateSchema.extend({
+  property_id: z.string().min(1, 'Property is required'),
 })
 
 export const pmMaintenanceRequestSchema = z.object({
   property_id: z.string().min(1, 'Property is required'),
-  category: z.enum([
-    'plumbing',
-    'electrical',
-    'hvac',
-    'appliance',
-    'structural',
-    'pest_control',
-    'cleaning',
-    'other',
-  ]),
-  urgency: z.enum(['emergency', 'high', 'medium', 'low']),
+  category: oneOf(MAINTENANCE_CATEGORIES),
+  urgency: oneOf(MAINTENANCE_URGENCIES),
   title: z.string().min(1, 'Title is required'),
   description: z.string().optional().or(z.literal('')),
   preferred_contact_method: z.string().optional().or(z.literal('')),
@@ -140,7 +113,7 @@ export const pmMaintenanceRequestSchema = z.object({
 
 export const pmInspectionCreateSchema = z.object({
   lease_id: z.string().min(1, 'Lease is required'),
-  inspection_type: z.enum(['move_in', 'move_out', 'routine']),
+  inspection_type: oneOf(INSPECTION_TYPES),
   conducted_at: z.string().optional().or(z.literal('')),
   rooms_json: z
     .string()
@@ -179,10 +152,10 @@ export const pmChargeGenerateSchema = z.object({
 export type PmChargeGenerateForm = z.infer<typeof pmChargeGenerateSchema>
 
 export const pmMaintenanceUpdateSchema = z.object({
-  request_status: z.enum(['open', 'in_review', 'work_order_created', 'resolved', 'closed']),
-  work_order_status: z.enum(['created', 'assigned', 'in_progress', 'completed', 'closed', 'cancelled']).optional().or(z.literal('')),
+  request_status: oneOf(MAINTENANCE_REQUEST_STATUSES),
+  work_order_status: oneOf(WORK_ORDER_STATUSES).optional().or(z.literal('')),
   assign_to_me: z.enum(['yes', 'no']),
-  urgency: z.enum(['emergency', 'high', 'medium', 'low']),
+  urgency: oneOf(MAINTENANCE_URGENCIES),
   estimated_cost: z
     .string()
     .optional()

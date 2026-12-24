@@ -11,6 +11,7 @@ import { selectSelectedOwnerId } from "@/features/pm/slices/pmSlice";
 import { useAppSelector } from "@/hooks/redux";
 import { useUserRole } from "@/hooks/useUserRole";
 import { formatDateTime } from "@/lib/format";
+import { APPLICATION_STATUSES, DOCUMENT_TYPES, getStatusLabel } from "@/features/pm/constants";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -127,7 +128,7 @@ export default function PmApplicationDetailPage() {
         actions={
           application.currentData ? (
             <div className="flex items-center gap-2">
-              <Badge variant="secondary">{application.currentData.status}</Badge>
+              <Badge variant="secondary">{getStatusLabel(APPLICATION_STATUSES, application.currentData.status)}</Badge>
               <DecisionAlertDialog
                 applicationId={applicationIdNum}
                 applicantName={application.currentData?.applicant_full_name ?? undefined}
@@ -267,7 +268,7 @@ export default function PmApplicationDetailPage() {
                   <div className="min-w-0">
                     <div className="truncate font-medium">{d.title}</div>
                     <div className="truncate text-xs text-muted-foreground">
-                      {d.document_type} &bull; Doc #{d.id}
+                      {getStatusLabel(DOCUMENT_TYPES, d.document_type)} &bull; Doc #{d.id}
                     </div>
                   </div>
                   <DocumentViewButton fileUrl={d.file_url} icon={<FileText className="mr-2 h-4 w-4" />} />

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   getVisitStatusColor,
-  getVisitStatusLabel,
   getPropertyStatusColor,
   getManagedPropertyStatusColor,
   getOccupancyColor,
@@ -12,6 +11,7 @@ import {
   getTourJobStatusColor,
   getTourModerationStatusColor,
 } from '../statusColors'
+import { getVisitStatusLabel } from '@/features/visits/constants'
 
 describe('visit status wire labels', () => {
   it('maps backend wire values, not python member names', () => {

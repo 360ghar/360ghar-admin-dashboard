@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import type { DocumentType } from "@/types/pm";
+import { DOCUMENT_TYPES } from "@/features/pm/constants";
 import { useUploadPmDocumentMutation } from "@/features/pm/api/pmApi";
 import { Button } from "@/components/ui/button";
 import {
@@ -119,16 +120,9 @@ export default function UploadDocumentDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="lease_agreement">lease_agreement</SelectItem>
-                <SelectItem value="id_proof">id_proof</SelectItem>
-                <SelectItem value="address_proof">address_proof</SelectItem>
-                <SelectItem value="income_proof">income_proof</SelectItem>
-                <SelectItem value="inspection_report">inspection_report</SelectItem>
-                <SelectItem value="receipt">receipt</SelectItem>
-                <SelectItem value="invoice">invoice</SelectItem>
-                <SelectItem value="property_deed">property_deed</SelectItem>
-                <SelectItem value="insurance_policy">insurance_policy</SelectItem>
-                <SelectItem value="other">other</SelectItem>
+                {DOCUMENT_TYPES.map((t) => (
+                  <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

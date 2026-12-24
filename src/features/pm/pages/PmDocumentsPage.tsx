@@ -18,7 +18,7 @@ import { LoadingState } from "@/components/ui/loading-state";
 import { ResponsiveDataTable } from "@/components/ui/responsive-data-table";
 import CursorPager from "@/components/ui/cursor-pager";
 import { useCursorPagination } from "@/hooks/useCursorPagination";
-import { DOCUMENT_TYPES, PAGE_SIZES } from "@/features/pm/constants";
+import { DOCUMENT_TYPES, PAGE_SIZES, getStatusLabel } from "@/features/pm/constants";
 import {
   Select,
   SelectContent,
@@ -53,7 +53,7 @@ export default function PmDocumentsPage() {
         cell: ({ row }) => (
           <div className="min-w-0">
             <div className="truncate font-medium">{row.original.title}</div>
-            <div className="truncate text-xs text-muted-foreground">{row.original.document_type} • Doc #{row.original.id}</div>
+            <div className="truncate text-xs text-muted-foreground">{getStatusLabel(DOCUMENT_TYPES, row.original.document_type)} • Doc #{row.original.id}</div>
           </div>
         )},
       {

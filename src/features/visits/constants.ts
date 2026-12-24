@@ -15,6 +15,11 @@ export function isVisitStatus(value: string): value is VisitStatus {
   return Object.prototype.hasOwnProperty.call(VISIT_STATUS_LABELS, value)
 }
 
+/** An unknown value shows as it came from the server, never as a real status. */
+export function getVisitStatusLabel(status: string): string {
+  return isVisitStatus(status) ? VISIT_STATUS_LABELS[status] : status
+}
+
 /** A visit is either a property tour or a flatmates meet-up. */
 export const VISIT_CONTEXT_LABELS: Record<VisitContext, string> = {
   property_tour: 'Property tour',

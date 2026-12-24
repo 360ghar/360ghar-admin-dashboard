@@ -5,7 +5,8 @@ import { Wrench } from "lucide-react";
 import {
   MAINTENANCE_REQUEST_STATUSES,
   PAGE_SIZES,
-  WORK_ORDER_STATUSES} from "@/features/pm/constants";
+  WORK_ORDER_STATUSES,
+  getStatusLabel} from "@/features/pm/constants";
 import OwnerScopeGate from "@/features/pm/components/OwnerScopeGate";
 import CreateRequestDialog from "@/features/pm/components/CreateRequestDialog";
 import MaintenanceRowActions from "@/features/pm/components/MaintenanceRowActions";
@@ -89,7 +90,7 @@ export default function PmMaintenancePage() {
       {
         accessorKey: "request_status",
         header: "Request status",
-        cell: ({ row }) => <Badge variant="outline">{row.original.request_status}</Badge>},
+        cell: ({ row }) => <Badge variant="outline">{getStatusLabel(MAINTENANCE_REQUEST_STATUSES, row.original.request_status)}</Badge>},
       {
         accessorKey: "work_order_status",
         header: "Work order",

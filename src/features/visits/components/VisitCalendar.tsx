@@ -5,7 +5,7 @@ import { Calendar } from '@/components/ui/calendar'
 import { format } from 'date-fns'
 import type { Visit } from '@/types/api'
 import { parseServerTimestamp } from '@/lib/dateTime'
-import { getVisitStatusLabel } from '@/lib/statusColors'
+import { getVisitStatusLabel } from '@/features/visits/constants'
 
 interface VisitCalendarProps {
   visits: Visit[]

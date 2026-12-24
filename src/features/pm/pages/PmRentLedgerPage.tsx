@@ -3,7 +3,7 @@ import {useEffect, useMemo, useState} from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Download, IndianRupee } from "lucide-react";
 import { downloadCsv } from "@/lib/csv";
-import { PAYMENT_METHODS, getStatusLabel } from "@/features/pm/constants";
+import { PAYMENT_METHODS, RENT_CHARGE_STATUSES, RENT_PAYMENT_STATUSES, getStatusLabel } from "@/features/pm/constants";
 import { formatCurrency } from "@/lib/format"
 import { formatDate, formatDateTime } from "@/lib/format";
 import OwnerScopeGate from "@/features/pm/components/OwnerScopeGate";
@@ -104,7 +104,7 @@ export default function PmRentLedgerPage() {
         id: "status",
         header: "Status",
         cell: ({ row }) => (
-          <Badge variant="secondary">{row.original.charge.status}</Badge>
+          <Badge variant="secondary">{getStatusLabel(RENT_CHARGE_STATUSES, row.original.charge.status)}</Badge>
         )},
       {
         id: "due",
@@ -152,7 +152,7 @@ export default function PmRentLedgerPage() {
         header: "Status",
         // A tenant claim is pending until the owner settles it. Only settled payments count as income.
         cell: ({ row }) => (
-          <Badge variant={row.original.status === "settled" ? "default" : "secondary"}>{row.original.status}</Badge>
+          <Badge variant={row.original.status === "settled" ? "default" : "secondary"}>{getStatusLabel(RENT_PAYMENT_STATUSES, row.original.status)}</Badge>
         )},
       {
         accessorKey: "payment_method",

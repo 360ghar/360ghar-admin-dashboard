@@ -2,6 +2,7 @@ import React from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { VISIT_STATUSES, getVisitStatusLabel } from '@/features/visits/constants'
 
 interface VisitFiltersProps {
   searchQuery: string
@@ -33,11 +34,7 @@ const VisitFilters: React.FC<VisitFiltersProps> = ({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Status</SelectItem>
-              <SelectItem value="requested">Requested</SelectItem>
-              <SelectItem value="confirmed">Confirmed</SelectItem>
-              <SelectItem value="completed">Completed</SelectItem>
-              <SelectItem value="cancelled">Cancelled</SelectItem>
-              <SelectItem value="reschedule_suggested">Reschedule suggested</SelectItem>
+              {VISIT_STATUSES.map((s) => (<SelectItem key={s} value={s}>{getVisitStatusLabel(s)}</SelectItem>))}
             </SelectContent>
           </Select>
         </div>

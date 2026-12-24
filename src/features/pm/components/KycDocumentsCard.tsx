@@ -1,4 +1,5 @@
 import type { Document } from "@/types/pm";
+import { DOCUMENT_TYPES, getStatusLabel } from "@/features/pm/constants";
 import DocumentViewButton from "@/features/pm/components/DocumentViewButton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -36,7 +37,7 @@ export default function KycDocumentsCard({ kycDocs }: KycDocumentsCardProps) {
             <div key={d.id} className="flex items-center justify-between gap-3 text-sm">
               <div className="min-w-0">
                 <div className="truncate font-medium">{d.title}</div>
-                <div className="truncate text-xs text-muted-foreground">{d.document_type}</div>
+                <div className="truncate text-xs text-muted-foreground">{getStatusLabel(DOCUMENT_TYPES, d.document_type)}</div>
               </div>
               <DocumentViewButton fileUrl={d.file_url} />
             </div>

@@ -16,7 +16,7 @@ import { LoadingState } from "@/components/ui/loading-state";
 import { useDecideApplicationMutation } from "@/features/pm/api/pmApi";
 import { useToast } from "@/hooks/use-toast";
 import { getErrorMessage } from "@/lib/errors";
-import { APPLICATION_STATUSES, PAGE_SIZES } from "@/features/pm/constants";
+import { APPLICATION_STATUSES, PAGE_SIZES, getStatusLabel } from "@/features/pm/constants";
 import {
   Select,
   SelectContent,
@@ -147,7 +147,7 @@ export default function InboxTab({
         accessorKey: "status",
         header: "Status",
         cell: ({ row }) => (
-          <Badge variant="secondary">{row.original.status}</Badge>
+          <Badge variant="secondary">{getStatusLabel(APPLICATION_STATUSES, row.original.status)}</Badge>
         ),
       },
       {

@@ -15,9 +15,9 @@ import { useToast } from '@/hooks/use-toast'
 import { getErrorMessage } from '@/lib/errors'
 import { formatDateTime } from '@/lib/format'
 import { localInputToServerTimestamp, serverTimestampToLocalInput } from '@/lib/dateTime'
-import { getVisitStatusColor, getVisitStatusLabel } from '@/lib/statusColors'
+import { getVisitStatusColor } from '@/lib/statusColors'
 import FadeContent from '@/components/reactbits/FadeContent'
-import { VISIT_CONTEXT_LABELS, counterpartyName, visitAgentName, visitorName } from '@/features/visits/constants'
+import { VISIT_CONTEXT_LABELS, counterpartyName, visitAgentName, visitorName, getVisitStatusLabel } from '@/features/visits/constants'
 
 const VisitDetail = ({ id }: { id: number }) => {
   const navigate = useNavigate()

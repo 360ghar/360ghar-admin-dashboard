@@ -53,18 +53,6 @@ export function getVisitStatusColor(status: string | null | undefined): BadgePro
   return lookup(VISIT_STATUS_COLORS, status) ?? 'outline'
 }
 
-const VISIT_STATUS_LABELS: Record<VisitStatus, string> = {
-  requested: 'Requested',
-  confirmed: 'Confirmed',
-  completed: 'Completed',
-  cancelled: 'Cancelled',
-  reschedule_suggested: 'Reschedule suggested',
-}
-
-export function getVisitStatusLabel(status: string): string {
-  return lookup(VISIT_STATUS_LABELS, status) ?? status
-}
-
 type PropertyStatus = components['schemas']['PropertyStatus']
 type ManagedPropertyStatus = components['schemas']['ManagedPropertyStatus']
 type Occupancy = 'occupied' | 'vacant'

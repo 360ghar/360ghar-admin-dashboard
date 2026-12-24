@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/card'
 import { ResponsiveDataTable } from '@/components/ui/responsive-data-table'
 import { MobileFilters, FilterSection } from '@/components/ui/mobile-filters'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { BOOKING_STATUSES, PAYMENT_STATUSES, bookingStatusLabel, paymentStatusLabel } from '@/features/bookings/constants'
 import CursorPager from '@/components/ui/cursor-pager'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
@@ -101,23 +102,14 @@ const BookingList = () => {
             <SelectTrigger><SelectValue placeholder="All Status" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Status</SelectItem>
-              <SelectItem value="pending">Pending</SelectItem>
-              <SelectItem value="confirmed">Confirmed</SelectItem>
-              <SelectItem value="checked_in">Checked In</SelectItem>
-              <SelectItem value="checked_out">Checked Out</SelectItem>
-              <SelectItem value="cancelled">Cancelled</SelectItem>
-              <SelectItem value="completed">Completed</SelectItem>
+              {BOOKING_STATUSES.map((s) => (<SelectItem key={s} value={s}>{bookingStatusLabel(s)}</SelectItem>))}
             </SelectContent>
           </Select>
           <Select value={paymentStatus || 'all'} onValueChange={(v) => setPaymentStatus(v === 'all' ? '' : v)}>
             <SelectTrigger><SelectValue placeholder="Payment" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Payment</SelectItem>
-              <SelectItem value="pending">Pending</SelectItem>
-              <SelectItem value="paid">Paid</SelectItem>
-              <SelectItem value="partial">Partial</SelectItem>
-              <SelectItem value="failed">Failed</SelectItem>
-              <SelectItem value="refunded">Refunded</SelectItem>
+              {PAYMENT_STATUSES.map((s) => (<SelectItem key={s} value={s}>{paymentStatusLabel(s)}</SelectItem>))}
             </SelectContent>
           </Select>
           <Input placeholder="Search property/user" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -136,12 +128,7 @@ const BookingList = () => {
                 <SelectTrigger><SelectValue placeholder="All Status" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Status</SelectItem>
-                  <SelectItem value="pending">Pending</SelectItem>
-                  <SelectItem value="confirmed">Confirmed</SelectItem>
-                  <SelectItem value="checked_in">Checked In</SelectItem>
-                  <SelectItem value="checked_out">Checked Out</SelectItem>
-                  <SelectItem value="cancelled">Cancelled</SelectItem>
-                  <SelectItem value="completed">Completed</SelectItem>
+                  {BOOKING_STATUSES.map((s) => (<SelectItem key={s} value={s}>{bookingStatusLabel(s)}</SelectItem>))}
                 </SelectContent>
               </Select>
             </FilterSection>
@@ -150,11 +137,7 @@ const BookingList = () => {
                 <SelectTrigger><SelectValue placeholder="Payment" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Payment</SelectItem>
-                  <SelectItem value="pending">Pending</SelectItem>
-                  <SelectItem value="paid">Paid</SelectItem>
-                  <SelectItem value="partial">Partial</SelectItem>
-                      <SelectItem value="failed">Failed</SelectItem>
-                  <SelectItem value="refunded">Refunded</SelectItem>
+                  {PAYMENT_STATUSES.map((s) => (<SelectItem key={s} value={s}>{paymentStatusLabel(s)}</SelectItem>))}
                 </SelectContent>
               </Select>
             </FilterSection>

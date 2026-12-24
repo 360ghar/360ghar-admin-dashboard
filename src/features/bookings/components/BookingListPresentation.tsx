@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { SortableHeader } from '@/components/ui/data-table'
 import { formatCurrency, formatDate } from '@/lib/format'
+import { bookingStatusLabel, paymentStatusLabel } from '@/features/bookings/constants'
 import { getBookingPaymentStatusColor, getBookingStatusColor } from '@/lib/statusColors'
 import type { BookingStaff } from '@/types/api'
 
@@ -68,7 +69,7 @@ export const bookingColumns: ColumnDef<BookingStaff>[] = [
     header: 'Status',
     cell: ({ row }) => {
       const status = row.original.booking_status
-      return <Badge variant={getBookingStatusColor(status)}>{status}</Badge>
+      return <Badge variant={getBookingStatusColor(status)}>{bookingStatusLabel(status)}</Badge>
     },
   },
   {
@@ -76,7 +77,7 @@ export const bookingColumns: ColumnDef<BookingStaff>[] = [
     header: ({ column }) => <SortableHeader column={column}>Payment</SortableHeader>,
     cell: ({ row }) => {
       const status = row.original.payment_status
-      return <Badge variant={getBookingPaymentStatusColor(status)}>{status}</Badge>
+      return <Badge variant={getBookingPaymentStatusColor(status)}>{paymentStatusLabel(status)}</Badge>
     },
   },
   {
@@ -98,7 +99,7 @@ export function renderBookingCard(booking: BookingStaff) {
           <div className="text-sm text-muted-foreground truncate">{booking.guest?.display_name ?? booking.primary_guest_name}</div>
         </div>
         <Badge variant={getBookingStatusColor(booking.booking_status)} className="shrink-0">
-          {booking.booking_status}
+          {bookingStatusLabel(booking.booking_status)}
         </Badge>
       </div>
       <div className="text-xs text-muted-foreground">
@@ -111,7 +112,7 @@ export function renderBookingCard(booking: BookingStaff) {
           {booking.total_amount != null ? formatCurrency(booking.total_amount) : '—'}
         </span>
         <Badge variant={getBookingPaymentStatusColor(booking.payment_status)}>
-          {booking.payment_status}
+          {paymentStatusLabel(booking.payment_status)}
         </Badge>
       </div>
       <div className="flex justify-end">

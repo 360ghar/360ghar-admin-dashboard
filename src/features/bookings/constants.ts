@@ -12,17 +12,17 @@ const BOOKING_STATUS_LABELS: Record<BookingStatus, string> = {
 
 const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
   pending: 'Pending',
-  partial: 'Partial',
   paid: 'Paid',
-  refunded: 'Refunded',
+  partial: 'Partial',
   failed: 'Failed',
+  refunded: 'Refunded',
 }
 
 export const BOOKING_STATUSES = Object.keys(BOOKING_STATUS_LABELS) as BookingStatus[]
 export const PAYMENT_STATUSES = Object.keys(PAYMENT_STATUS_LABELS) as PaymentStatus[]
 
-export const bookingStatusLabel = (status: BookingStatus) => BOOKING_STATUS_LABELS[status]
-export const paymentStatusLabel = (status: PaymentStatus) => PAYMENT_STATUS_LABELS[status]
+export const bookingStatusLabel = (status: BookingStatus) => BOOKING_STATUS_LABELS[status] ?? status
+export const paymentStatusLabel = (status: PaymentStatus) => PAYMENT_STATUS_LABELS[status] ?? status
 
 export function isBookingStatus(value: string): value is BookingStatus {
   return Object.prototype.hasOwnProperty.call(BOOKING_STATUS_LABELS, value)

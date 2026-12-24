@@ -19,7 +19,7 @@ import { formatCurrency, formatDate } from '@/lib/format'
 import { getBookingStatusColor, getBookingPaymentStatusColor } from '@/lib/statusColors'
 import { Textarea } from '@/components/ui/textarea'
 import { useUserRole } from '@/hooks/useUserRole'
-import { MANUAL_PAYMENT_METHODS } from '@/features/bookings/constants'
+import { MANUAL_PAYMENT_METHODS, bookingStatusLabel, paymentStatusLabel } from '@/features/bookings/constants'
 import { BookingReviewForm } from '@/features/bookings/components/BookingReviewForm'
 import type { BookingReviewFormValues } from '@/features/bookings/validations'
 import FadeContent from '@/components/reactbits/FadeContent'
@@ -140,11 +140,11 @@ const BookingDetail = ({ id }: { id: number }) => {
               {data.actual_check_out ? <div><span className="text-muted-foreground">Checked out:</span> {formatDate(data.actual_check_out)}</div> : null}
               <div className="flex items-center gap-2">
                 <span className="text-muted-foreground">Status:</span>
-                {data?.booking_status ? <Badge variant={getBookingStatusColor(data.booking_status)}>{data.booking_status}</Badge> : <span>-</span>}
+                {data?.booking_status ? <Badge variant={getBookingStatusColor(data.booking_status)}>{bookingStatusLabel(data.booking_status)}</Badge> : <span>-</span>}
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-muted-foreground">Payment:</span>
-                {data?.payment_status ? <Badge variant={getBookingPaymentStatusColor(data.payment_status)}>{data.payment_status}</Badge> : <span>-</span>}
+                {data?.payment_status ? <Badge variant={getBookingPaymentStatusColor(data.payment_status)}>{paymentStatusLabel(data.payment_status)}</Badge> : <span>-</span>}
               </div>
             </div>
             <div className="mt-4 flex gap-2">

@@ -3,7 +3,7 @@ import { useUserRole } from '@/hooks/useUserRole'
 import { useGetAllVisitsQuery } from '@/features/visits/api/visitsApi'
 import type { VisitsQuery } from '@/features/visits/api/visitsApi'
 import type { Visit, VisitStatus } from '@/types/api'
-import { VISIT_CONTEXT_LABELS, VISIT_STATUSES, isVisitStatus, visitAgentName, visitorName } from '@/features/visits/constants'
+import { VISIT_CONTEXT_LABELS, VISIT_STATUSES, isVisitStatus, visitAgentName, visitorName, getVisitStatusLabel } from '@/features/visits/constants'
 import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -25,7 +25,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Download } from 'lucide-react'
 import { downloadCsv, csvFilename } from '@/lib/csv'
-import { getVisitStatusColor, getVisitStatusLabel } from '@/lib/statusColors'
+import { getVisitStatusColor } from '@/lib/statusColors'
 import { useIsMobile } from '@/hooks/useMediaQuery'
 import { scopedStorageKey } from '@/lib/storage'
 
@@ -163,11 +163,7 @@ const VisitList = () => {
             <SelectTrigger><SelectValue placeholder="All Status" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Status</SelectItem>
-              <SelectItem value="requested">Requested</SelectItem>
-              <SelectItem value="confirmed">Confirmed</SelectItem>
-              <SelectItem value="reschedule_suggested">Reschedule suggested</SelectItem>
-              <SelectItem value="cancelled">Cancelled</SelectItem>
-              <SelectItem value="completed">Completed</SelectItem>
+              {VISIT_STATUSES.map((s) => (<SelectItem key={s} value={s}>{getVisitStatusLabel(s)}</SelectItem>))}
             </SelectContent>
           </Select>
           <Input placeholder="Search property/user" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -185,11 +181,7 @@ const VisitList = () => {
                 <SelectTrigger><SelectValue placeholder="All Status" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Status</SelectItem>
-                  <SelectItem value="requested">Requested</SelectItem>
-                  <SelectItem value="confirmed">Confirmed</SelectItem>
-                  <SelectItem value="reschedule_suggested">Reschedule suggested</SelectItem>
-                  <SelectItem value="cancelled">Cancelled</SelectItem>
-                  <SelectItem value="completed">Completed</SelectItem>
+                  {VISIT_STATUSES.map((s) => (<SelectItem key={s} value={s}>{getVisitStatusLabel(s)}</SelectItem>))}
                 </SelectContent>
               </Select>
             </FilterSection>
