@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { MapPin, Bed, Bath, Square, X, Heart, Info, ImageIcon, Loader2 } from 'lucide-react'
 import { Property } from '@/features/properties/api/propertiesApi'
+import { purposePrice } from '@/features/properties/lib/price'
 import { formatCurrency } from '@/lib/format'
 import { getPropertyStatusColor } from '@/lib/statusColors'
 import { Link } from 'react-router-dom'
@@ -41,6 +42,7 @@ const SwipeCard = forwardRef<HTMLDivElement, SwipeCardProps>(function SwipeCard(
   const locationLabel =
     [property.locality, property.city].filter(Boolean).join(', ') || 'Location unavailable'
   const description = property.description?.trim()
+  const price = purposePrice(property)
 
   const performSwipe = async (direction: 'left' | 'right') => {
     if (isPending) return
@@ -230,7 +232,7 @@ const SwipeCard = forwardRef<HTMLDivElement, SwipeCardProps>(function SwipeCard(
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-baseline rounded-cohere-pill border border-cohere-card-border bg-card/40 px-4 py-1.5 backdrop-blur-md">
                 <span className="text-2xl font-semibold tracking-tight text-foreground">
-                  {formatCurrency(property.base_price)}
+                  {price.amount != null ? `${formatCurrency(price.amount)}${price.unit}` : '—'}
                 </span>
               </span>
               {property.area_sqft != null && (
