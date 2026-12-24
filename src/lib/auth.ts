@@ -196,15 +196,15 @@ export function isEmail(identifier: string): boolean {
   return identifier.includes('@')
 }
 
+/** E.164 form (`+` and digits only): Supabase matches a phone exactly. */
 export function normalizePhone(phone: string): string {
-  const trimmed = phone.trim().replace(/\s+/g, '')
-  if (!trimmed) return ''
-  if (trimmed.startsWith('+')) return trimmed
-  const digits = trimmed.replace(/\D/g, '')
-  if (!digits) return ''
+  const digits = phone.replace(/\D/g, '')
+  if (phone.trim().startsWith('+')) return digits && `+${digits}`
+  // Without a `+`, leading zeros are a dialling prefix (098765…, 0091…), not part of the number.
+  const number = digits.replace(/^0+/, '')
+  if (!number) return ''
   // 10-digit Indian mobile number → prepend +91
-  if (digits.length === 10) return `+91${digits}`
-  return `+${digits}`
+  return number.length === 10 ? `+91${number}` : `+${number}`
 }
 
 /** Normalize the raw identifier into the canonical phone/email value to send to Supabase. */

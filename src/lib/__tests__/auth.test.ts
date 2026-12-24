@@ -1,3 +1,4 @@
+import * as fc from 'fast-check'
 import { describe, it, expect, vi } from 'vitest'
 import { fetchUserProfileWithStatus, isEmail, normalizePhone, normalizeIdentifier, isAllowedGoogleEmail } from '@/lib/auth'
 import { loadCachedProfile, profileStorageKey } from '@/features/auth/slices/authSlice'
@@ -33,6 +34,16 @@ describe('normalizePhone', () => {
 
   it('adds + when digits are non-10-length without +', () => {
     expect(normalizePhone('919876543210')).toBe('+919876543210')
+  })
+
+  it('gives the same number however an Indian mobile is typed', async () => {
+    const mobile = fc.stringMatching(/^[6-9]\d{9}$/)
+    const prefix = fc.constantFrom('', '0', '91', '+91', '0091')
+    const separators = fc.array(fc.constantFrom('', ' ', '-', '(', ')', '.'), { minLength: 10, maxLength: 10 })
+    await fc.assert(fc.property(mobile, prefix, separators, (digits, start, marks) => {
+      const typed = start + marks[0] + [...digits].map((digit, i) => digit + marks[i]).join('')
+      expect(normalizePhone(typed)).toBe(`+91${digits}`)
+    }))
   })
 })
 
