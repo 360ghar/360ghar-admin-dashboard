@@ -18,5 +18,4 @@ it('hides crumbs the role cannot open', () => {
   const agent = inferPageBreadcrumbs('/bug-reports/5', 'Bug report', 'agent')
   expect(agent.find((c) => c.to === '/bug-reports')).toBeUndefined()
   expect(inferPageBreadcrumbs('/bug-reports/5', 'Bug report', 'admin').find((c) => c.to === '/bug-reports')).toBeDefined()
-  expect(inferPageBreadcrumbs('/users/preferences', 'Preferences', 'user').find((c) => c.to === '/dashboard')).toBeUndefined()
 })

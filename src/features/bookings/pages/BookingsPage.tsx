@@ -129,7 +129,7 @@ const BookingsPage = ({ mode }: { mode?: 'detail' }) => {
         )}
       </div>
 
-      {view === 'manage' ? <BookingManagementPage embedded /> : <BookingList />}
+      {view === 'manage' ? <BookingManagementPage /> : <BookingList />}
     </div>
   )
 }

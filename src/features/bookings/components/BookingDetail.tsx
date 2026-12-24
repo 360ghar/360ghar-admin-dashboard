@@ -36,7 +36,7 @@ const BookingDetail = ({ id }: { id: number }) => {
   const [pay, payState] = useProcessPaymentMutation()
   const [review] = useAddReviewMutation()
   const [updateBooking, updateState] = useUpdateBookingMutation()
-  const { user, isAdmin, isUser } = useUserRole()
+  const { user, isAdmin } = useUserRole()
   const { toast } = useToast()
 
   const data = booking.currentData
@@ -100,7 +100,6 @@ const BookingDetail = ({ id }: { id: number }) => {
     }
   }
   const saveNotes = async () => {
-    if (isUser) return
     try {
       // Staff-only field. Blank clears it.
       await updateBooking({ id, data: { internal_notes: internalNotes.trim() || null } }).unwrap()
@@ -160,7 +159,7 @@ const BookingDetail = ({ id }: { id: number }) => {
           </CardContent>
         </Card>
         {/* Staff view only: `internal_notes` is never part of the guest booking. */}
-        {!isUser && <Card className="mt-4">
+        <Card className="mt-4">
           <CardHeader>
             <CardTitle>Internal notes</CardTitle>
           </CardHeader>
@@ -182,7 +181,7 @@ const BookingDetail = ({ id }: { id: number }) => {
               </Button>
             </div>
           </CardContent>
-        </Card>}
+        </Card>
       </FadeContent>
 
       <Dialog open={open !== null} onOpenChange={(o) => !o && setOpen(null)}>

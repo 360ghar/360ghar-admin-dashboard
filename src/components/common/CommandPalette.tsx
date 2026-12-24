@@ -29,7 +29,6 @@ function OpenPalette({open,onOpenChange}:CommandPaletteProps) {
   const { role } = useUserRole()
   const isAdmin = role === 'admin'
   const isAgent = role === 'agent'
-  const isStaff = isAdmin || isAgent
   const routes = filterByRole(NAV_ROUTES, role)
   const workspace = routes.filter((route) => ['Dashboard', 'Operations', 'All Properties', 'Users', 'Customer CRM', 'Agents', 'Analytics'].includes(route.name))
   const engagement = routes.filter((route) => ['Visits', 'Bookings', 'Discover', 'Flatmates Moderation', 'Flatmates Reports'].includes(route.name))
@@ -48,35 +47,31 @@ function OpenPalette({open,onOpenChange}:CommandPaletteProps) {
       <CommandList>
         {open && isAdmin && term.trim().length >= 2 && <RecordSearch term={term} go={go} />}
         <CommandEmpty>No results found.</CommandEmpty>
-        {isStaff && (
-          <CommandGroup heading="Workspace">
-            {workspace.map((route) => (
-              <CommandItem key={route.href} value={`Workspace ${route.name} ${route.href}`} onSelect={() => go(route.href)}>
-                <route.icon className="h-4 w-4" />
-                {route.name}
-              </CommandItem>
-            ))}
-          </CommandGroup>
-        )}
-        {isStaff && (
-          <CommandGroup heading="Engagement">
-            {engagement.map((route) => (
-              <CommandItem key={route.href} value={`Engagement ${route.name} ${route.href}`} onSelect={() => go(route.href)}>
-                <route.icon className="h-4 w-4" />
-                {route.name}
-              </CommandItem>
-            ))}
-            <CommandItem onSelect={() => go('/visits?view=manage')}>
-              <CalendarPlus className="h-4 w-4" />
-              Manage Visits
+        <CommandGroup heading="Workspace">
+          {workspace.map((route) => (
+            <CommandItem key={route.href} value={`Workspace ${route.name} ${route.href}`} onSelect={() => go(route.href)}>
+              <route.icon className="h-4 w-4" />
+              {route.name}
             </CommandItem>
-            <CommandItem onSelect={() => go('/bookings?view=manage')}>
-              <CalendarPlus className="h-4 w-4" />
-              Manage Bookings
+          ))}
+        </CommandGroup>
+        <CommandGroup heading="Engagement">
+          {engagement.map((route) => (
+            <CommandItem key={route.href} value={`Engagement ${route.name} ${route.href}`} onSelect={() => go(route.href)}>
+              <route.icon className="h-4 w-4" />
+              {route.name}
             </CommandItem>
-          </CommandGroup>
-        )}
-        {isStaff && propertyManagement.length > 0 && (
+          ))}
+          <CommandItem onSelect={() => go('/visits?view=manage')}>
+            <CalendarPlus className="h-4 w-4" />
+            Manage Visits
+          </CommandItem>
+          <CommandItem onSelect={() => go('/bookings?view=manage')}>
+            <CalendarPlus className="h-4 w-4" />
+            Manage Bookings
+          </CommandItem>
+        </CommandGroup>
+        {propertyManagement.length > 0 && (
           <CommandGroup heading="Property Management">
             {propertyManagement.map((route) => (
               <CommandItem key={route.href} value={`Property Management ${route.name} ${route.href}`} onSelect={() => go(route.href)}>
@@ -86,7 +81,7 @@ function OpenPalette({open,onOpenChange}:CommandPaletteProps) {
             ))}
           </CommandGroup>
         )}
-        {isStaff && adminTools.length > 0 && (
+        {adminTools.length > 0 && (
           <CommandGroup heading="Admin Tools">
             {adminTools.map((route) => (
               <CommandItem key={route.href} value={`Admin Tools ${route.name} ${route.href}`} onSelect={() => go(route.href)}>
@@ -96,7 +91,7 @@ function OpenPalette({open,onOpenChange}:CommandPaletteProps) {
             ))}
           </CommandGroup>
         )}
-        {isStaff && <CommandSeparator />}
+        <CommandSeparator />
         <CommandGroup heading="Account">
           <CommandItem onSelect={() => go(isAgent ? '/agents/me' : '/profile')}>
             <User className="h-4 w-4" />
@@ -112,27 +107,23 @@ function OpenPalette({open,onOpenChange}:CommandPaletteProps) {
           </CommandItem>
 
         </CommandGroup>
-        {isStaff && (
-          <>
-            <CommandSeparator />
-            <CommandGroup heading="Quick actions">
-              <CommandItem onSelect={() => go('/properties/new')}>
-                <Plus className="h-4 w-4" />
-                New property
-              </CommandItem>
-              <CommandItem onSelect={() => go('/visits/new')}>
-                <CalendarPlus className="h-4 w-4" />
-                Schedule visit
-              </CommandItem>
-              {isAdmin && (
-                <CommandItem onSelect={() => go('/agents/new')}>
-                  <Plus className="h-4 w-4" />
-                  New agent
-                </CommandItem>
-              )}
-            </CommandGroup>
-          </>
-        )}
+        <CommandSeparator />
+        <CommandGroup heading="Quick actions">
+          <CommandItem onSelect={() => go('/properties/new')}>
+            <Plus className="h-4 w-4" />
+            New property
+          </CommandItem>
+          <CommandItem onSelect={() => go('/visits/new')}>
+            <CalendarPlus className="h-4 w-4" />
+            Schedule visit
+          </CommandItem>
+          {isAdmin && (
+            <CommandItem onSelect={() => go('/agents/new')}>
+              <Plus className="h-4 w-4" />
+              New agent
+            </CommandItem>
+          )}
+        </CommandGroup>
       </CommandList>
     </CommandDialog>
   )

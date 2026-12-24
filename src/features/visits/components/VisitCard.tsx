@@ -17,8 +17,6 @@ import { VISIT_CONTEXT_LABELS, counterpartyName, visitAgentName, visitorName } f
 
 interface VisitCardProps {
   visit: Visit
-  isAdmin: boolean
-  isUser: boolean
   onComplete: (visit: Visit) => void
   onReschedule: (visitId: number, newDate: string) => void
   /** `reason` is required by the backend (1 to 1000 characters). */
@@ -31,8 +29,6 @@ const TRANSPARENT_PIXEL =
 
 const VisitCard = ({
   visit,
-  isAdmin: _isAdmin,
-  isUser,
   onComplete,
   onReschedule,
   onCancel,
@@ -72,12 +68,10 @@ const VisitCard = ({
                   <Clock className="h-4 w-4 inline mr-1" />
                   {formatDateTime(visit.scheduled_date, 'Invalid date')}
                 </p>
-                {!isUser && (
-                  <p className="text-sm text-muted-foreground">
-                    <User className="h-4 w-4 inline mr-1" />
-                    {visitorName(visit)}
-                  </p>
-                )}
+                <p className="text-sm text-muted-foreground">
+                  <User className="h-4 w-4 inline mr-1" />
+                  {visitorName(visit)}
+                </p>
                 {visit.visit_context === 'flatmate_meet' && (
                   <p className="text-sm text-muted-foreground">
                     {VISIT_CONTEXT_LABELS.flatmate_meet}
@@ -103,15 +97,13 @@ const VisitCard = ({
           <div className="flex gap-2">
             {(visit.status === 'requested' || visit.status === 'confirmed' || visit.status === 'reschedule_suggested') && (
               <>
-                {!isUser && (
-                  <Button
-                    size="sm"
-                    onClick={() => onComplete(visit)}
-                    aria-label="Complete visit"
-                  >
-                    <Check className="h-4 w-4" />
-                  </Button>
-                )}
+                <Button
+                  size="sm"
+                  onClick={() => onComplete(visit)}
+                  aria-label="Complete visit"
+                >
+                  <Check className="h-4 w-4" />
+                </Button>
                 <Sheet>
                   <SheetTrigger asChild>
                     <Button size="sm" variant="outline">

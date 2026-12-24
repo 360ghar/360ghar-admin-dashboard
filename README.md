@@ -207,8 +207,8 @@ Open **Admin Tools > 360 Tours** in the sidebar. `/tours` opens the jobs page.
 - **Auth**: No backend login endpoint; clients authenticate directly with Supabase Auth SDK
 - **Properties**: `GET/POST/PUT/DELETE /properties/`, `GET /properties/{id}/`, `POST /properties/search/`
 - **Users**: `GET /users/`, `GET /users/{id}/`, `PUT /users/{id}/`, `POST /users/{id}/assign-agent/`
-- **Visits**: `GET /visits/`, `POST /visits/schedule/`, `GET /visits/{id}/`, `POST /visits/{id}/reschedule`, `POST /visits/{id}/cancel`, `POST /visits/{id}/complete`
-- **Bookings**: `GET /bookings/`, `GET /bookings/{id}/`, `POST /bookings/`, `POST /bookings/cancel/`, `POST /bookings/payment/`, `POST /bookings/review/`
+- **Visits**: `GET /visits/all`, `POST /visits/schedule/`, `GET /visits/{id}/`, `POST /visits/{id}/reschedule`, `POST /visits/{id}/cancel`, `POST /visits/{id}/complete`
+- **Bookings**: `GET /bookings/all`, `GET /bookings/{id}/`, `POST /bookings/`, `POST /bookings/cancel/`, `POST /bookings/payment/`, `POST /bookings/review/`
 - **Agents**: `GET /agents/`, `POST /agents/`, `GET/PUT /agents/{id}/`, `GET /agents/{id}/stats/`
 - **Analytics**: `GET /agents/system/stats/`, `GET /agents/system/workload/`
 - **Amenities**: `GET /amenities/`

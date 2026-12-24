@@ -2,7 +2,6 @@ import { api } from '@/store/api'
 import type {
   Booking,
   BookingStaff,
-  BookingStatus,
   BookingCancel,
   BookingCreate,
   BookingUpdate,
@@ -22,13 +21,6 @@ import type {
  */
 export type BookingsQuery = AllBookingsQuery
 
-export interface BookingsCursorQuery {
-  cursor?: string | null
-  limit?: number
-  include_total?: boolean
-  status?: BookingStatus
-}
-
 export const bookingsApi = api.injectEndpoints({
   endpoints: (builder) => ({
     // Create a booking. Admins and agents may set `user_id` (the guest); other callers always own the booking.
@@ -39,22 +31,6 @@ export const bookingsApi = api.injectEndpoints({
         body: data
       }),
       invalidatesTags: [{type: 'Booking', id: 'LIST'}, {type: 'Property', id: 'LIST'}]
-    }),
-
-    // Get current user's bookings (guest shape: no internal_notes)
-    getUserBookings: builder.query<PaginatedResponse<Booking>, BookingsCursorQuery | void>({
-      query: (params) => ({
-        url: '/bookings',
-        params: params
-          ? {
-              limit: params.limit ?? 20,
-              cursor: params.cursor ?? undefined,
-              status: params.status ?? undefined,
-              ...(params.include_total ? { include_total: true } : {})
-            }
-          : undefined,
-      }),
-      providesTags: [{type: 'Booking' as const, id: 'LIST'}]
     }),
 
     // Check that the guest count fits the property. Body is `{ property_id, guests }`: the dates are a 422.
@@ -144,7 +120,6 @@ export const bookingsApi = api.injectEndpoints({
 
 export const {
   useCreateBookingMutation,
-  useGetUserBookingsQuery,
   useCheckAvailabilityQuery,
   useCalculatePricingQuery,
   useGetBookingQuery,

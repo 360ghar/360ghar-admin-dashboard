@@ -3,27 +3,12 @@ import type {
   Visit,
   VisitComplete,
   VisitCreate,
-  VisitStatus,
   VisitsQuery as AllVisitsQuery,
   PaginatedResponse
 } from '@/types/api'
 
 /** Query of `GET /visits/all` (admin and agent). `q` searches property title, visitor name and agent name. */
 export type VisitsQuery = AllVisitsQuery
-
-/**
- * Cursor-based query args for the "current user's" visits endpoints.
- * `/visits` takes `{ cursor, limit, include_total, status }`; `/visits/upcoming`
- * and `/visits/past` take no filter. There is no `context`, `upcoming` or `past` key.
- */
-export interface VisitsCursorQuery {
-  cursor?: string | null
-  limit?: number
-  include_total?: boolean
-  status?: VisitStatus
-}
-
-const DEFAULT_VISITS_LIMIT = 20
 
 export const visitsApi = api.injectEndpoints({
   endpoints: (builder) => ({
@@ -39,20 +24,6 @@ export const visitsApi = api.injectEndpoints({
         { type: 'Property', id: property_id },
         { type: 'Property', id: 'LIST' },
       ]
-    }),
-
-    // Get current user's visits
-    getUserVisits: builder.query<PaginatedResponse<Visit>, VisitsCursorQuery>({
-      query: ({ cursor, limit, include_total, status }) => ({
-        url: '/visits',
-        params: {
-          limit: limit ?? DEFAULT_VISITS_LIMIT,
-          cursor: cursor ?? undefined,
-          status: status ?? undefined,
-          ...(include_total ? { include_total: true } : {})
-        }
-      }),
-      providesTags: [{type: 'Visit' as const, id: 'LIST'}]
     }),
 
     // Get visit details
@@ -130,7 +101,6 @@ export const visitsApi = api.injectEndpoints({
 
 export const {
   useScheduleVisitMutation,
-  useGetUserVisitsQuery,
   useGetVisitQuery,
   useRescheduleVisitMutation,
   useCancelVisitMutation,

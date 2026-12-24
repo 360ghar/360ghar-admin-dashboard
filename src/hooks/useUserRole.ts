@@ -13,6 +13,5 @@ export const useUserRole = () => {
     role,
     isAdmin: role === 'admin',
     isAgent: role === 'agent',
-    isUser: role === 'user',
   }
 }

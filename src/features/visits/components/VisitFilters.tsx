@@ -8,7 +8,6 @@ interface VisitFiltersProps {
   onSearchChange: (query: string) => void
   statusFilter: string
   onStatusChange: (status: string) => void
-  showStatusFilter: boolean
 }
 
 const VisitFilters: React.FC<VisitFiltersProps> = ({
@@ -16,7 +15,6 @@ const VisitFilters: React.FC<VisitFiltersProps> = ({
   onSearchChange,
   statusFilter,
   onStatusChange,
-  showStatusFilter,
 }) => {
   return (
     <Card>
@@ -29,21 +27,19 @@ const VisitFilters: React.FC<VisitFiltersProps> = ({
               onChange={(e) => onSearchChange(e.target.value)}
             />
           </div>
-          {showStatusFilter && (
-            <Select value={statusFilter} onValueChange={onStatusChange}>
-              <SelectTrigger className="w-full sm:w-48">
-                <SelectValue placeholder="Filter by status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Status</SelectItem>
-                <SelectItem value="requested">Requested</SelectItem>
-                <SelectItem value="confirmed">Confirmed</SelectItem>
-                <SelectItem value="completed">Completed</SelectItem>
-                <SelectItem value="cancelled">Cancelled</SelectItem>
-                <SelectItem value="reschedule_suggested">Reschedule suggested</SelectItem>
-              </SelectContent>
-            </Select>
-          )}
+          <Select value={statusFilter} onValueChange={onStatusChange}>
+            <SelectTrigger className="w-full sm:w-48">
+              <SelectValue placeholder="Filter by status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Status</SelectItem>
+              <SelectItem value="requested">Requested</SelectItem>
+              <SelectItem value="confirmed">Confirmed</SelectItem>
+              <SelectItem value="completed">Completed</SelectItem>
+              <SelectItem value="cancelled">Cancelled</SelectItem>
+              <SelectItem value="reschedule_suggested">Reschedule suggested</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </CardContent>
     </Card>

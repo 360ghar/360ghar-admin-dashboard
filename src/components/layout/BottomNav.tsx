@@ -1,9 +1,8 @@
 import { Link, useLocation } from 'react-router-dom'
-import { MoreHorizontal, User } from 'lucide-react'
+import { MoreHorizontal } from 'lucide-react'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { SidebarContent } from './SidebarContent'
 import { cn } from '@/lib/utils'
-import { useUserRole } from '@/hooks/useUserRole'
 import { filterByRole, NAV_ROUTES, type NavRoute } from './navConfig'
 import { useEffect, useState } from 'react'
 
@@ -28,12 +27,6 @@ const staffNavItems: NavRoute[] = (() => {
 const BottomNav = () => {
   const location = useLocation()
   const [moreOpen, setMoreOpen] = useState(false)
-  const { role } = useUserRole()
-  const isStaff = role === 'admin' || role === 'agent'
-  const profileHref = role === 'agent' ? '/agents/me' : '/profile'
-  const navItems = isStaff
-    ? staffNavItems
-    : [{ name: 'Profile', href: profileHref, icon: User }]
 
   useEffect(() => {
     setMoreOpen(false)
@@ -42,9 +35,6 @@ const BottomNav = () => {
   const isActive = (href: string) => {
     if (href === '/dashboard') {
       return location.pathname === '/dashboard' || location.pathname === '/'
-    }
-    if (href === '/profile' || href === '/agents/me') {
-      return location.pathname === href
     }
     if (href === '/pm/dashboard') {
       return location.pathname.startsWith('/pm')
@@ -60,7 +50,7 @@ const BottomNav = () => {
   return (
     <nav aria-label="Mobile navigation" className="md:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-cohere-card-border bg-card/80 backdrop-blur-xl pb-safe-bottom">
       <div className="flex items-stretch justify-around overflow-x-auto">
-        {navItems.map((item) => {
+        {staffNavItems.map((item) => {
           const active = isActive(item.href)
           return (
             <Link

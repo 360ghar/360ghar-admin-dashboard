@@ -72,7 +72,7 @@ const VisitsPage = ({ mode }: { mode?: 'create' | 'detail' }) => {
           </FadeContent>
         }
       />
-      {view === 'manage' ? <VisitManagementPage embedded /> : <VisitList />}
+      {view === 'manage' ? <VisitManagementPage /> : <VisitList />}
     </div>
   )
 }

@@ -19,16 +19,12 @@ import { applyServerValidation } from '@/lib/formErrors'
 import { FormRootError } from '@/components/ui/form-root-error'
 import { useGetPropertyQuery, useSearchPropertiesQuery } from '@/features/properties/api/propertiesApi'
 import { Plus } from 'lucide-react'
-import { useUserRole } from '@/hooks/useUserRole'
 import { createBookingSchema, type CreateBookingFormValues } from '@/features/bookings/validations'
 import BookingDateSelection from './parts/BookingDateSelection'
 
 const CreateBookingDialog: React.FC<{ propertyId?: number; onSuccess?: () => void }> = ({ propertyId: externalPropertyId, onSuccess }) => {
   const { toast } = useToast()
   const [isOpen, setIsOpen] = useState(false)
-  // Staff book for a guest they pick. A guest user always books for themselves (the API ignores user_id).
-  const { isUser } = useUserRole()
-  const isStaff = !isUser
   const [selectedPropertyId, setSelectedPropertyId] = useState<number | undefined>(externalPropertyId)
   const [propertySearch, setPropertySearch] = useState('')
   // Staff book on behalf of a guest: the guest owns the booking (`user_id`). Without it the booking would belong to the staff account.
@@ -138,7 +134,7 @@ const CreateBookingDialog: React.FC<{ propertyId?: number; onSuccess?: () => voi
       })
       return
     }
-    if (isStaff && !guestUser) {
+    if (!guestUser) {
       toast({ title: 'Guest required', description: 'Select the guest this booking is for.', variant: 'destructive' })
       return
     }
@@ -236,7 +232,7 @@ const CreateBookingDialog: React.FC<{ propertyId?: number; onSuccess?: () => voi
             )}
           </div>
         )}
-        {isStaff && <div className="space-y-2 mb-4">
+        <div className="space-y-2 mb-4">
           <Label>Guest</Label>
           {guestUser ? (
             <div className="flex items-center justify-between rounded-cohere-md border border-cohere-card-border bg-card/40 px-3 py-2 text-sm">
@@ -275,7 +271,7 @@ const CreateBookingDialog: React.FC<{ propertyId?: number; onSuccess?: () => voi
               )}
             </>
           )}
-        </div>}
+        </div>
         {propertyError && (
           <p role="alert" className="text-sm text-destructive">
             Could not load the selected property. <Button type="button" variant="link" size="sm" onClick={() => { void refetchProperty() }}>Retry</Button>
@@ -391,7 +387,7 @@ const CreateBookingDialog: React.FC<{ propertyId?: number; onSuccess?: () => voi
                 Boolean(checkAvailability.error) ||
                 Boolean(calculatePricing.error) ||
                 Boolean(propertyError) ||
-                (isStaff && !guestUser) ||
+                !guestUser ||
                 !propertyId ||
                 !selectedDates.from ||
                 !selectedDates.to ||

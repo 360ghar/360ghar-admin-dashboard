@@ -52,7 +52,7 @@ vi.mock('@/features/bookings/api/bookingsApi', () => ({
   useAddReviewMutation: () => [mocks.review, { isLoading: false }],
   useUpdateBookingMutation: () => [mocks.update, { isLoading: false }],
 }))
-vi.mock('@/hooks/useUserRole', () => ({ useUserRole: () => ({ user: { id: mocks.viewerId }, role: mocks.role, isAdmin: mocks.role === 'admin', isAgent: mocks.role === 'agent', isUser: mocks.role === 'user' }) }))
+vi.mock('@/hooks/useUserRole', () => ({ useUserRole: () => ({ user: { id: mocks.viewerId }, role: mocks.role, isAdmin: mocks.role === 'admin', isAgent: mocks.role === 'agent' }) }))
 vi.mock('@/components/ui/page-header', () => ({ PageHeader: () => null }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: mocks.toast }) }))
 vi.mock('@/components/reactbits/FadeContent', () => ({ default: ({ children }: { children: React.ReactNode }) => children }))
@@ -122,14 +122,10 @@ describe('BookingDetail (staff view)', () => {
   })
 })
 
-it('hides the manual payment from an agent and the staff notes from a guest', () => {
+it('hides the manual payment from an agent, who still sees the staff notes', () => {
   mocks.role = 'agent'
-  const { unmount } = renderDetail()
+  renderDetail()
   expect(screen.queryByRole('button', { name: 'Record Payment' })).toBeNull()
   expect(screen.getByLabelText('Internal notes')).toBeTruthy()
-  unmount()
-  mocks.role = 'user'
-  renderDetail()
-  expect(screen.queryByLabelText('Internal notes')).toBeNull()
   mocks.role = 'admin'
 })
