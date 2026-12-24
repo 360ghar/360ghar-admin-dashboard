@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Bell, X, CheckCheck, Settings, Trash2 } from 'lucide-react'
+import { Bell, CheckCheck, Settings } from 'lucide-react'
 import { LoadingSpinner } from '@/components/ui/loading-spinner'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -53,7 +53,6 @@ const NotificationCenter: React.FC<NotificationCenterProps> = ({
     isFetching,
     markAsRead,
     markAllAsRead,
-    removeNotification,
   } = useNotifications()
   const { role } = useUserRole()
   // Composer at /notifications is admin-only; agents manage prefs on preferences.
@@ -122,21 +121,9 @@ const NotificationCenter: React.FC<NotificationCenterProps> = ({
                         <p className={`font-medium ${notification.isRead ? '' : 'font-semibold'}`}>
                           {notification.title}
                         </p>
-                        <div className="flex items-center gap-1">
-                          {!notification.isRead && (
-                            <div className="h-2 w-2 bg-primary rounded-full" />
-                          )}
-                          {notification.source === 'local' && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-6 w-6 p-0"
-                              onClick={() => removeNotification(notification.id)}
-                            >
-                              <X className="h-3 w-3" />
-                            </Button>
-                          )}
-                        </div>
+                        {!notification.isRead && (
+                          <div className="h-2 w-2 bg-primary rounded-full" />
+                        )}
                       </div>
                       <p className="text-sm text-muted-foreground">
                         {notification.message}
@@ -166,27 +153,6 @@ const NotificationCenter: React.FC<NotificationCenterProps> = ({
             ))
           )}
         </ScrollArea>
-        {notifications.length > 0 && (
-          <>
-            <DropdownMenuSeparator />
-            <div className="p-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="w-full justify-start"
-                onClick={() => {
-                  // Only remove local notifications; server ones are managed by the server
-                  notifications
-                    .filter((n) => n.source === 'local')
-                    .forEach((n) => removeNotification(n.id))
-                }}
-              >
-                <Trash2 className="h-4 w-4 mr-2" />
-                Clear local notifications
-              </Button>
-            </div>
-          </>
-        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )
