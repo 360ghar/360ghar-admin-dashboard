@@ -150,6 +150,8 @@ describe('pmChargeGenerateSchema', () => {
     expect(pmChargeGenerateSchema.safeParse({ scope: 'owner', months: '12' }).success).toBe(true)
     expect(pmChargeGenerateSchema.safeParse({ scope: 'owner', months: '25' }).success).toBe(false)
     expect(pmChargeGenerateSchema.safeParse({ scope: 'owner', months: '0' }).success).toBe(false)
+    // `months` is an integer in the backend body.
+    expect(pmChargeGenerateSchema.safeParse({ scope: 'owner', months: '1.5' }).success).toBe(false)
   })
 
   it('accepts a blank start month or a YYYY-MM month', () => {

@@ -143,9 +143,9 @@ export const pmChargeGenerateSchema = z.object({
     .refine(
       (v) => {
         const n = Number(v)
-        return !isNaN(n) && n >= 1 && n <= 24
+        return Number.isInteger(n) && n >= 1 && n <= 24
       },
-      'Months must be between 1 and 24',
+      'Months must be a whole number between 1 and 24',
     ),
 })
 
