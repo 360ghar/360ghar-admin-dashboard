@@ -4,6 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Wrench } from "lucide-react";
 import {
   MAINTENANCE_REQUEST_STATUSES,
+  MAINTENANCE_URGENCIES,
   PAGE_SIZES,
   WORK_ORDER_STATUSES,
   getStatusLabel} from "@/features/pm/constants";
@@ -83,7 +84,7 @@ export default function PmMaintenancePage() {
             low: "outline"};
           return (
             <Badge variant={urgencyMap[row.original.urgency] ?? "secondary"}>
-              {row.original.urgency}
+              {getStatusLabel(MAINTENANCE_URGENCIES, row.original.urgency)}
             </Badge>
           );
         }},
@@ -94,7 +95,7 @@ export default function PmMaintenancePage() {
       {
         accessorKey: "work_order_status",
         header: "Work order",
-        cell: ({ row }) => <Badge variant="secondary">{row.original.work_order_status || "—"}</Badge>},
+        cell: ({ row }) => <Badge variant="secondary">{row.original.work_order_status ? getStatusLabel(WORK_ORDER_STATUSES, row.original.work_order_status) : "—"}</Badge>},
       {
         accessorKey: "vendor_name",
         header: "Vendor",
