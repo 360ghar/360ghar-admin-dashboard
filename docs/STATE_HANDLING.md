@@ -38,7 +38,6 @@ Use `readJSON`, `readVersionedJSON`, `writeJSON`, `writeVersionedJSON`, `removeS
 | Page size, filters, table view, visible columns | Versioned account key or validated account key | Allowed sizes, filter primitives, view name, and column booleans only. |
 | PM owner selection | Versioned account key | Owner ID and label only; backend still checks access. |
 | Cached profile | Versioned account key, 24 hour expiry | ID, account ID, display name only. |
-| Local notifications | Versioned account key, 7 day expiry | Safe local categories and display text; no arbitrary payload or transaction data. |
 
 Do not add KYC files, financial records, signed URLs, API responses, request bodies, or extra token copies to custom browser storage. Use a version change and a validator when a preference format changes. The precedence is: explicit route URL state, then a valid saved preference, then a code default. Search terms that can contain personal data must stay out of shareable URLs. The existing list filters use local state and account-scoped storage; only the explicit booking and visit view mode uses a route query parameter.
 
