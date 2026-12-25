@@ -4,7 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { Filter } from 'lucide-react'
-import { PROPERTY_TYPES, PROPERTY_PURPOSES, PROPERTY_STATUSES, KITCHEN_TYPE_OPTIONS, VENTILATION_TYPE_OPTIONS, FURNISHING_LEVEL_OPTIONS } from '../constants'
+import { PROPERTY_TYPES, PROPERTY_PURPOSES, PROPERTY_STATUSES, KITCHEN_TYPE_OPTIONS, VENTILATION_TYPE_OPTIONS, FURNISHING_LEVEL_OPTIONS, SORT_OPTIONS } from '../constants'
 
 type FilterControlsProps = Omit<import('./PropertyFilters').PropertyFiltersProps, 'pageSize' | 'onPageSizeChange' | 'activeFilterCount'>
 
@@ -21,9 +21,7 @@ const FilterControls: React.FC<FilterControlsProps> = ({
       <Select value={filters.sortBy} onValueChange={(v) => setFilters({ sortBy: v })}>
         <SelectTrigger><SelectValue placeholder="Sort by" /></SelectTrigger>
         <SelectContent>
-          <SelectItem value="newest">Newest First</SelectItem><SelectItem value="distance">Distance</SelectItem>
-          <SelectItem value="price_low">Price: Low to High</SelectItem><SelectItem value="price_high">Price: High to Low</SelectItem>
-          <SelectItem value="popular">Popular</SelectItem><SelectItem value="relevance">Relevance</SelectItem>
+          {SORT_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
         </SelectContent>
       </Select>
     </div>

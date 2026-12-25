@@ -7,8 +7,9 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Filter, X, Search } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { motion } from 'motion/react'
+import { PAGE_SIZE_OPTIONS } from '@/hooks/usePageSizePreference'
 import type { Amenity } from '@/types/api'
-import { PROPERTY_TYPES, PROPERTY_PURPOSES, PROPERTY_STATUSES, KITCHEN_TYPE_OPTIONS, VENTILATION_TYPE_OPTIONS, FURNISHING_LEVEL_OPTIONS } from '../constants'
+import { PROPERTY_TYPES, PROPERTY_PURPOSES, PROPERTY_STATUSES, KITCHEN_TYPE_OPTIONS, VENTILATION_TYPE_OPTIONS, FURNISHING_LEVEL_OPTIONS, SORT_OPTIONS } from '../constants'
 import FilterControls from './PropertyFilterControls'
 
 export interface PropertyFiltersState {
@@ -60,7 +61,7 @@ const PropertyFilters: React.FC<PropertyFiltersProps> = ({
       <div className="hidden md:block w-40 ml-auto">
         <Select value={String(pageSize)} onValueChange={(v) => onPageSizeChange(Number(v))}>
           <SelectTrigger><SelectValue placeholder="Rows" /></SelectTrigger>
-          <SelectContent>{[10, 20, 50].map(n => <SelectItem key={n} value={String(n)}>{n} / page</SelectItem>)}</SelectContent>
+          <SelectContent>{PAGE_SIZE_OPTIONS.map(n => <SelectItem key={n} value={String(n)}>{n} / page</SelectItem>)}</SelectContent>
         </Select>
       </div>
     </div>
@@ -70,9 +71,7 @@ const PropertyFilters: React.FC<PropertyFiltersProps> = ({
           <Select value={filters.sortBy} onValueChange={(v) => setFilters({ sortBy: v })}>
             <SelectTrigger><SelectValue placeholder="Sort by" /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="newest">Newest First</SelectItem><SelectItem value="distance">Distance</SelectItem>
-              <SelectItem value="price_low">Price: Low to High</SelectItem><SelectItem value="price_high">Price: High to Low</SelectItem>
-              <SelectItem value="popular">Popular</SelectItem><SelectItem value="relevance">Relevance</SelectItem>
+              {SORT_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
             </SelectContent>
           </Select>
           <Input placeholder="City" value={filters.city} onChange={(e) => setFilters({ city: e.target.value })} />

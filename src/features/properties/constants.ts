@@ -37,12 +37,12 @@ export const PROPERTY_FEATURES = [
 ] as const
 
 export const SORT_OPTIONS = [
-  { value: 'relevance', label: 'Most Relevant' },
   { value: 'newest', label: 'Newest First' },
+  { value: 'distance', label: 'Distance' },
   { value: 'price_low', label: 'Price: Low to High' },
   { value: 'price_high', label: 'Price: High to Low' },
-  { value: 'distance', label: 'Distance' },
-  { value: 'popular', label: 'Most Popular' },
+  { value: 'popular', label: 'Popular' },
+  { value: 'relevance', label: 'Relevance' },
 ] as const
 
 export const KITCHEN_TYPE_OPTIONS = [

@@ -143,7 +143,7 @@ const UserList = () => {
         <Select value={String(pageSize)} onValueChange={(v) => { setPageSize(Number(v)) }}>
           <SelectTrigger><SelectValue placeholder="Rows" /></SelectTrigger>
           <SelectContent>
-            {[10, 20, 50].map((n) => (<SelectItem key={n} value={String(n)}>{n} / page</SelectItem>))}
+            {PAGE_SIZE_OPTIONS.map((n) => (<SelectItem key={n} value={String(n)}>{n} / page</SelectItem>))}
           </SelectContent>
         </Select>
       </FilterSection>
@@ -188,7 +188,7 @@ const UserList = () => {
           <Select value={String(pageSize)} onValueChange={(v) => { setPageSize(Number(v)) }}>
             <SelectTrigger><SelectValue placeholder="Rows" /></SelectTrigger>
             <SelectContent>
-              {[10, 20, 50].map((n) => (<SelectItem key={n} value={String(n)}>{n} / page</SelectItem>))}
+              {PAGE_SIZE_OPTIONS.map((n) => (<SelectItem key={n} value={String(n)}>{n} / page</SelectItem>))}
             </SelectContent>
           </Select>
         </div>

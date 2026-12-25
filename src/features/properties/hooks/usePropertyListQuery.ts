@@ -8,7 +8,7 @@ import { useCursorPagination } from '@/hooks/useCursorPagination'
 import { PAGE_SIZE_OPTIONS, usePageSizePreference } from '@/hooks/usePageSizePreference'
 import type { PropertyFiltersState } from '@/features/properties/components/PropertyFilters'
 import {
-  PROPERTY_TYPES, PROPERTY_PURPOSES, PROPERTY_STATUSES, KITCHEN_TYPE_OPTIONS, VENTILATION_TYPE_OPTIONS, FURNISHING_LEVEL_OPTIONS,
+  PROPERTY_TYPES, PROPERTY_PURPOSES, PROPERTY_STATUSES, KITCHEN_TYPE_OPTIONS, VENTILATION_TYPE_OPTIONS, FURNISHING_LEVEL_OPTIONS, SORT_OPTIONS,
   isPropertyType, isPropertyPurpose, isPropertyStatus, isSortBy, isKitchenType, isVentilationType, isFurnishingLevel,
 } from '@/features/properties/constants'
 
@@ -32,7 +32,7 @@ const defaultFilters: PropertyFiltersState & Record<string, unknown> = {
 }
 const filterArrayTypes = { amenities: 'number' } as const
 const allowedFilterValues = {
-  sortBy: ['newest', 'distance', 'price_low', 'price_high', 'popular', 'relevance'],
+  sortBy: SORT_OPTIONS.map((item) => item.value),
   propertyType: ['', ...PROPERTY_TYPES.map((item) => item.value)],
   purpose: ['', ...PROPERTY_PURPOSES.map((item) => item.value)],
   status: ['', ...PROPERTY_STATUSES.map((item) => item.value)],
