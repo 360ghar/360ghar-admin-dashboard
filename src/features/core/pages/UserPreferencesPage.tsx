@@ -104,7 +104,8 @@ const UserPreferencesPage = () => {
       bedrooms_max: preferences.bedrooms_max ?? null,
       area_min: preferences.area_min ?? null,
       area_max: preferences.area_max ?? null,
-      max_distance_km: preferences.max_distance_km ?? null,
+      // An unset distance reads back as the backend default (5 km), so send it only when it was changed.
+      max_distance_km: preferences.max_distance_km === normalizePreferences(profile?.preferences).max_distance_km ? undefined : preferences.max_distance_km ?? null,
     }
     try { await updatePreferences(body).unwrap(); toast({ title: 'Success', description: 'Preferences updated successfully' }) }
     catch (error: unknown) { toast({ title: 'Error', description: getErrorMessage(error, 'Failed to update preferences'), variant: 'destructive' }) }

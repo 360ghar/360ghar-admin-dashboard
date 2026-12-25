@@ -85,6 +85,12 @@ describe('UserProfilePage save', () => {
   })
 })
 
+// The backend returns every key. An unset limit reads as null, but an unset distance reads as its default of 5 km.
+const unsetPreferences = {
+  property_type: ['apartment'], purpose: null, budget_min: null, budget_max: null, bedrooms_min: null,
+  bedrooms_max: null, area_min: null, area_max: null, location_preference: null, max_distance_km: 5,
+}
+
 describe('UserProfilePage preferences', () => {
   const savePreferences = async () => {
     fireEvent.click(await screen.findByRole('tab', { name: 'Preferences' }))
@@ -92,7 +98,7 @@ describe('UserProfilePage preferences', () => {
   }
 
   it('keeps unset limits unset when another preference is saved', async () => {
-    mocks.profile.preferences = { property_type: ['apartment'] }
+    mocks.profile.preferences = unsetPreferences
     render(<UserProfilePage />)
     await savePreferences()
 
@@ -100,12 +106,23 @@ describe('UserProfilePage preferences', () => {
     expect(mocks.updatePreferences).toHaveBeenCalledWith({
       property_type: ['apartment'], location_preference: [], purpose: null,
       budget_min: null, budget_max: null, bedrooms_min: null, bedrooms_max: null,
-      area_min: null, area_max: null, max_distance_km: null,
+      area_min: null, area_max: null, max_distance_km: undefined,
     })
   })
 
+  it.each([['12', 12], ['', null]])('saves the distance after it is changed to "%s"', async (typed, sent) => {
+    mocks.profile.preferences = unsetPreferences
+    render(<UserProfilePage />)
+    fireEvent.click(await screen.findByRole('tab', { name: 'Preferences' }))
+    fireEvent.change(screen.getByDisplayValue('5'), { target: { value: typed } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save Preferences' }))
+
+    await waitFor(() => expect(mocks.updatePreferences).toHaveBeenCalledOnce())
+    expect(mocks.updatePreferences.mock.calls[0][0]).toHaveProperty('max_distance_km', sent)
+  })
+
   it('saves an account that has only a minimum budget', async () => {
-    mocks.profile.preferences = { property_type: ['apartment'], budget_min: 20000 }
+    mocks.profile.preferences = { ...unsetPreferences, budget_min: 20000 }
     render(<UserProfilePage />)
     await savePreferences()
 

@@ -164,7 +164,8 @@ const UserProfilePage: React.FC = () => {
         bedrooms_max: data.bedrooms_max ?? null,
         area_min: data.area_min ?? null,
         area_max: data.area_max ?? null,
-        max_distance_km: data.max_distance_km ?? null,
+        // An unset distance reads back as the backend default (5 km), so send it only when it was changed.
+        max_distance_km: data.max_distance_km === (profile?.preferences?.max_distance_km ?? undefined) ? undefined : data.max_distance_km ?? null,
       }).unwrap()
       toast({ title: 'Preferences Updated', description: 'Your preferences have been saved successfully.' })
     } catch (e: unknown) {

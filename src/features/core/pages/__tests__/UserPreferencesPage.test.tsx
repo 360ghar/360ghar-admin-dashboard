@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   updateLocation: vi.fn(),
   toast: vi.fn(),
   profile: {
-    preferences: { property_type: ['apartment'], purpose: 'rent', budget_min: 20000, budget_max: 50000, location_preference: ['Pune'] },
+    preferences: { property_type: ['apartment'], purpose: 'rent', budget_min: 20000, budget_max: 50000, location_preference: ['Pune'], max_distance_km: 5 },
     notification_settings: { email_notifications: true, push_notifications: true, sms_notifications: false, promotional_emails: false },
     current_latitude: 18.5 as number | null,
     current_longitude: 73.8 as number | null,
@@ -54,6 +54,17 @@ describe('UserPreferencesPage', () => {
     expect(body.purpose).toBe('rent')
     expect(body.property_type).toEqual(['apartment'])
     expect(body.bedrooms_min).toBeNull()
+    // The backend reads an unset distance as 5 km, so an unchanged distance must not be stored.
+    expect(body.max_distance_km).toBeUndefined()
+  })
+
+  it('saves a changed distance', async () => {
+    render(<UserPreferencesPage />)
+    fireEvent.change(screen.getByLabelText('Max Distance (km)'), { target: { value: '12' } })
+    fireEvent.click(screen.getByRole('button', { name: /Save Preferences/ }))
+
+    await waitFor(() => expect(mocks.updatePreferences).toHaveBeenCalledOnce())
+    expect(mocks.updatePreferences.mock.calls[0][0].max_distance_km).toBe(12)
   })
 
   it('does not save a location that the user never set', async () => {
