@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef } from 'react'
 import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Image from '@tiptap/extension-image'
-import Link from '@tiptap/extension-link'
 import Placeholder from '@tiptap/extension-placeholder'
 import { Bold, Italic, Heading1, Heading2, Heading3, List, ListOrdered, Code, Quote, ImageIcon, Link as LinkIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -42,11 +41,9 @@ const RichTextEditor = ({ value, onChange, placeholder, disabled }: RichTextEdit
     extensions: [
       StarterKit.configure({
         heading: { levels: [1, 2, 3] },
+        link: { openOnClick: false },
       }),
       Image,
-      Link.configure({
-        openOnClick: false,
-      }),
       Placeholder.configure({
         placeholder: placeholder ?? 'Start writing...',
       }),
@@ -65,15 +62,17 @@ const RichTextEditor = ({ value, onChange, placeholder, disabled }: RichTextEdit
     },
   })
 
+  // Tiptap can destroy the first editor between the render and these effects, and then makes a new one.
+  // A destroyed editor has no schema, so getHTML() throws.
   useEffect(() => {
-    if (!editor) return
+    if (!editor || editor.isDestroyed) return
     if (disabled !== undefined) {
       editor.setEditable(!disabled)
     }
   }, [editor, disabled])
 
   useEffect(() => {
-    if (!editor) return
+    if (!editor || editor.isDestroyed) return
     const currentHtml = editor.getHTML()
     if (value !== currentHtml) {
       isUpdatingFromOutside.current = true

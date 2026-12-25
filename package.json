@@ -45,7 +45,6 @@
 		"@supabase/supabase-js": "^2.120.1",
 		"@tanstack/react-table": "^8.21.3",
 		"@tiptap/extension-image": "^3.35.3",
-		"@tiptap/extension-link": "^3.35.3",
 		"@tiptap/extension-placeholder": "^3.35.3",
 		"@tiptap/react": "^3.35.3",
 		"@tiptap/starter-kit": "^3.35.3",
