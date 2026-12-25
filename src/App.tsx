@@ -105,7 +105,7 @@ function App() {
         try {
           const { data } = await client.auth.getSession()
           if (data.session?.user.id === accountId && data.session.access_token === session.access_token) {
-            await client.auth.signOut()
+            await client.auth.signOut({ scope: 'local' })
           }
         } catch {
           // Redux and API state were cleared before the remote sign-out attempt.

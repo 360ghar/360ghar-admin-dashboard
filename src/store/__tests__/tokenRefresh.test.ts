@@ -172,7 +172,7 @@ describe('403 in the base query', () => {
   it('ends the session when the account was deactivated', async () => {
     const store = await requestAgent('USER_INACTIVE')
     expect(store.getState().auth.token).toBeNull()
-    await vi.waitFor(() => expect(auth.signOut).toHaveBeenCalledTimes(1))
+    await vi.waitFor(() => expect(auth.signOut.mock.calls).toEqual([[{ scope: 'local' }]]))
   })
 
   it('keeps the session when only the resource is forbidden', async () => {

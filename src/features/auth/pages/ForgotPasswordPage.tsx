@@ -16,7 +16,6 @@ import {
   requireSupabase,
   type IdentifierChannel,
 } from '@/lib/auth'
-import { supabase } from '@/lib/supabase'
 import { isLoginInProgress } from '@/lib/loginState'
 import { useAppDispatch } from '@/hooks/redux'
 import { clearCredentials } from '@/features/auth/slices/authSlice'
@@ -82,9 +81,8 @@ export default function ForgotPasswordPage() {
     // OTP verify may have created a live Supabase session — tear it down so
     // App.tsx does not treat the user as signed in after abandoning the flow.
     isLoginInProgress.current = false
-    otpAccountId.current = null
-    dispatch(clearCredentials())
-    if (supabase) void supabase.auth.signOut()
+    if (otpAccountId.current) dispatch(clearCredentials())
+    otpAccountId.abandon()
     setStep('identifier')
     setErrorMessage(null)
     setInfoMessage(null)

@@ -3,7 +3,6 @@ import { useNavigate, Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 
-import { supabase } from '@/lib/supabase'
 import { mapSupabaseAuthError } from '@/lib/authErrors'
 import { fetchUserProfileWithStatus, OAUTH_CALLBACK_URL, requireSupabase } from '@/lib/auth'
 import { isLoginInProgress } from '@/lib/loginState'
@@ -174,7 +173,7 @@ export default function SignupPage() {
         // Either way, leave the half-logged-in state — sign out of Supabase so
         // the user can retry cleanly from the login page.
         try {
-          await sb.auth.signOut()
+          await sb.auth.signOut({ scope: 'local' })
         } catch {
           /* best-effort */
         }
@@ -202,9 +201,8 @@ export default function SignupPage() {
 
   const backToForm = () => {
     isLoginInProgress.current = false
-    otpAccountId.current = null
-    dispatch(clearCredentials())
-    if (supabase) void supabase.auth.signOut()
+    if (otpAccountId.current) dispatch(clearCredentials())
+    otpAccountId.abandon()
     setStep('form')
     otpForm.reset()
     passwordForm.reset()

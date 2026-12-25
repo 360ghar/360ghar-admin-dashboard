@@ -145,7 +145,6 @@ export function useLoginFlow() {
 
   const resetToIdentifier = () => {
     isLoginInProgress.current = false
-    otpAccountId.current = null
     setStep('identifier')
     setNormalized('')
     setDisplayIdentifier('')
@@ -161,16 +160,9 @@ export function useLoginFlow() {
 
   const abandonSetPassword = () => {
     // User rejected the session (wrong account) during mandatory set-password.
-    isLoginInProgress.current = false
-    otpAccountId.current = null
     dispatch(clearCredentials())
-    void import('@/lib/supabase').then(({ supabase: sb }) => {
-      if (sb) {
-        void sb.auth.signOut().finally(() => resetToIdentifier())
-      } else {
-        resetToIdentifier()
-      }
-    })
+    otpAccountId.abandon()
+    resetToIdentifier()
   }
 
   const finishLogin = async (accessToken: string, method: AuthMethod, accountId: string) => {
@@ -186,7 +178,7 @@ export function useLoginFlow() {
       if (!user || !user.is_active || (user.role !== 'admin' && user.role !== 'agent')) {
         const denied = status === 401 || status === 403 || status === 404 || Boolean(user)
         if (denied) {
-          try { await requireSupabase().auth.signOut() } catch { /* Redux state still clears. */ }
+          try { await requireSupabase().auth.signOut({ scope: 'local' }) } catch { /* Redux state still clears. */ }
           dispatch(clearCredentials())
         }
         throw new Error(

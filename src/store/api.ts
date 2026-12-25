@@ -295,7 +295,7 @@ const baseQueryWithAuth: BaseQueryFn<AuthFetchArgs, unknown, FetchBaseQueryError
         void client.auth.getSession().then(({ data }) => {
           if (data.session?.user.id === expectedAccountId &&
               (data.session.access_token === expectedToken || data.session.access_token === tokenUsed)) {
-            return client.auth.signOut()
+            return client.auth.signOut({ scope: 'local' })
           }
         }).catch(() => {
           // Redux session state is already cleared.

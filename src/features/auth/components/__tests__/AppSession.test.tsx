@@ -93,7 +93,8 @@ describe('App session verification', () => {
       return Promise.resolve()
     })
     await waitFor(() => expect(store.getState().auth.profileStatus).toBe('none'))
-    expect(auth.signOut).toHaveBeenCalledTimes(1)
+    // Only here: a customer who opened the portal by mistake stays signed in on the phone.
+    expect(auth.signOut.mock.calls).toEqual([[{ scope: 'local' }]])
     view.unmount()
   })
 

@@ -43,7 +43,11 @@ export function useOtpAccount() {
         if (accountId) writeVersionedJSON(OTP_ACCOUNT_KEY, 1, accountId)
         else removeStored(OTP_ACCOUNT_KEY)
       },
-      abandon() { if (current) void endOtpSession(current) },
+      /** Give up the code session. The stored marker stays until its sign-out succeeded. */
+      abandon() {
+        if (current) void endOtpSession(current)
+        current = null
+      },
     }
   })
 

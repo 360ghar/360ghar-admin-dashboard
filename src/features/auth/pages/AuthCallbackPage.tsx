@@ -87,7 +87,7 @@ export default function AuthCallbackPage() {
 
         // Staff gate (step 1): optional email-domain allowlist.
         if (!isAllowedGoogleEmail(email)) {
-          try { await client.auth.signOut() } catch { /* best-effort signout */ }
+          try { await client.auth.signOut({ scope: 'local' }) } catch { /* best-effort signout */ }
           failTo('This Google account is not authorized for the admin portal.')
           return
         }
@@ -97,7 +97,7 @@ export default function AuthCallbackPage() {
         if (!user || !user.is_active || (user.role !== 'admin' && user.role !== 'agent')) {
           if (status === 401 || status === 403 || status === 404 || user) {
             // No backend profile -> not a provisioned staff member.
-            try { await client.auth.signOut() } catch { /* best-effort signout */ }
+            try { await client.auth.signOut({ scope: 'local' }) } catch { /* best-effort signout */ }
             failTo('Your account is not authorized for the admin portal.')
           } else {
             // Transient failure — keep the Supabase session (App.tsx may retry
@@ -118,7 +118,7 @@ export default function AuthCallbackPage() {
         // If the timeout fired, the exchange may still complete in the
         // background and set a Supabase session. Sign out to be safe.
         if (timedOut) {
-          try { await client.auth.signOut() } catch { /* best-effort */ }
+          try { await client.auth.signOut({ scope: 'local' }) } catch { /* best-effort */ }
         }
         failTo(mapSupabaseAuthError(err))
       }

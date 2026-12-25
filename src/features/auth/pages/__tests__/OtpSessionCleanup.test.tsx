@@ -6,6 +6,7 @@ import { isLoginInProgress } from '@/lib/loginState'
 import { store } from '@/store'
 import { readOtpAccount } from '../../hooks/useOtpAccount'
 import ForgotPasswordPage from '../ForgotPasswordPage'
+import LoginPage from '../LoginPage'
 import SignupPage from '../SignupPage'
 
 const mocks = vi.hoisted(() => ({
@@ -15,12 +16,13 @@ const mocks = vi.hoisted(() => ({
   updateUser: vi.fn(),
   signOut: vi.fn(),
   fetchProfile: vi.fn(),
+  identifierStatus: vi.fn(),
 }))
 
 vi.mock('@/lib/supabase', () => ({ supabase: { auth: mocks } }))
 vi.mock('@/lib/auth', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth')>()),
-  checkIdentifierStatus: () => Promise.resolve({ exists: true, verified: true, has_password: true, channel: 'email', next_step: 'password' }),
+  checkIdentifierStatus: mocks.identifierStatus,
   fetchUserProfileWithStatus: mocks.fetchProfile,
 }))
 vi.mock('@/components/auth/AuthBrandingPanel', () => ({ AuthBrandingPanel: () => null }))
@@ -71,6 +73,16 @@ const reachSignupPassword = async () => {
   return view
 }
 
+const reachLoginPassword = async () => {
+  mocks.identifierStatus.mockResolvedValue({ exists: true, verified: true, has_password: false, channel: 'email', next_step: 'otp' })
+  const view = mount(<LoginPage />)
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'priya@example.com' } })
+  fireEvent.click(screen.getByRole('button', { name: /continue/i }))
+  await enterCode(/verify/i)
+  await waitFor(() => expect(document.querySelectorAll('input[type="password"]')).toHaveLength(2))
+  return view
+}
+
 const submitPassword = () => {
   document.querySelectorAll('input[type="password"]').forEach((input) => {
     fireEvent.change(input, { target: { value: 'Password1' } })
@@ -86,6 +98,7 @@ beforeEach(() => {
   mocks.verifyOtp.mockResolvedValue({ data: { session: session('account-a') }, error: null })
   mocks.getSession.mockResolvedValue({ data: { session: session('account-a') } })
   mocks.updateUser.mockResolvedValue({ error: null })
+  mocks.identifierStatus.mockResolvedValue({ exists: true, verified: true, has_password: true, channel: 'email', next_step: 'password' })
   mocks.signOut.mockResolvedValue({ error: null })
   isLoginInProgress.current = false
   localStorage.clear()
@@ -94,6 +107,7 @@ beforeEach(() => {
 describe.each([
   ['forgot password', reachRecoveryPassword],
   ['signup', reachSignupPassword],
+  ['login', reachLoginPassword],
 ])('leaving %s before the new password is set', (_name, reachPassword) => {
   it('signs out the code session', async () => {
     const view = await reachPassword()
@@ -141,4 +155,15 @@ it('keeps the session of a finished signup', async () => {
   view.unmount()
   await flush()
   expect(mocks.signOut).not.toHaveBeenCalled()
+})
+
+it.each([
+  ['login', reachLoginPassword, [/my account/i]],
+  ['signup', reachSignupPassword, [/back/i, /back/i]],
+])('giving up the code of %s with the page buttons ends that session on this device only', async (_name, reachPassword, buttons) => {
+  await reachPassword()
+  for (const name of buttons) fireEvent.click(screen.getByRole('button', { name }))
+  await waitFor(() => expect(readOtpAccount()).toBeNull())
+  expect(mocks.signOut.mock.calls).toEqual([[{ scope: 'local' }]])
+  expect(isLoginInProgress.current).toBe(false)
 })
