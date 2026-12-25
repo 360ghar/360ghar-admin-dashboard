@@ -89,19 +89,18 @@ export default function CountUp({
     [maxDecimals, separator, format]
   );
 
-  useEffect(() => {
-    if (ref.current) {
-      ref.current.textContent = formatValue(direction === 'down' ? to : from);
-    }
-  }, [from, to, direction, formatValue]);
+  // A count down runs from `to` to `from`.
+  const start = direction === 'down' ? to : from;
+  const end = direction === 'down' ? from : to;
 
   useEffect(() => {
-    // The value where the count ends: `from` when the count goes down.
-    const end = direction === 'down' ? from : to;
-    if (prefersReducedMotion) {
-      if (ref.current) ref.current.textContent = formatValue(end);
-      return;
-    }
+    // An inline `format` is new on each render, so this effect must not put a started count back to its start.
+    const current = hasAnimatedRef.current ? springValue.get() : start;
+    if (ref.current) ref.current.textContent = formatValue(prefersReducedMotion ? end : current);
+  }, [start, end, formatValue, prefersReducedMotion, springValue]);
+
+  useEffect(() => {
+    if (prefersReducedMotion) return;
 
     if (isInView && startWhen) {
       if (hasAnimatedRef.current) {
@@ -136,7 +135,7 @@ export default function CountUp({
         clearTimeout(durationTimeoutId);
       };
     }
-  }, [isInView, startWhen, motionValue, springValue, direction, from, to, delay, onStart, onEnd, duration, prefersReducedMotion]);
+  }, [isInView, startWhen, motionValue, springValue, end, delay, onStart, onEnd, duration, prefersReducedMotion]);
 
   useEffect(() => {
     const unsubscribe = springValue.on('change', (latest: number) => {

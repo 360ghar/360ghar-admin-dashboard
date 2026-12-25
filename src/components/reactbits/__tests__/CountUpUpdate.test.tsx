@@ -1,6 +1,9 @@
 import { act, render } from '@testing-library/react'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import CountUp from '@/components/reactbits/CountUp'
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
+
+vi.mock('@/hooks/usePrefersReducedMotion', { spy: true })
 
 /** Every observed element comes into view after the observe call, so CountUp starts its count. */
 class InViewObserver {
@@ -53,4 +56,25 @@ it('shows the new end value of a count down at once', async () => {
   expect(container.textContent).toBe('20')
   await wait(300)
   expect(container.textContent).toBe('20')
+})
+
+it('keeps the counted value when the parent renders again with a new format function', async () => {
+  const kpi = () => <CountUp to={155} duration={0.2} format={(n) => `${n} homes`} />
+  const { container, rerender } = render(kpi())
+  await vi.waitFor(() => expect(container.textContent).toBe('155 homes'), { timeout: 4000 })
+  await wait(300)
+
+  rerender(kpi())
+  expect(container.textContent).toBe('155 homes')
+  await wait(100)
+  expect(container.textContent).toBe('155 homes')
+})
+
+it('keeps the end value on a new render when the user prefers reduced motion', () => {
+  vi.mocked(usePrefersReducedMotion).mockReturnValue(true)
+  const kpi = () => <CountUp to={155} format={(n) => `${n} homes`} />
+  const { container, rerender } = render(kpi())
+  expect(container.textContent).toBe('155 homes')
+  rerender(kpi())
+  expect(container.textContent).toBe('155 homes')
 })
