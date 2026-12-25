@@ -24,8 +24,6 @@ const getNotificationIcon = (type: NotificationType) => {
       return '📅'
     case 'booking_update':
       return '🏠'
-    case 'payment_received':
-      return '💰'
     case 'property_available':
       return '📍'
     case 'system_message':

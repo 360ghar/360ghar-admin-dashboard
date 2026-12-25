@@ -11,7 +11,6 @@ import { isNotificationTypeKey, type NotificationTypeKey } from '@/features/core
 export type NotificationType =
   | 'visit_reminder'
   | 'booking_update'
-  | 'payment_received'
   | 'property_available'
   | 'system_message'
   | 'marketing'
