@@ -111,7 +111,8 @@ export default function SignupPage() {
     setIsSubmitting(true)
     // Block App.tsx from auto-setting credentials mid signup set-password.
     isLoginInProgress.current = true
-    let holdLoginFlag = false
+    // Back from the password step leaves the first code's session live: a wrong second code must not free it.
+    let holdLoginFlag = otpAccountId.current !== null
 
     try {
       const sb = requireSupabase()

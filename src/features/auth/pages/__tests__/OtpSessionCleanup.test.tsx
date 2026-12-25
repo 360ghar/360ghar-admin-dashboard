@@ -167,3 +167,13 @@ it.each([
   expect(mocks.signOut.mock.calls).toEqual([[{ scope: 'local' }]])
   expect(isLoginInProgress.current).toBe(false)
 })
+
+it('does not let the first code log in after a wrong second code', async () => {
+  await reachSignupPassword()
+  fireEvent.click(screen.getByRole('button', { name: /back/i }))
+  mocks.verifyOtp.mockResolvedValue({ data: { session: null }, error: new Error('Invalid code') })
+  await enterCode(/verify/i)
+  await screen.findByText('Invalid code')
+  // App.tsx verifies any live session as soon as this flag is down.
+  expect(isLoginInProgress.current).toBe(true)
+})
