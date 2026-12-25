@@ -213,12 +213,12 @@ Open **Admin Tools > 360 Tours** in the sidebar. `/tours` opens the jobs page.
 - **Analytics**: `GET /agents/system/stats/`, `GET /agents/system/workload/`
 - **Amenities**: `GET /amenities/`
 - **Upload**: `POST /upload/`
-- **Notifications**: `GET /notifications/`, `POST /notifications/{id}/opened/`, `POST /notifications/send/`
-- **PM**: `GET/POST /pm/properties/`, `GET/POST /pm/leases/`, `GET/POST /pm/expenses/`, `GET/POST /pm/maintenance/`, `GET/POST /pm/documents/`, `GET/POST /pm/inspections/`, `GET /pm/reports/*`, `GET/POST /pm/applications/`, `GET/POST /pm/owners/`
+- **Notifications**: `GET /notifications/me`, `POST /notifications/deliveries/{delivery_id}/opened`, `POST /notifications/send/typed/user`, `POST /notifications/marketing/broadcast`, `POST /notifications/marketing/segment`
+- **PM**: `GET/POST /pm/properties/`, `GET/POST /pm/leases/`, `GET/POST /pm/expenses/`, `GET/POST /pm/maintenance/requests`, `GET /pm/documents/`, `POST /pm/documents/upload`, `GET/POST /pm/inspections/`, `GET /pm/reports/*`, `GET /pm/applications/`, `GET/POST /pm/applications/forms`
 - **Blog**: `GET/POST/PUT/DELETE /blog/posts/`, `GET/POST /blog/categories/`, `GET/POST /blog/tags/`
-- **Flatmates**: `GET/PUT /flatmates/listings/`, `GET/PUT /flatmates/reports/`
+- **Flatmates**: `GET /flatmates/moderation/listings`, `PUT /flatmates/moderation/listings/{listing_id}`, `GET /flatmates/moderation/reports`, `PUT /flatmates/moderation/reports/{report_id}`
 - **360 Tours (admin)**: `GET /admin/tours/jobs`, `GET /admin/tours/jobs/{job_id}`, `GET/PUT /admin/tours/entitlements/{user_id}`, `POST /admin/tours/credits/{user_id}/adjust`, `GET /admin/tours/moderation`, `POST /admin/tours/{tour_id}/moderation`
-- **Swipes**: `GET /swipes/`, `POST /swipes/`, `POST /swipes/undo/`
+- **Swipes**: `GET /swipes/`, `POST /swipes/`
 - **Core**: `POST /bugs/`, `GET/POST /pages/`, `GET/POST /app-updates/`
 
 ### Assumptions

@@ -19,7 +19,6 @@ export type { PropertyPurpose, PropertyType, PropertyStatus, KitchenType, Ventil
 // ---------------------------------------------------------------------------
 export type ManagedPropertyStatus = S['ManagedPropertyStatus']
 /** A tenant is `active` or `vacated`. An application has its own `RentalApplicationStatus`. */
-export type TenantStatus = S['TenantStatus']
 export type RentalApplicationStatus = S['RentalApplicationStatus']
 export type LeaseStatus = S['LeaseStatus']
 export type RentChargeStatus = S['RentChargeStatus']

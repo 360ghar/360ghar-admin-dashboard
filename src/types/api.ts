@@ -91,7 +91,6 @@ export type Agent = S['Agent']
 /** Embedded in `AdminUser.agent`: id, name, contact_number. */
 export type AgentRef = S['AgentSummary']
 export type AgentAvailabilityUpdate = S['AgentAvailabilityUpdate']
-export type AgentAssignment = S['AgentAssignment']
 export type AgentWithStats = S['AgentWithStats']
 export type AgentPerformanceMetrics = S['AgentStats']
 export type AgentCreate = S['AgentCreate']
