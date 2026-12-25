@@ -1,4 +1,6 @@
+import { StrictMode } from 'react'
 import { renderHook, act } from '@testing-library/react'
+import * as fc from 'fast-check'
 import { useCursorPagination } from '../useCursorPagination'
 
 describe('useCursorPagination', () => {
@@ -72,5 +74,39 @@ describe('useCursorPagination', () => {
     })
     expect(result.current.cursor).toBeNull()
     expect(result.current.canPrev).toBe(false)
+  })
+
+  // Page n is opened with cursor `pn`. The model is one number: how many pages deep the list is.
+  it('is on the page a plain counter is on, for any clicks, also a second click before the next page loads', async () => {
+    const step = fc.oneof(
+      { weight: 4, arbitrary: fc.record({ do: fc.constant('next' as const), clicks: fc.integer({ min: 1, max: 3 }), together: fc.boolean() }) },
+      { weight: 3, arbitrary: fc.record({ do: fc.constant('prev' as const) }) },
+      fc.record({ do: fc.constantFrom('reset' as const, 'filter' as const, 'no cursor' as const) }),
+    )
+    const cursorAt = (depth: number) => (depth === 0 ? null : `p${depth}`)
+    await fc.assert(fc.property(fc.array(step, { maxLength: 12 }), (steps) => {
+      let key = 0
+      let depth = 0
+      const { result, rerender, unmount } = renderHook(() => useCursorPagination(key), { wrapper: StrictMode })
+      for (const s of steps) {
+        if (s.do === 'next') {
+          const cursor = cursorAt(depth + 1)
+          if (s.together) act(() => { for (let i = 0; i < s.clicks; i += 1) result.current.next(cursor) })
+          else for (let i = 0; i < s.clicks; i += 1) act(() => result.current.next(cursor))
+          depth += 1
+        } else if (s.do === 'prev') {
+          act(() => result.current.prev())
+          depth = Math.max(0, depth - 1)
+        } else if (s.do === 'no cursor') {
+          act(() => result.current.next(null))
+        } else {
+          if (s.do === 'reset') act(() => result.current.reset())
+          else { key += 1; rerender() }
+          depth = 0
+        }
+        expect(result.current).toMatchObject({ cursor: cursorAt(depth), canPrev: depth > 0 })
+      }
+      unmount()
+    }))
   })
 })
