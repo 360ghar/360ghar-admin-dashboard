@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { TourModerationStatus, TourStatus, TourVisibility } from '@/types/tours'
 import {
   CREDIT_LEDGER_REASON_LABELS,
   TOUR_JOB_QUEUE_LABELS,
@@ -8,6 +9,7 @@ import {
   TOUR_MODERATION_ACTION_LABELS,
   TOUR_MODERATION_ACTION_STATUS,
   TOUR_MODERATION_QUEUE_STATUSES,
+  TOUR_MODERATION_STATUS_LABELS,
   TOUR_STATUS_LABELS,
   TOUR_TIERS,
   TOUR_VISIBILITY_LABELS,
@@ -121,5 +123,27 @@ describe('tour preview link', () => {
     expect(tourPreviewUnavailableReason({ ...open, status: 'draft' })).toBe(TOUR_PREVIEW_NOT_PUBLIC_TEXT)
     expect(tourPreviewUnavailableReason({ ...open, status: 'archived' })).toBe(TOUR_PREVIEW_NOT_PUBLIC_TEXT)
     expect(tourPreviewUnavailableReason({ ...open, visibility: 'private' })).toBe(TOUR_PREVIEW_NOT_PUBLIC_TEXT)
+  })
+})
+
+describe('every state of a tour', () => {
+  it('offers the preview link in exactly the states the backend opens', () => {
+    for (const status of Object.keys(TOUR_STATUS_LABELS) as TourStatus[]) {
+      for (const visibility of Object.keys(TOUR_VISIBILITY_LABELS) as TourVisibility[]) {
+        for (const moderation_status of Object.keys(TOUR_MODERATION_STATUS_LABELS) as TourModerationStatus[]) {
+          const opens = status === 'published' && visibility !== 'private' && !['flagged', 'rejected'].includes(moderation_status)
+          expect([status, visibility, moderation_status, tourPreviewUnavailableReason({ status, visibility, moderation_status }) === null])
+            .toEqual([status, visibility, moderation_status, opens])
+        }
+      }
+    }
+  })
+
+  it('can always leave a moderation status, and no offered action keeps it', () => {
+    for (const status of Object.keys(TOUR_MODERATION_STATUS_LABELS)) {
+      const reached = tourModerationActionsFor(status).map((action) => TOUR_MODERATION_ACTION_STATUS[action])
+      expect(new Set([...reached, status, 'none'])).toEqual(new Set(['none', 'flagged', 'approved', 'rejected']))
+      expect(reached).not.toContain(status)
+    }
   })
 })

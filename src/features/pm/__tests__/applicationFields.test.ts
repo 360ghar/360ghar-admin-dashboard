@@ -1,3 +1,4 @@
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { buildCustomFields, emptyFieldRow } from '../applicationFields'
 
@@ -34,5 +35,19 @@ describe('buildCustomFields', () => {
 
   it('has no question when the list is empty', () => {
     expect(buildCustomFields([])).toEqual({ fields: [] })
+  })
+
+  it('gives every question its own id of 1 to 64 characters, for any labels', async () => {
+    const label = fc.oneof(fc.string({ minLength: 1 }), fc.constantFrom('Pets?', 'pets', 'Pets 2', 'पालतू', 'field_2', '!!!', 'x'.repeat(80), `${'x'.repeat(56)}yy`))
+    await fc.assert(fc.property(fc.array(label, { minLength: 1, maxLength: 30 }), (labels) => {
+      const result = buildCustomFields(labels.map((text, index) => ({ ...emptyFieldRow(index), label: text })))
+      if ('error' in result) {
+        expect(labels.some((text) => !text.trim())).toBe(true)
+        return
+      }
+      expect(result.fields).toHaveLength(labels.length)
+      expect(new Set(result.fields.map((field) => field.id)).size).toBe(labels.length)
+      for (const field of result.fields) expect(field.id).toMatch(/^[a-z0-9_]{1,64}$/)
+    }))
   })
 })

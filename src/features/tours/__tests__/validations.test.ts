@@ -1,3 +1,4 @@
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import type { AdminCreditAdjust, AdminEntitlementUpdate, AdminTourModerationRequest } from '@/types/tours'
 import {
@@ -135,5 +136,16 @@ describe('tourModerateByIdSchema', () => {
     expect(fieldErrors(parse('t-1', '  ab  '), 'note')).toEqual([MODERATION_NOTE_MESSAGE])
     expect(fieldErrors(parse('t-1', 'x'.repeat(1001)), 'note')).toEqual([MODERATION_NOTE_MESSAGE])
     expect(parse('t-1', 'x'.repeat(1000)).success).toBe(true)
+  })
+
+  it('keeps an accepted id inside its own path segment, whatever is typed', async () => {
+    const typed = fc.oneof(fc.string(), fc.uuid(), fc.constantFrom('.', '..', '../credits', 'a/b', 'a?b', 'a#b', '%2e%2e', 'a\\b', ' x '))
+    await fc.assert(fc.property(typed, (tourId) => {
+      const result = parse(tourId)
+      if (!result.success) return
+      const { pathname, search, hash } = new URL(`/admin/tours/${result.data.tour_id}/moderation`, 'https://api.example')
+      expect([pathname, search, hash]).toEqual([`/admin/tours/${result.data.tour_id}/moderation`, '', ''])
+    }))
+    await fc.assert(fc.property(fc.uuid(), (id) => { expect(parse(id).success).toBe(true) }))
   })
 })

@@ -1,6 +1,9 @@
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import type { AdminTourJobsQuery } from '@/types/tours'
+import { TOUR_JOB_QUEUES, TOUR_JOB_STATUSES, TOUR_JOB_TYPES } from '../constants'
 import {
+  TOUR_ID_MAX_LENGTH,
   TOUR_USER_ID_MAX,
   parseTourJobFilters,
   parseUserIdParam,
@@ -89,4 +92,30 @@ describe('parseUserIdParam', () => {
       expect(parseUserIdParam(value)).toBeNull()
     },
   )
+})
+
+describe('any filters and any address', () => {
+  const filters = fc.record({
+    status: fc.constantFrom(...TOUR_JOB_STATUSES), job_type: fc.constantFrom(...TOUR_JOB_TYPES), queue: fc.constantFrom(...TOUR_JOB_QUEUES),
+    user_id: fc.integer({ min: 1, max: TOUR_USER_ID_MAX }), tour_id: fc.string({ minLength: 1, maxLength: 36 }).filter((id) => id.trim() === id),
+  }, { requiredKeys: [] })
+
+  it('gives back the filters that were written, through a real address', async () => {
+    await fc.assert(fc.property(filters, (given) => {
+      expect(parseTourJobFilters(new URLSearchParams(tourJobFiltersToSearchParams(given).toString()))).toEqual(given)
+    }))
+  })
+
+  it('reads any address as filters the backend takes, and has one key for one set of filters', async () => {
+    const value = fc.oneof(fc.string(), fc.integer().map(String), fc.maxSafeNat().map(String), fc.constantFrom('failed', 'gpu', 'depth', 'constructor', ' 5 ', '007'))
+    const address = fc.dictionary(fc.constantFrom('status', 'job_type', 'queue', 'user_id', 'tour_id', 'x'), value)
+    await fc.assert(fc.property(address, (query) => {
+      const read = parseTourJobFilters(new URLSearchParams(query))
+      if (read.user_id !== undefined) expect(Number.isInteger(read.user_id) && read.user_id >= 1 && read.user_id <= TOUR_USER_ID_MAX).toBe(true)
+      if (read.tour_id !== undefined) expect(read.tour_id.length >= 1 && read.tour_id.length <= TOUR_ID_MAX_LENGTH).toBe(true)
+      const written = tourJobFiltersToSearchParams(read)
+      expect(parseTourJobFilters(written)).toEqual(read)
+      expect(tourJobFiltersKey(parseTourJobFilters(written))).toBe(tourJobFiltersKey(read))
+    }))
+  })
 })
