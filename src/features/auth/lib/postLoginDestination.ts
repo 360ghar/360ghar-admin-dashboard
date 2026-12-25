@@ -1,9 +1,9 @@
-import { matchPath } from 'react-router-dom'
+import { matchRoutes } from 'react-router-dom'
 
 const STORAGE_KEY = '360ghar:post-login-destination:v1'
 const TTL_MS = 10 * 60 * 1000
 const DEFAULT_DESTINATION = '/dashboard'
-const SIGN_IN_PAGES = ['/login', '/signup', '/forgot-password', '/auth/callback', '/access-denied']
+const SIGN_IN_PAGES = ['/login', '/signup', '/forgot-password', '/auth/callback', '/access-denied'].map((path) => ({ path }))
 
 /** Accept only a route in this app. Never use an external or auth-page redirect. */
 export function safePostLoginDestination(value: unknown): string {
@@ -15,7 +15,8 @@ export function safePostLoginDestination(value: unknown): string {
     const url = new URL(value, 'https://360ghar.local')
     // `/.//host` is resolved to `//host`, which a browser opens as another site.
     if (url.origin !== 'https://360ghar.local' || url.pathname.startsWith('//')) return DEFAULT_DESTINATION
-    if (SIGN_IN_PAGES.some((page) => matchPath(page, url.pathname))) {
+    // Like the router itself, this also knows `/%6Cogin` as `/login`.
+    if (matchRoutes(SIGN_IN_PAGES, url)) {
       return DEFAULT_DESTINATION
     }
     return `${url.pathname}${url.search}${url.hash}`
