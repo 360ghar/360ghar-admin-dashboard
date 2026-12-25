@@ -179,10 +179,6 @@ export async function recordLastAuthMethod(token: string, method: AuthMethod): P
   }
 }
 
-/**
- * True when the email's domain is allowed for Google sign-in into the portal.
- * An empty allowlist means "no domain restriction" (rely on the role guard).
- */
 // ---------------------------------------------------------------------------
 // Shared identifier helpers (used by LoginPage, ForgotPasswordPage, SignupPage)
 // ---------------------------------------------------------------------------
@@ -243,10 +239,15 @@ export function requireSupabase(): NonNullable<typeof supabase> {
   return supabase
 }
 
+/**
+ * True when the email's domain is allowed for Google sign-in into the portal.
+ * An empty allowlist means "no domain restriction" (rely on the role guard).
+ */
 export function isAllowedGoogleEmail(email: string | null | undefined): boolean {
   if (!ALLOWED_GOOGLE_EMAIL_DOMAINS.length) return true
   if (!email) return false
-  const domain = email.split('@')[1]?.toLowerCase().trim()
+  // The part after the last @: a quoted name before it may hold another one.
+  const domain = /@([^@]+)$/.exec(email)?.[1].toLowerCase().trim()
   if (!domain) return false
   return ALLOWED_GOOGLE_EMAIL_DOMAINS.some((d) => d.toLowerCase() === domain)
 }

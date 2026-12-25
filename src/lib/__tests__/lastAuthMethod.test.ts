@@ -1,3 +1,4 @@
+import * as fc from 'fast-check'
 import { describe, it, expect, beforeEach } from 'vitest'
 import {
   maskIdentifier,
@@ -18,6 +19,12 @@ describe('lastAuthMethod', () => {
 
     it('masks a phone keeping the country prefix and last 4', () => {
       expect(maskIdentifier('+919876543210')).toBe('+91••••3210')
+    })
+
+    it('never shows more of a phone than its country prefix and last 4 digits', async () => {
+      await fc.assert(fc.property(fc.stringMatching(/^\+91[6-9]\d{9}$/), (phone) => {
+        expect(maskIdentifier(phone).replace(/\D/g, '')).toBe(`91${phone.slice(-4)}`)
+      }))
     })
 
     it('returns empty string for blank input', () => {
@@ -53,6 +60,15 @@ describe('isAllowedGoogleEmail', () => {
 
   it('rejects other domains', () => {
     expect(isAllowedGoogleEmail('someone@gmail.com')).toBe(false)
+  })
+
+  it('reads the domain after the last @, so the name before it cannot pose as staff', async () => {
+    const domain = fc.constantFrom('360ghar.com', '360GHAR.com', 'gmail.com', '360ghar.com.evil.example', 'x360ghar.com', '')
+    const name = fc.oneof(fc.string(), fc.constantFrom('staff', 'staff@360ghar.com', '"a@360ghar.com@b"'))
+    await fc.assert(fc.property(name, domain, (local, host) => {
+      expect(isAllowedGoogleEmail(`${local}@${host}`)).toBe(host.toLowerCase() === '360ghar.com')
+    }))
+    expect(isAllowedGoogleEmail('360ghar.com')).toBe(false)
   })
 
   it('rejects empty/missing email', () => {
