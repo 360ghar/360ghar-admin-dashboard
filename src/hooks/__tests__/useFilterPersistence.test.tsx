@@ -1,3 +1,4 @@
+import * as fc from 'fast-check'
 import { renderHook, act } from '@testing-library/react'
 import { useFilterPersistence } from '../useFilterPersistence'
 import { scopedStorageKey } from '@/lib/storage'
@@ -106,5 +107,22 @@ describe('useFilterPersistence', () => {
     rerender({ accountId: 'account-b' })
     expect(result.current.filters.q).toBe('')
     expect(localStorage.getItem(scopedStorageKey('filters_test', 'account-b'))).toBeNull()
+  })
+
+  it('restores only values of the right kind, whatever an older version saved', async () => {
+    const defaults = { q: '', status: 'all', page: 1, open: false, ids: [] as number[] }
+    const old = fc.oneof(fc.anything(), fc.dictionary(fc.constantFrom(...Object.keys(defaults), 'gone'), fc.oneof(fc.anything(), fc.array(fc.oneof(fc.integer(), fc.string())), fc.constantFrom('active', 'all', 'deleted'))))
+    await fc.assert(fc.property(old, (saved) => {
+      localStorage.setItem(key, JSON.stringify(saved) ?? 'undefined')
+      const { result, unmount } = renderHook(() => useFilterPersistence({
+        key: 'test', accountId: 'account-a', defaultValue: defaults, arrayItemTypes: { ids: 'number' }, allowedValues: { status: ['all', 'active'] },
+      }))
+      const { filters } = result.current
+      expect(Object.keys(filters).sort()).toEqual(Object.keys(defaults).sort())
+      expect([typeof filters.q, typeof filters.page, typeof filters.open]).toEqual(['string', 'number', 'boolean'])
+      expect(['all', 'active']).toContain(filters.status)
+      expect(filters.ids.every((id) => Number.isFinite(id))).toBe(true)
+      unmount()
+    }))
   })
 })

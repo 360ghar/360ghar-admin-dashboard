@@ -1,3 +1,4 @@
+import * as fc from 'fast-check'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   readJSON,
@@ -64,5 +65,19 @@ describe('browser storage', () => {
     expect(localStorage.getItem(otherAccount)).not.toBeNull()
     expect(localStorage.getItem(prefix)).not.toBeNull()
     expect(localStorage.getItem(pageSize)).not.toBeNull()
+  })
+
+  it('removes the filters of exactly the account that signs out, whatever the ids hold', async () => {
+    const part = fc.oneof(fc.string({ minLength: 1 }), fc.constantFrom('a', 'ab', 'a:owner:1', ':account:a', 'a%', '1', '11'))
+    await fc.assert(fc.property(fc.uniqueArray(part, { minLength: 2, maxLength: 4 }), fc.array(fc.tuple(part, fc.nat(3), fc.option(part)), { maxLength: 8 }), (accounts, saved) => {
+      localStorage.clear()
+      const keys = saved.map(([list, index, owner]) => ({ account: accounts[index % accounts.length], key: scopedStorageKey(`filters_${list}`, accounts[index % accounts.length], owner) }))
+      for (const { key } of keys) localStorage.setItem(key, '{}')
+      const layout = scopedStorageKey('columns', accounts[0])
+      localStorage.setItem(layout, '{}')
+      removeAccountFilters(accounts[0])
+      for (const { account, key } of keys) expect([key, localStorage.getItem(key) === null]).toEqual([key, account === accounts[0]])
+      expect(localStorage.getItem(layout)).not.toBeNull()
+    }))
   })
 })

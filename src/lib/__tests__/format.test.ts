@@ -160,4 +160,19 @@ describe('format', () => {
       expect(formatDurationSeconds(null, 'n/a')).toBe('n/a')
     })
   })
+
+  it('never shows a full unit or loses time, for every tenth of a second up to 3 hours', () => {
+    const wrong: string[] = []
+    for (let tenths = 0; tenths <= 108_000 && wrong.length < 3; tenths += 1) {
+      const seconds = tenths / 10
+      const text = formatDurationSeconds(seconds)
+      const parts = /^(?:(\d+) h (\d\d) min|(\d+) min (\d\d) s|(\d+)(\.\d)? s)$/.exec(text)
+      const [h, hm, m, ms, s, tenth] = (parts ?? []).slice(1)
+      const shown = h ? Number(h) * 3600 + Number(hm) * 60 : m ? Number(m) * 60 + Number(ms) : Number(`${s}${tenth ?? ''}`)
+      const step = h ? 60 : tenth ? 0.1 : 1
+      const fits = parts && Number(hm ?? 0) < 60 && Number(m ?? 0) < 60 && Number(ms ?? 0) < 60 && Number(s ?? 0) < 60 && (!tenth || Number(s) < 10)
+      if (!fits || Math.abs(shown - seconds) >= step) wrong.push(`${seconds}: ${text}`)
+    }
+    expect(wrong).toEqual([])
+  })
 })

@@ -62,6 +62,25 @@ describe('downloadCsv', () => {
     expect(() => downloadCsv('empty.csv', [])).not.toThrow()
     expect(captured.length).toBe(1)
   })
+
+  it('gives back every cell to a spreadsheet, and never a formula', async () => {
+    const cell = fc.oneof(fc.string({ unit: 'binary' }), fc.constantFrom('=1+1', '+1', '-2', '@x', '\t=1', '\r=1', 'a,b', 'a"b', 'a\nb', ''), fc.integer(), fc.boolean(), fc.constant(null))
+    const rows = fc.array(fc.record({ name: cell, note: cell, amount: fc.integer() }), { minLength: 1, maxLength: 6 })
+    await fc.assert(fc.asyncProperty(rows, async (given) => {
+      captured.length = 0
+      downloadCsv('x.csv', given)
+      const text = await readBlob(captured[0])
+      const cells = [...text.slice(text.indexOf('\n') + 1).matchAll(/"((?:[^"]|"")*)"([,\n]|$)/g)].map((m) => m[1].replaceAll('""', '"'))
+      expect(cells).toHaveLength(given.length * 3)
+      given.flatMap((row) => [row.name, row.note, row.amount]).forEach((value, index) => {
+        const shown = cells[index]
+        if (typeof value === 'string') {
+          expect(shown).not.toMatch(/^[=+\-@\t\r]/)
+          expect(shown === value || shown === `'${value}`).toBe(true)
+        } else expect(shown).toBe(value === null ? '' : String(value))
+      })
+    }), { numRuns: 60 })
+  })
 })
 
 describe('csvFilename', () => {
