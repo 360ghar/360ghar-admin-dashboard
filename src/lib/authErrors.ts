@@ -86,7 +86,8 @@ export function mapSupabaseAuthError(
   if (message.includes('password is incorrect') || message.includes('wrong password')) {
     return 'Incorrect password. Please try again.'
   }
-  if (message.includes('network')) {
+  // Status 0: no answer came. The browser's own text differs ("Failed to fetch", "Load failed").
+  if (status === 0 || message.includes('network')) {
     return 'Network error. Check your connection and try again.'
   }
 
