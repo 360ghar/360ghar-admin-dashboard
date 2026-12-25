@@ -68,13 +68,19 @@ export default function InboxTab({
 }: InboxTabProps) {
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [bulkPending, setBulkPending] = useState(false);
-  const [bulkDecision, setBulkDecision] = useState<'approve' | 'reject' | null>(null);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  // The count is kept from the click that opened the dialog: the optimistic update decides the rows while it is still open.
+  const [bulk, setBulk] = useState<{ type: 'approve' | 'reject'; count: number }>({ type: 'approve', count: 0 });
   const selectedRows = (applicationsData ?? []).filter((app) => rowSelection[String(app.id)]);
   // A bulk action never overturns a decision that was already made: that is a per-row action.
   const undecidedRows = selectedRows.filter((app) => app.status === 'applicant');
-  const undecidedCount = `${undecidedRows.length} application${undecidedRows.length === 1 ? '' : 's'}`;
   const { toast } = useToast();
   const [decideApplication] = useDecideApplicationMutation();
+
+  const openBulkDialog = (type: 'approve' | 'reject') => {
+    setBulk({ type, count: undecidedRows.length });
+    setBulkOpen(true);
+  };
 
   const handleBulkDecision = async (type: 'approve' | 'reject') => {
     if (undecidedRows.length === 0) return;
@@ -258,7 +264,7 @@ export default function InboxTab({
                 <Button
                   size="sm"
                   disabled={bulkPending || undecidedRows.length === 0}
-                  onClick={() => setBulkDecision('approve')}
+                  onClick={() => openBulkDialog('approve')}
                 >
                   Approve Selected
                 </Button>
@@ -266,7 +272,7 @@ export default function InboxTab({
                   size="sm"
                   variant="destructive"
                   disabled={bulkPending || undecidedRows.length === 0}
-                  onClick={() => setBulkDecision('reject')}
+                  onClick={() => openBulkDialog('reject')}
                 >
                   Reject Selected
                 </Button>
@@ -298,15 +304,13 @@ export default function InboxTab({
           <EmptyState title="No applications" description="Submissions will show up here." />
         )}
         <ConfirmAlertDialog
-          open={bulkDecision !== null}
-          onOpenChange={(open) => { if (!open) setBulkDecision(null); }}
-          title={bulkDecision === 'reject' ? 'Reject applications' : 'Approve applications'}
-          description={bulkDecision === 'reject'
-            ? `Are you sure you want to reject ${undecidedCount}? This action cannot be undone.`
-            : `Are you sure you want to approve ${undecidedCount}?`}
-          confirmLabel={bulkDecision === 'reject' ? 'Reject' : 'Approve'}
-          variant={bulkDecision === 'reject' ? 'destructive' : 'default'}
-          onConfirm={() => bulkDecision ? handleBulkDecision(bulkDecision) : undefined}
+          open={bulkOpen}
+          onOpenChange={setBulkOpen}
+          title={bulk.type === 'reject' ? 'Reject applications' : 'Approve applications'}
+          description={`Are you sure you want to ${bulk.type} ${bulk.count} application${bulk.count === 1 ? '' : 's'}?`}
+          confirmLabel={bulk.type === 'reject' ? 'Reject' : 'Approve'}
+          variant={bulk.type === 'reject' ? 'destructive' : 'default'}
+          onConfirm={() => handleBulkDecision(bulk.type)}
         />
       </CardContent>
     </Card>

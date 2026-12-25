@@ -37,7 +37,7 @@ const applications: RentalApplication[] = [1, 2].map((id) => ({
   created_at: '2026-01-01T00:00:00Z',
 }))
 
-const renderInbox = (rows: RentalApplication[]) => render(<InboxTab
+const inbox = (rows: RentalApplication[]) => <InboxTab
     applicationsData={rows}
     applicationsIsLoading={false}
     applicationsIsError={false}
@@ -55,7 +55,9 @@ const renderInbox = (rows: RentalApplication[]) => render(<InboxTab
     decideIsLoading={false}
     onApprove={vi.fn()}
     onReject={vi.fn()}
-  />)
+  />
+
+const renderInbox = (rows: RentalApplication[]) => render(inbox(rows))
 
 const confirmApprove = async () => fireEvent.click(await screen.findByRole('button', { name: 'Approve' }))
 
@@ -97,6 +99,21 @@ describe('InboxTab bulk decisions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     expect(mocks.decide).not.toHaveBeenCalled()
+  })
+
+  it('keeps its question while the optimistic update changes the rows', async () => {
+    mocks.decide.mockImplementation(() => ({ unwrap: () => new Promise(() => undefined) }))
+    const view = renderInbox(applications)
+    fireEvent.click(screen.getByRole('button', { name: 'Select #1' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Select #2' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reject Selected' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Reject' }))
+    view.rerender(inbox(applications.map((app) => ({ ...app, status: 'rejected' }))))
+
+    const dialog = screen.getByRole('alertdialog')
+    expect(dialog).toHaveTextContent('reject 2 applications?')
+    // The row's Approve button still works on a rejected application.
+    expect(dialog).not.toHaveTextContent('cannot be undone')
   })
 
   it('leaves applications that are already decided alone', async () => {

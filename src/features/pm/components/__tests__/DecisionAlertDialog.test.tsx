@@ -57,6 +57,7 @@ describe('DecisionAlertDialog', () => {
     />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Open reject' }))
+    expect(screen.getByRole('alertdialog')).not.toHaveTextContent('cannot be undone')
     fireEvent.change(screen.getByLabelText('Notes (optional)'), { target: { value: '  Income too low  ' } })
     fireEvent.click(screen.getByRole('button', { name: /^Reject$/ }))
     await waitFor(() => expect(mocks.decide).toHaveBeenCalledTimes(1))

@@ -85,7 +85,7 @@ export function DecisionAlertDialog({
             <AlertDialogDescription>
               {confirmDialog.type === "approve"
                 ? `Are you sure you want to approve this application for "${applicantName || "this applicant"}"?`
-                : "Are you sure you want to reject this application? This action cannot be undone."}
+                : "Are you sure you want to reject this application?"}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-2">

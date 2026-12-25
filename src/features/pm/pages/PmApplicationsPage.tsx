@@ -250,7 +250,7 @@ export default function PmApplicationsPage() {
             <AlertDialogDescription>
               {confirmDialog.type === "approve"
                 ? `Are you sure you want to approve "${confirmDialog.applicantName}"? This will mark the applicant as approved.`
-                : `Are you sure you want to reject "${confirmDialog.applicantName}"? This action cannot be undone.`}
+                : `Are you sure you want to reject "${confirmDialog.applicantName}"?`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-2">
