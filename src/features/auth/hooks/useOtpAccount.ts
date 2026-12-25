@@ -1,32 +1,61 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useState } from 'react'
 import { requireSupabase } from '@/lib/auth'
 import { isLoginInProgress } from '@/lib/loginState'
+import { readVersionedJSON, removeStored, writeVersionedJSON } from '@/lib/storage'
 import { supabase } from '@/lib/supabase'
+
+const OTP_ACCOUNT_KEY = '360ghar:v1:otp-account'
+const isAccountId = (value: unknown): value is string => typeof value === 'string' && value !== ''
+
+/** The account whose code session was still waiting for a new password when the app was last open. */
+export const readOtpAccount = () => readVersionedJSON(OTP_ACCOUNT_KEY, 1, isAccountId)
+
+/** Sign out a code session that never got its new password. The stored marker stays if that fails, so the next start tries again. */
+export async function endOtpSession(accountId: string): Promise<void> {
+  if (!supabase) return
+  try {
+    const { data, error } = await supabase.auth.getSession()
+    if (error) throw error
+    // Sign out only the OTP session. A different account may have replaced it meanwhile.
+    if (data.session?.user.id === accountId) {
+      const { error: signOutError } = await supabase.auth.signOut({ scope: 'local' })
+      if (signOutError) throw signOutError
+    }
+    if (readOtpAccount() === accountId) removeStored(OTP_ACCOUNT_KEY)
+  } catch (error) {
+    console.error('[auth] could not sign out the abandoned code session', error)
+  }
+}
 
 /**
  * Holds the account whose one-time-code session still waits for a new password.
  * Set it when the code is accepted; set it back to null when the flow ends. If the page
  * unmounts first, that session is signed out, so a code alone never becomes a login.
+ * A reload does not unmount, so the account is also stored and App ends the session at the next start.
  */
 export function useOtpAccount() {
-  const accountId = useRef<string | null>(null)
+  const [account] = useState(() => {
+    let current: string | null = null
+    return {
+      get current() { return current },
+      set current(accountId: string | null) {
+        current = accountId
+        if (accountId) writeVersionedJSON(OTP_ACCOUNT_KEY, 1, accountId)
+        else removeStored(OTP_ACCOUNT_KEY)
+      },
+      abandon() { if (current) void endOtpSession(current) },
+    }
+  })
 
   useEffect(() => {
     return () => {
       // Never leave the global race flag stuck true for the rest of the SPA session.
       isLoginInProgress.current = false
-      const abandoned = accountId.current
-      accountId.current = null
-      if (!abandoned || !supabase) return
-      const { auth } = supabase
-      // Sign out only the OTP session. A different account may have replaced it meanwhile.
-      void auth.getSession()
-        .then(({ data }) => data.session?.user.id === abandoned ? auth.signOut({ scope: 'local' }) : undefined)
-        .catch((error: unknown) => console.error('[auth] could not sign out the abandoned code session', error))
+      account.abandon()
     }
-  }, [])
+  }, [account])
 
-  return accountId
+  return account
 }
 
 /** Set the password of the account that entered the code. The session may belong to another account by now. */

@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { isLoginInProgress } from '@/lib/loginState'
 import { store } from '@/store'
+import { readOtpAccount } from '../../hooks/useOtpAccount'
 import ForgotPasswordPage from '../ForgotPasswordPage'
 import SignupPage from '../SignupPage'
 
@@ -87,6 +88,7 @@ beforeEach(() => {
   mocks.updateUser.mockResolvedValue({ error: null })
   mocks.signOut.mockResolvedValue({ error: null })
   isLoginInProgress.current = false
+  localStorage.clear()
 })
 
 describe.each([
@@ -98,6 +100,18 @@ describe.each([
     view.unmount()
     await waitFor(() => expect(mocks.signOut).toHaveBeenCalledWith({ scope: 'local' }))
     expect(isLoginInProgress.current).toBe(false)
+    await waitFor(() => expect(readOtpAccount()).toBeNull())
+  })
+
+  it('remembers the account for the next start until its session has ended', async () => {
+    const view = await reachPassword()
+    expect(readOtpAccount()).toBe('account-a')
+    mocks.signOut.mockResolvedValue({ error: new Error('offline') })
+    vi.spyOn(console, 'error').mockImplementationOnce(() => undefined)
+    view.unmount()
+    await waitFor(() => expect(mocks.signOut).toHaveBeenCalled())
+    await flush()
+    expect(readOtpAccount()).toBe('account-a')
   })
 
   it('keeps the session of another account that signed in meanwhile', async () => {
@@ -123,6 +137,7 @@ it('keeps the session of a finished signup', async () => {
   const view = await reachSignupPassword()
   submitPassword()
   await waitFor(() => expect(store.getState().auth.profileStatus).toBe('verified'))
+  expect(readOtpAccount()).toBeNull()
   view.unmount()
   await flush()
   expect(mocks.signOut).not.toHaveBeenCalled()

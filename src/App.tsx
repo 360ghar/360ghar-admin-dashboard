@@ -7,6 +7,7 @@ import DashboardLayout from '@/components/layout/DashboardLayout'
 import ErrorBoundary from '@/components/common/ErrorBoundary'
 import { PageLoading } from '@/components/common/PageLoading'
 import { useAppDispatch } from '@/hooks/redux'
+import { endOtpSession, readOtpAccount } from '@/features/auth/hooks/useOtpAccount'
 import { clearCredentials, loadCachedProfile, setCredentials, setInitialized, setPendingSession } from '@/features/auth/slices/authSlice'
 import { supabase } from '@/lib/supabase'
 import { store } from '@/store'
@@ -205,7 +206,15 @@ function App() {
         }
 
         if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN') {
-          if (event === 'INITIAL_SESSION') dispatch(setInitialized(true))
+          if (event === 'INITIAL_SESSION') {
+            dispatch(setInitialized(true))
+            // The page was reloaded or closed on the new-password step: the code alone must not log in.
+            const otpAccountId = readOtpAccount()
+            if (otpAccountId) {
+              void endOtpSession(otpAccountId)
+              if (session?.user.id === otpAccountId) return
+            }
+          }
           if (!session?.access_token) {
             authEpoch += 1
             activeVerification = null

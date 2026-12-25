@@ -1,10 +1,11 @@
-import { act, render, waitFor } from '@testing-library/react'
+import { act, render, renderHook, waitFor } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js'
 import type { SelfUser } from '@/types'
 import { clearCredentials, setCredentials } from '@/features/auth/slices/authSlice'
+import { useOtpAccount } from '@/features/auth/hooks/useOtpAccount'
 import { isLoginInProgress } from '@/lib/loginState'
 import { store } from '@/store'
 import App from '@/App'
@@ -66,6 +67,7 @@ describe('App session verification', () => {
     auth.getSession.mockReset().mockResolvedValue({ data: { session }, error: null })
     auth.signOut.mockReset().mockResolvedValue({ error: null })
     isLoginInProgress.current = false
+    localStorage.clear()
     store.dispatch(clearCredentials())
   })
 
@@ -139,6 +141,31 @@ describe('App session verification', () => {
     })
     expect(store.getState().auth.profileStatus).toBe('verified')
     expect(auth.signOut).not.toHaveBeenCalled()
+    view.unmount()
+  })
+
+  // A reload drops all memory without unmounting, so only what is stored can end the code session.
+  it.each([['account-a', 1], ['account-b', 0]])('after a reload on the password step of %s signs out %i sessions', async (codeAccount, signOuts) => {
+    auth.fetchProfile.mockResolvedValue({ user, status: 200 })
+    renderHook(() => useOtpAccount()).result.current.current = codeAccount
+    const view = mountApp()
+
+    await act(async () => {
+      emit('INITIAL_SESSION')
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(auth.signOut).toHaveBeenCalledTimes(signOuts)
+    expect(auth.fetchProfile).toHaveBeenCalledTimes(1 - signOuts)
+    expect(store.getState().auth.profileStatus).toBe(signOuts ? 'none' : 'verified')
+    expect(store.getState().auth.initialized).toBe(true)
+
+    // The marker is used once: the next start with a full login is left alone.
+    await act(async () => {
+      emit('INITIAL_SESSION')
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(auth.signOut).toHaveBeenCalledTimes(signOuts)
+    expect(store.getState().auth.profileStatus).toBe('verified')
     view.unmount()
   })
 
