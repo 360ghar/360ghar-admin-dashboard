@@ -27,7 +27,6 @@ import '@/features/core/api/uploadApi'
 import '@/features/swipes/api/swipesApi'
 import '@/features/flatmates/api/flatmatesApi'
 import '@/features/tours/api/toursAdminApi'
-// Reviews module removed
 
 const ownerStorageKey = (accountId: string) => scopedStorageKey('pm_selected_owner', accountId)
 // Version 2: the saved owner label holds a name or `Owner #id`, never a phone or email. A version 1 record

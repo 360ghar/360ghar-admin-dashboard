@@ -143,5 +143,3 @@ export function CreditLedgerPanel({ summary, entries }: CreditLedgerPanelProps) 
     </Card>
   )
 }
-
-export default CreditLedgerPanel

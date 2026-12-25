@@ -137,5 +137,3 @@ export function TourJobDetailDialog({ jobId, onOpenChange }: TourJobDetailDialog
     </Dialog>
   )
 }
-
-export default TourJobDetailDialog

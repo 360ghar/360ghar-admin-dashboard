@@ -116,5 +116,3 @@ export function TourCreditAdjustForm({ userId, onAdjusted }: TourCreditAdjustFor
     </Card>
   )
 }
-
-export default TourCreditAdjustForm

@@ -106,10 +106,6 @@ export function useFilterPersistence<T extends Record<string, unknown>>({
     if (storageKey) removeStored(storageKey)
   }, [storageKey])
 
-  const resetFilters = useCallback(() => {
-    setFilters({ ...defaultValueRef.current })
-  }, [setFilters])
-
   const hasActiveFilters = useMemo(() =>
     (Object.keys(filters) as Array<keyof T>).some((k) =>
       !valuesEqual(filters[k], defaultValueRef.current[k])
@@ -133,7 +129,6 @@ export function useFilterPersistence<T extends Record<string, unknown>>({
     filters,
     setFilters,
     clearFilters,
-    resetFilters,
     hasActiveFilters
   }
 }

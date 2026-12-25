@@ -137,5 +137,3 @@ export function TourModerationDialog({ item, action, open, onOpenChange }: TourM
     </Dialog>
   )
 }
-
-export default TourModerationDialog

@@ -144,5 +144,3 @@ export function TourUserPicker({ value, onChange, label = 'User', id }: TourUser
     </div>
   )
 }
-
-export default TourUserPicker

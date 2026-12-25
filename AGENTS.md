@@ -7,7 +7,7 @@ This is the **360Ghar Admin + Agent Portal**: a React-based admin dashboard for 
 - React + TypeScript SPA under `src/`.
 - `src/features/<domain>/` holds feature code with `api/`, `components/`, `pages/`, `slices/`, `validations.ts`, and `constants.ts` subdirectories.
 - `src/components/` holds shared UI (`ui/`), layout, common, map, and media components.
-- `src/store/api.ts` is the base RTK Query API; all 15 feature API modules inject endpoints via `api.injectEndpoints()`.
+- `src/store/api.ts` is the base RTK Query API; all feature API modules inject endpoints via `api.injectEndpoints()`.
 - `src/store/index.ts` registers all API modules — every new API module MUST be imported here.
 - `src/hooks/`, `src/lib/`, and `src/types/` hold shared hooks, utilities, and type definitions.
 - `src/lib/config.ts` is the single source of truth for `API_BASE_URL`.
@@ -30,9 +30,9 @@ This is the **360Ghar Admin + Agent Portal**: a React-based admin dashboard for 
 - `npx getdesign@latest add cohere` – regenerate the legacy Cohere spec (repo `DESIGN.md` is now the project's own "Command Center" design doc)
 
 ## Core Stack
-- **React 18** with TypeScript using **Vite** as build tool.
+- **React 19** with TypeScript using **Vite** as build tool.
 - **Redux Toolkit** + **RTK Query** for state management and API calls.
-- **React Router v6** for client-side routing.
+- **React Router v7** for client-side routing.
 - **Tailwind CSS** with the **Shadcn UI** component library (fully implemented; all components are installed and ready to use).
 - **"Command Center" design system** tokens mapped via CSS custom properties in `src/index.css` (dark-first glass UI; Cohere-inspired accents; light variant retained). See `DESIGN.md` — the authoritative design doc for humans and agents.
 - **ReactBits** motion components vendored into `src/components/reactbits/` (MIT-attributed) — FadeContent, CountUp, SplitText, TiltedCard, GlitchText, ambient-background, etc.
@@ -75,7 +75,7 @@ src/
 │   └── visits/         # Visit scheduling & management
 ├── store/
 │   ├── api.ts          # Base RTK Query API with auth + tagTypes
-│   └── index.ts        # Store config (all 15 API modules registered)
+│   └── index.ts        # Store config (all API modules registered)
 ├── hooks/              # Custom React hooks
 ├── lib/
 │   ├── config.ts       # Centralized API_BASE_URL (single source of truth)

@@ -104,5 +104,3 @@ export function CreditSummaryCard({ summary }: CreditSummaryCardProps) {
     </Card>
   )
 }
-
-export default CreditSummaryCard

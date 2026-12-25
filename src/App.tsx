@@ -351,7 +351,6 @@ function App() {
                   <Route path="/faqs" element={<ErrorBoundary><FaqsManagementPage /></ErrorBoundary>} />
                   <Route path="/app-updates" element={<ErrorBoundary><AppUpdatesPage /></ErrorBoundary>} />
                   <Route path="/notifications" element={<ErrorBoundary><NotificationsPage /></ErrorBoundary>} />
-                  {/* Reviews module removed */}
 
                   {/* PM admin-only */}
                   <Route path="/pm/audit" element={<ErrorBoundary><PmAuditLogPage /></ErrorBoundary>} />

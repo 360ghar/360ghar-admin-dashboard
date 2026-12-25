@@ -7,7 +7,7 @@ Admins can manage the full platform (properties, users, bookings, reports, setti
 
 ## Tech Stack & Project Setup
 
-**Framework**: React 18+ (using Vite for faster setup)
+**Framework**: React 19 (using Vite for faster setup)
 **UI Library**: Shadcn/ui (built on Radix UI and Tailwind CSS)
 **Design System**: "Command Center" theme — dark-first glass UI, CSS custom property tokens (`src/index.css`), light variant retained
 **Motion & Effects**: ReactBits (vendored from reactbits.dev, MIT) — FadeContent, CountUp, SplitText, TiltedCard, ambient background, etc.

@@ -135,5 +135,3 @@ export function TourJobsFilters({ filters, onChange }: TourJobsFiltersProps) {
     </div>
   )
 }
-
-export default TourJobsFilters

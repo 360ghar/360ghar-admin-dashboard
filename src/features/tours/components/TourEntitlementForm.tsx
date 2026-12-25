@@ -192,5 +192,3 @@ export function TourEntitlementForm({ userId, summary, summaryReadAt }: TourEnti
     </Card>
   )
 }
-
-export default TourEntitlementForm

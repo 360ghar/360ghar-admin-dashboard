@@ -162,5 +162,3 @@ export function TourModerateByIdForm({ onModerated }: TourModerateByIdFormProps)
     </Card>
   )
 }
-
-export default TourModerateByIdForm

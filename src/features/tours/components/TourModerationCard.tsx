@@ -152,5 +152,3 @@ export function TourModerationCard({ item, onAction }: TourModerationCardProps) 
     </Card>
   )
 }
-
-export default TourModerationCard
