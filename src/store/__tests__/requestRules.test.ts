@@ -83,14 +83,24 @@ describe('requests, answers and account changes in any order', () => {
   type Step = { do: 'ask' } | { do: 'account'; to: 'a' | 'b' | null } | { do: 'answer'; pick: number; status: number } | { do: 'refresh'; pick: number; ok: boolean }
   const step: fc.Arbitrary<Step> = fc.oneof(
     { weight: 3, arbitrary: fc.constant<Step>({ do: 'ask' }) },
-    { weight: 2, arbitrary: fc.record({ do: fc.constant('account' as const), to: fc.constantFrom('a' as const, 'b' as const, null) }) },
-    { weight: 4, arbitrary: fc.record({ do: fc.constant('answer' as const), pick: fc.nat(9), status: fc.constantFrom(200, 401) }) },
+    { weight: 2, arbitrary: fc.record({ do: fc.constant('account' as const), to: fc.constantFrom('a' as const, 'b' as const, 'a' as const, 'b' as const, null) }) },
+    { weight: 4, arbitrary: fc.record({ do: fc.constant('answer' as const), pick: fc.nat(9), status: fc.constantFrom(200, 401, 401) }) },
     { weight: 2, arbitrary: fc.record({ do: fc.constant('refresh' as const), pick: fc.nat(3), ok: fc.boolean() }) },
   )
+  const ask: Step = { do: 'ask' }
+  const refused: Step = { do: 'answer', pick: 0, status: 401 }
+  const refreshed: Step = { do: 'refresh', pick: 0, ok: true }
+  const to = (id: 'a' | 'b'): Step => ({ do: 'account', to: id })
+  // Orders that once went wrong, or would without the rule they are named after.
+  const knownOrders: [Step[]][] = [
+    [[ask, refused, to('b'), ask, refused, refreshed, ask]], // the refresh of another account is still open
+    [[ask, ask, refused, refused, refreshed, refreshed]], // two requests refused at once
+    [[ask, refused, to('b'), ask, refused, to('a'), ask, refused, refreshed, ask, refused]], // back to the first account, whose old refresh ends first
+  ]
   const settle = () => new Promise((resolve) => { setTimeout(resolve, 0) })
 
   it('never sends the token of one account for another, nor gives one account the data of another', async () => {
-    await fc.assert(fc.asyncProperty(fc.array(step, { minLength: 3, maxLength: 25 }), async (steps) => {
+    await fc.assert(fc.asyncProperty(fc.array(step, { minLength: 8, maxLength: 40, size: 'max' }), async (steps) => {
       let tokens = 0
       const store = makeStore()
       const owner = () => store.getState().auth.accountId
@@ -120,38 +130,47 @@ describe('requests, answers and account changes in any order', () => {
       }
       const asked: Promise<void>[] = []
       let id = 0
-      for (const next of steps) {
-        if (next.do === 'account') {
-          store.dispatch(next.to === null ? clearCredentials() : setCredentials({ token: `${next.to}-${++tokens}`, user: account(next.to) }))
-        } else if (next.do === 'ask') {
-          const askedBy = owner()
-          const url = `/api/v1/probe/${++id}`
-          versions.set(url, store.getState().auth.sessionVersion)
-          asked.push(store.dispatch(probe.endpoints.probeRead.initiate(id)).then((result) => {
-            if (!result.isSuccess) return
-            expect((result.data as { of: string | null }).of).toBe(askedBy)
-            expect(late.has(url)).toBe(false)
-          }))
-        } else if (next.do === 'answer' && open.length) {
-          const [request] = open.splice(next.pick % open.length, 1)
-          reply(request, next.status)
-        } else if (next.do === 'refresh' && refreshes.length) {
-          refreshes.splice(next.pick % refreshes.length, 1)[0].finish(next.ok)
+      store.dispatch(setCredentials({ token: `a-${++tokens}`, user: account('a') }))
+      try {
+        for (const drawn of steps) {
+          // Every step does something: one that is not possible yet becomes the one that leads to it.
+          let next = drawn
+          if (next.do === 'refresh' && !refreshes.length) next = refused
+          if (next.do === 'answer' && !open.length) next = ask
+          if (next.do === 'account') {
+            store.dispatch(next.to === null ? clearCredentials() : setCredentials({ token: `${next.to}-${++tokens}`, user: account(next.to) }))
+          } else if (next.do === 'ask') {
+            const askedBy = owner()
+            const url = `/api/v1/probe/${++id}`
+            versions.set(url, store.getState().auth.sessionVersion)
+            asked.push(store.dispatch(probe.endpoints.probeRead.initiate(id)).then((result) => {
+              if (!result.isSuccess) return
+              expect((result.data as { of: string | null }).of).toBe(askedBy)
+              expect(late.has(url)).toBe(false)
+            }))
+          } else if (next.do === 'answer') {
+            const [request] = open.splice(next.pick % open.length, 1)
+            reply(request, next.status)
+          } else {
+            refreshes.splice(next.pick % refreshes.length, 1)[0].finish(next.ok)
+          }
+          await settle()
+          // Refresh tokens rotate: two refreshes of one account at once would end its session.
+          const now = store.getState().auth.sessionVersion
+          expect(refreshes.filter((r) => r.version === now).length).toBeLessThanOrEqual(1)
         }
-        await settle()
-        // Refresh tokens rotate: two refreshes of one account at once would end its session.
-        const now = store.getState().auth.sessionVersion
-        expect(refreshes.filter((r) => r.version === now).length).toBeLessThanOrEqual(1)
-      }
-      store.dispatch(clearCredentials())
-      while (open.length || refreshes.length) {
-        open.splice(0).forEach((request) => reply(request, 200))
-        refreshes.splice(0).forEach((r) => r.finish(false))
-        await settle()
+      } finally {
+        // Also after a failure: a refresh left open would be shared with the next run.
+        store.dispatch(clearCredentials())
+        while (open.length || refreshes.length) {
+          open.splice(0).forEach((request) => reply(request, 200))
+          refreshes.splice(0).forEach((r) => r.finish(false))
+          await settle()
+        }
       }
       await Promise.all(asked)
       expect(foreign).toEqual([])
-    }), { numRuns: 60 })
+    }), { numRuns: 60, examples: knownOrders })
   })
 })
 
