@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAppDispatch } from '@/hooks/redux'
-import { setCredentials, setError } from '@/features/auth/slices/authSlice'
+import { setCredentials } from '@/features/auth/slices/authSlice'
 import { supabase } from '@/lib/supabase'
 import {
   fetchUserProfileWithStatus,
@@ -39,7 +39,6 @@ export default function AuthCallbackPage() {
 
     const failTo = (message: string) => {
       isLoginInProgress.current = false
-      dispatch(setError(message))
       void navigate(`/login?error=${encodeURIComponent(message)}`, { replace: true })
     }
 

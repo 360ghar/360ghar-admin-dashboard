@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/hooks/use-toast'
-import { useAuth } from '@/hooks/useAuth'
+import { useUserRole } from '@/hooks/useUserRole'
 import { getErrorMessage } from '@/lib/errors'
 import {
   useGetBugReportsQuery,
@@ -24,7 +24,7 @@ const BUG_STATUSES: readonly BugStatus[] = ['open', 'in_progress', 'resolved', '
 const BUG_TYPES: readonly BugType[] = ['ui_bug', 'functionality_bug', 'performance_issue', 'crash', 'feature_request', 'other']
 
 const BugReportsPage: React.FC = () => {
-  const { user } = useAuth()
+  const { user } = useUserRole()
   const { toast } = useToast()
   const [statusFilter, setStatusFilter] = useState<BugStatus | 'all'>('all')
   const [typeFilter, setTypeFilter] = useState<BugType | 'all'>('all')

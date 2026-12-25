@@ -19,7 +19,6 @@ interface AuthState {
   verifying: boolean
   sessionVersion: number
   initialized: boolean
-  error: string | null
 }
 
 export const profileStorageKey = (accountId: string) => scopedStorageKey('profile', accountId)
@@ -51,7 +50,6 @@ const initialState: AuthState = {
   verifying: false,
   sessionVersion: 0,
   initialized: false,
-  error: null,
 }
 
 const authSlice = createSlice({
@@ -101,17 +99,13 @@ const authSlice = createSlice({
     setInitialized: (state, action: PayloadAction<boolean>) => {
       state.initialized = action.payload
     },
-    setError: (state, action: PayloadAction<string | null>) => {
-      state.error = action.payload
-    },
   },
 })
 
-export const { setCredentials, setPendingSession, setAccessToken, clearCredentials, setInitialized, setError } = authSlice.actions
+export const { setCredentials, setPendingSession, setAccessToken, clearCredentials, setInitialized } = authSlice.actions
 
 export const selectIsAuthenticated = (state: RootState) => state.auth.profileStatus === 'verified' && !!state.auth.token && !!state.auth.user
 export const selectCurrentUser = (state: RootState) => state.auth.user
-export const selectAuthError = (state: RootState) => state.auth.error
 export const selectAuthInitialized = (state: RootState) => state.auth.initialized
 
 export default authSlice.reducer

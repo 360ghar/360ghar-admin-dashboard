@@ -1,7 +1,7 @@
 import {useState} from 'react'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/hooks/use-toast'
-import { useAuth } from '@/hooks/useAuth'
+import { useUserRole } from '@/hooks/useUserRole'
 import {
   useRescheduleVisitMutation,
   useCancelVisitMutation,
@@ -28,7 +28,7 @@ import FadeContent from '@/components/reactbits/FadeContent'
 const VISITS_PAGE_SIZE = 20
 
 const VisitManagementPage: React.FC = () => {
-  const { user } = useAuth()
+  const { user } = useUserRole()
   const { toast } = useToast()
   const [selectedDate, setSelectedDate] = useState<Date>(new Date())
   const [selectedVisit, setSelectedVisit] = useState<Visit | null>(null)

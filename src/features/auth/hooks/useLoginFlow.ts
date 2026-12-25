@@ -6,7 +6,6 @@ import {
   selectAuthInitialized,
   selectIsAuthenticated,
   setCredentials,
-  setError,
 } from '@/features/auth/slices/authSlice'
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -293,9 +292,7 @@ export function useLoginFlow() {
       const method: AuthMethod = channel === 'email' ? 'email_password' : 'phone_password'
       await finishLogin(result.data.session.access_token, method, result.data.session.user.id)
     } catch (err) {
-      const error = mapSupabaseAuthError(err)
-      dispatch(setError(error))
-      setErrorMessage(error)
+      setErrorMessage(mapSupabaseAuthError(err))
     } finally {
       setIsSubmitting(false)
       // finishLogin resets the flag on its own success/failure path; reset
@@ -341,9 +338,7 @@ export function useLoginFlow() {
       const method: AuthMethod = channel === 'email' ? 'email_otp' : 'phone_otp'
       await finishLogin(accessToken, method, accountId)
     } catch (err) {
-      const error = mapSupabaseAuthError(err, 'otp')
-      dispatch(setError(error))
-      setErrorMessage(error)
+      setErrorMessage(mapSupabaseAuthError(err, 'otp'))
     } finally {
       setIsSubmitting(false)
       // See onPasswordSubmit: reset here too so a failed verifyOtp (wrong
@@ -387,9 +382,7 @@ export function useLoginFlow() {
       if (!otpAccountId.current) throw new Error('Your session expired. Please sign in again.')
       await finishLogin(accessToken, method, otpAccountId.current)
     } catch (err) {
-      const error = mapSupabaseAuthError(err)
-      dispatch(setError(error))
-      setErrorMessage(error)
+      setErrorMessage(mapSupabaseAuthError(err))
       // Stay on set-password. finishLogin cleared the flag; hold it again so SIGNED_IN still cannot race.
       isLoginInProgress.current = true
     } finally {
