@@ -154,6 +154,36 @@ describe('401 refresh and retry in the base query', () => {
     expect(fetchMock.mock.calls.map(bearer)).not.toContain('Bearer token-a2')
     expect(store.getState().auth.token).toBe('token-b2')
   })
+
+  // Refresh tokens rotate: a second refresh beside an open one would end the session.
+  it('still shares one refresh when an older one, from before two account changes, ends first', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(json({ error: { code: 'TOKEN_EXPIRED', message: 'expired' } }, 401))))
+    const resolvers: Array<(value: unknown) => void> = []
+    auth.refreshSession.mockImplementation(() => new Promise((resolve) => { resolvers.push(resolve) }))
+    const store = makeStore()
+    const ask = (id: number) => store.dispatch(agentsApi.endpoints.getAgent.initiate(id))
+    const settle = () => new Promise((resolve) => { setTimeout(resolve, 0) })
+    const none = { data: { session: null }, error: { message: 'expired' } }
+
+    const asked = [ask(1)]
+    await settle()
+    store.dispatch(setCredentials({ token: 'token-b1', user: { ...user, id: 2, supabase_user_id: 'account-b' } }))
+    asked.push(ask(2))
+    await settle()
+    store.dispatch(setCredentials({ token: 'token-a2', user }))
+    asked.push(ask(3))
+    await settle()
+    expect(auth.refreshSession).toHaveBeenCalledTimes(3)
+
+    resolvers[0]?.(none)
+    await settle()
+    asked.push(ask(4))
+    await settle()
+    const refreshes = auth.refreshSession.mock.calls.length
+    resolvers.forEach((resolve) => resolve(none))
+    await Promise.all(asked)
+    expect(refreshes).toBe(3)
+  })
 })
 
 describe('403 in the base query', () => {

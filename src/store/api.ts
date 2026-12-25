@@ -193,21 +193,22 @@ function refreshAccessToken(accountId: string): Promise<string | null> {
   if (!supabase) return Promise.resolve(null)
   if (refreshInFlight?.accountId === accountId) return refreshInFlight.promise
   const client = supabase
-  refreshInFlight = {
-    accountId,
-    promise: (async () => {
-      try {
-        const { data, error } = await client.auth.refreshSession()
-        if (error || !data.session || data.session.user.id !== accountId) return null
-        return data.session.access_token
-      } catch {
-        return null
-      } finally {
-        if (refreshInFlight?.accountId === accountId) refreshInFlight = null
-      }
-    })(),
+  const refresh = async () => {
+    try {
+      const { data, error } = await client.auth.refreshSession()
+      if (error || !data.session || data.session.user.id !== accountId) return null
+      return data.session.access_token
+    } catch {
+      return null
+    }
   }
-  return refreshInFlight.promise
+  const entry = {
+    accountId,
+    // Clear only this entry: after two account changes a newer refresh of the same account can be open.
+    promise: refresh().finally(() => { if (refreshInFlight === entry) refreshInFlight = null }),
+  }
+  refreshInFlight = entry
+  return entry.promise
 }
 
 const baseQueryWithAuth: BaseQueryFn<AuthFetchArgs, unknown, FetchBaseQueryError> = async (
