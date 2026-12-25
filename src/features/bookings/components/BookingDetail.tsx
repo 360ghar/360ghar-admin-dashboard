@@ -151,7 +151,7 @@ const BookingDetail = ({ id }: { id: number }) => {
               {(data?.booking_status === 'pending' || data?.booking_status === 'confirmed') && (
                 <>
                   <Button onClick={() => setOpen('cancel')}>Cancel</Button>
-                  {isAdmin && <Button variant="outline" onClick={() => setOpen('payment')}>Record Payment</Button>}
+                  {isAdmin && data.payment_status !== 'paid' && <Button variant="outline" onClick={() => setOpen('payment')}>Record Payment</Button>}
                 </>
               )}
               {data?.booking_status === 'completed' && canReview && <Button onClick={() => setOpen('review')}>Add Review</Button>}

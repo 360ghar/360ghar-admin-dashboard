@@ -63,6 +63,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   mocks.viewerId = 99
   mocks.booking.booking_status = 'confirmed'
+  mocks.booking.payment_status = 'pending'
   mocks.cancel.mockImplementation(() => ({ unwrap: () => Promise.resolve({}) }))
   mocks.pay.mockImplementation(() => ({ unwrap: () => Promise.resolve({}) }))
   mocks.update.mockImplementation(() => ({ unwrap: () => Promise.resolve({}) }))
@@ -106,6 +107,16 @@ describe('BookingDetail (staff view)', () => {
     // Still disabled: the method is missing.
     expect(record).toBeDisabled()
     expect(mocks.pay).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['pending', 'pending', true], ['pending', 'failed', true], ['confirmed', 'partial', true],
+    // Recording again would replace the method, date and transaction id of the first payment.
+    ['pending', 'paid', false], ['confirmed', 'paid', false], ['cancelled', 'refunded', false], ['completed', 'pending', false],
+  ])('for a %s booking with payment %s, offers to record a payment: %s', (status, payment, offered) => {
+    Object.assign(mocks.booking, { booking_status: status, payment_status: payment })
+    renderDetail()
+    expect(screen.queryByRole('button', { name: 'Record Payment' }) !== null).toBe(offered)
   })
 
   it('offers a review only to the guest of the booking', () => {
