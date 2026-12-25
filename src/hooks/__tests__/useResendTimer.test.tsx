@@ -3,10 +3,10 @@ import { useResendTimer, RESEND_OTP_SECONDS } from '../useResendTimer'
 
 describe('useResendTimer', () => {
   beforeEach(() => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
   })
   afterEach(() => {
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 
   it('defaults to a 30-second cooldown', () => {
@@ -31,13 +31,13 @@ describe('useResendTimer', () => {
     expect(result.current.isActive).toBe(true)
 
     act(() => {
-      jest.advanceTimersByTime(1000)
+      vi.advanceTimersByTime(1000)
     })
     expect(result.current.secondsLeft).toBe(29)
     expect(result.current.canResend).toBe(false)
 
     act(() => {
-      jest.advanceTimersByTime(29000)
+      vi.advanceTimersByTime(29000)
     })
     expect(result.current.secondsLeft).toBe(0)
     expect(result.current.canResend).toBe(true)

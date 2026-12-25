@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest'
 import { vi } from 'vitest'
 
-// Compatibility shim so the existing Jest-style tests (which use `jest.fn()`,
-// `jest.useFakeTimers()`, etc.) run unchanged under Vitest.
+// Testing Library advances fake timers inside `waitFor` and `findBy*` only when
+// a global `jest` exists. Tests themselves use `vi`.
 ;(globalThis as unknown as { jest: typeof vi }).jest = vi

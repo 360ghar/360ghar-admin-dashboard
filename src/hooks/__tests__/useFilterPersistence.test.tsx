@@ -22,7 +22,7 @@ describe('useFilterPersistence', () => {
   })
 
   it('persists active filters to localStorage (debounced)', () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     try {
       const { result } = renderHook(() =>
         useFilterPersistence({
@@ -37,12 +37,12 @@ describe('useFilterPersistence', () => {
         result.current.setFilters({ q: 'search' })
       })
       act(() => {
-        jest.advanceTimersByTime(5)
+        vi.advanceTimersByTime(5)
       })
 
       expect(localStorage.getItem(key)).toBe('{"q":"search"}')
     } finally {
-      jest.useRealTimers()
+      vi.useRealTimers()
     }
   })
 

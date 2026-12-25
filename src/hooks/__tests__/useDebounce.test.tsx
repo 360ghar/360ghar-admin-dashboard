@@ -3,10 +3,10 @@ import { useDebounce } from '../useDebounce'
 
 describe('useDebounce', () => {
   beforeEach(() => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
   })
   afterEach(() => {
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 
   it('returns the initial value immediately', () => {
@@ -24,7 +24,7 @@ describe('useDebounce', () => {
     expect(result.current).toBe('a')
 
     act(() => {
-      jest.advanceTimersByTime(100)
+      vi.advanceTimersByTime(100)
     })
     expect(result.current).toBe('b')
   })
@@ -37,7 +37,7 @@ describe('useDebounce', () => {
     rerender({ value: 'b' })
     rerender({ value: 'c' })
     act(() => {
-      jest.advanceTimersByTime(100)
+      vi.advanceTimersByTime(100)
     })
     expect(result.current).toBe('c')
   })

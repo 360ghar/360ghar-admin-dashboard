@@ -70,7 +70,7 @@ describe('useSidebar', () => {
   })
 
   it('persists toggled collapse state (debounced)', () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     try {
       const { result } = renderHook(() => useSidebar())
 
@@ -78,18 +78,18 @@ describe('useSidebar', () => {
         result.current.toggleCollapsed()
       })
       act(() => {
-        jest.advanceTimersByTime(300)
+        vi.advanceTimersByTime(300)
       })
 
       expect(result.current.collapsed).toBe(true)
       expect(localStorage.getItem(STORAGE_KEY)).toBe('{"collapsed":true,"width":256}')
     } finally {
-      jest.useRealTimers()
+      vi.useRealTimers()
     }
   })
 
   it('clamps setWidth and removes the key when back at defaults', () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     try {
       const { result } = renderHook(() => useSidebar())
 
@@ -97,7 +97,7 @@ describe('useSidebar', () => {
         result.current.setWidth(1000)
       })
       act(() => {
-        jest.advanceTimersByTime(300)
+        vi.advanceTimersByTime(300)
       })
       expect(result.current.width).toBe(SIDEBAR_MAX_WIDTH)
 
@@ -105,12 +105,12 @@ describe('useSidebar', () => {
         result.current.resetWidth()
       })
       act(() => {
-        jest.advanceTimersByTime(300)
+        vi.advanceTimersByTime(300)
       })
       expect(result.current.width).toBe(SIDEBAR_DEFAULT_WIDTH)
       expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
     } finally {
-      jest.useRealTimers()
+      vi.useRealTimers()
     }
   })
 

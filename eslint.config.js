@@ -76,7 +76,6 @@ export default tseslint.config(
         afterEach: 'readonly',
         beforeAll: 'readonly',
         afterAll: 'readonly',
-        jest: 'readonly',
       },
     },
     rules: {
