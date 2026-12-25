@@ -1,3 +1,4 @@
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import spec from '../../../../openapi/openapi.json'
 import type { PmProperty } from '@/types/pm'
@@ -240,6 +241,57 @@ describe('valuesFromProperty and buildUpdateBody', () => {
     changed.late_fee_type = 'none'
     const declared = new Set(declaredKeys('ManagedPropertyUpdate'))
     expect(Object.keys(buildUpdateBody(changed, initial)).filter((key) => !declared.has(key))).toEqual([])
+  })
+})
+
+describe('every field, typed by anyone', () => {
+  const initial = valuesFromProperty(property)
+  const text = fc.oneof(
+    fc.string(), fc.integer({ min: -10, max: 400 }).map(String), fc.double({ noNaN: true }).map(String),
+    fc.constantFrom('', '  ', 'true', 'pg', 'rent', 'good', '2026-10-05', 'https://a.example/x', '{"a": 1}', '3,5', 'Lift\n Gym \n'),
+  )
+  const fields = fc.dictionary(fc.constantFrom<string>(...fieldKeysFor('edit'), 'payment_due_day', 'grace_period_days'), text, { minKeys: 1, maxKeys: 4 })
+
+  it('sends only the changed keys, and an accepted text as a value of its kind inside the limits', async () => {
+    await fc.assert(fc.property(fields, (typed) => {
+      const values = { ...initial, ...typed }
+      const errors = validatePropertyValues(values, 'edit', initial)
+      const body = buildUpdateBody(values, initial) as Record<string, unknown>
+      expect(Object.keys(body).filter((key) => values[key] === initial[key])).toEqual([])
+      for (const [key, value] of Object.entries(body)) {
+        if (errors[key]) continue
+        const spec = PROPERTY_FIELDS[key as keyof typeof PROPERTY_FIELDS]
+        // A cleared field is null. It never turns into a real value such as 0.
+        if (values[key].trim() === '') expect(value).toBeNull()
+        else if (!spec || spec.kind === 'int') expect(Number.isInteger(value)).toBe(true)
+        else if (spec.kind === 'decimal') expect(Number.isFinite(value)).toBe(true)
+        if (typeof value === 'number') {
+          expect(value).toBeGreaterThanOrEqual(spec?.min ?? 0)
+          expect(value).toBeLessThanOrEqual(spec?.max ?? 365)
+        }
+      }
+    }), { numRuns: 500, examples: [[{ grace_period_days: '' }], [{ payment_due_day: ' ' }]] })
+  })
+
+  it('shows an accepted value again when the saved property is opened', async () => {
+    // Images, plans, amenities and preferences come back under other keys of the response.
+    const elsewhere = ['image_urls', 'floor_plans', 'amenity_ids', 'gender_preference', 'sharing_type', 'society_type', 'society_amenities', 'society_vibe_tags']
+    const plain = (key: string, shown: string) => {
+      const kind = PROPERTY_FIELDS[key as keyof typeof PROPERTY_FIELDS]?.kind ?? 'int'
+      if (shown.trim() === '') return ''
+      if (kind === 'int' || kind === 'decimal') return Number(shown) + 0
+      if (kind === 'json') return JSON.parse(shown) as unknown
+      return shown.split('\n').map((line) => (kind === 'list' ? line.trim() : line)).filter((line) => kind !== 'list' || line).join('\n').trim()
+    }
+    await fc.assert(fc.property(fields, (typed) => {
+      const values = { ...initial, ...typed }
+      const errors = validatePropertyValues(values, 'edit', initial)
+      const body = buildUpdateBody(values, initial)
+      const reopened = valuesFromProperty({ ...property, ...body } as PmProperty)
+      for (const key of Object.keys(body)) {
+        if (!errors[key] && !elsewhere.includes(key)) expect(plain(key, reopened[key])).toEqual(plain(key, values[key]))
+      }
+    }), { numRuns: 500 })
   })
 })
 

@@ -380,7 +380,7 @@ export function validatePropertyValues(
     errors.payment_due_day = `Must be a whole number from ${VALIDATION.PAYMENT_DUE_DAY_MIN} to ${VALIDATION.PAYMENT_DUE_DAY_MAX}`
   }
   const grace = Number(values.grace_period_days)
-  if (!unchanged('grace_period_days') && (!Number.isInteger(grace) || grace < 0 || grace > VALIDATION.GRACE_PERIOD_DAYS_MAX)) {
+  if (!unchanged('grace_period_days') && (isBlank(values.grace_period_days) || !Number.isInteger(grace) || grace < 0 || grace > VALIDATION.GRACE_PERIOD_DAYS_MAX)) {
     errors.grace_period_days = `Must be a whole number from 0 to ${VALIDATION.GRACE_PERIOD_DAYS_MAX}`
   }
   if (values.late_fee_type === 'fixed' && !(unchanged('late_fee_type') && unchanged('late_fee_amount'))) {
