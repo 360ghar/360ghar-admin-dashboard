@@ -47,4 +47,18 @@ describe('usePropertyListQuery params', () => {
       },
     ))
   })
+
+  it('keeps both numbers of a range, the lower one as the minimum, in whichever order they are typed', async () => {
+    const { result } = renderHook(() => usePropertyListQuery('acct', 'admin'))
+    const price = fc.double({ min: 0, max: 9999999999.99, noNaN: true })
+    const rooms = fc.integer({ min: 0, max: 50 })
+    await fc.assert(fc.property(price, price, rooms, rooms, (price1, price2, rooms1, rooms2) => {
+      act(() => result.current.setFilters({
+        priceMin: String(price1), priceMax: String(price2), bedroomsMin: String(rooms1), bedroomsMax: String(rooms2),
+      }))
+      const { price_min, price_max, bedrooms_min, bedrooms_max } = result.current.params
+      expect([price_min, price_max]).toEqual([Math.min(price1, price2), Math.max(price1, price2)])
+      expect([bedrooms_min, bedrooms_max]).toEqual([Math.min(rooms1, rooms2), Math.max(rooms1, rooms2)])
+    }), { examples: [[2500000, 1000000, 5, 2], [1000000, 2500000, 2, 5]] })
+  })
 })
