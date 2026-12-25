@@ -9,6 +9,7 @@ import { bookingsApi } from '@/features/bookings/api/bookingsApi'
 import { visitsApi } from '@/features/visits/api/visitsApi'
 import { swipesApi } from '@/features/swipes/api/swipesApi'
 import { agentsApi } from '@/features/agents/api/agentsApi'
+import { customers } from '@/features/customers/api'
 import { usersApi } from '@/features/users/api/usersApi'
 import { flatmatesApi } from '@/features/flatmates/api/flatmatesApi'
 
@@ -156,5 +157,28 @@ describe('mutation invalidation', () => {
     await store.dispatch(blogsApi.endpoints.updateBlogTag.initiate({ identifier: 4, data: { name: 'Updated' } })).unwrap()
     await vi.waitFor(() => expect(requestCount(fetchMock, 'GET', '/blog/posts/7')).toBe(3))
     post.unsubscribe()
+  })
+
+  it('refreshes the stats of every agent and the named customers when CRM staff assign or balance', async () => {
+    for (const kind of ['Assign', 'Balance', 'Note'] as const) {
+      const fetchMock = vi.fn((request: Request) => Promise.resolve(json({ id: 1, method: request.method })))
+      vi.stubGlobal('fetch', fetchMock)
+      const store = makeStore()
+      // The agent who loses the customer is not named in the request.
+      const reads = [
+        store.dispatch(agentsApi.endpoints.getAgentStats.initiate(4)),
+        store.dispatch(agentsApi.endpoints.getAgentStats.initiate(9)),
+        store.dispatch(usersApi.endpoints.getUser.initiate(21)),
+        store.dispatch(usersApi.endpoints.getUser.initiate(22)),
+      ]
+      await Promise.all(reads)
+      await store.dispatch(customers.endpoints.act.initiate({ kind, ids: [21], value: '9', reason: 'Move' } as never)).unwrap()
+      await vi.waitFor(() => expect(requestCount(fetchMock, 'GET', '/users/21')).toBe(2))
+      await Promise.all(store.dispatch(api.util.getRunningQueriesThunk()))
+      const moved = kind === 'Note' ? 1 : 2
+      expect([4, 9].map((id) => requestCount(fetchMock, 'GET', `/agents/${id}/stats`))).toEqual([moved, moved])
+      expect(requestCount(fetchMock, 'GET', '/users/22')).toBe(1)
+      reads.forEach((read) => read.unsubscribe())
+    }
   })
 })
