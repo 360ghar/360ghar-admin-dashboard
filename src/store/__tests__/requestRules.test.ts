@@ -1,7 +1,7 @@
 import * as fc from 'fast-check'
 import { configureStore, type UnknownAction } from '@reduxjs/toolkit'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import authReducer, { clearCredentials, setCredentials, setPendingSession } from '@/features/auth/slices/authSlice'
+import authReducer, { clearCredentials, setAccessToken, setCredentials, setPendingSession } from '@/features/auth/slices/authSlice'
 import { api, sanitizeFetchArgs } from '@/store/api'
 import type { SelfUser } from '@/types'
 
@@ -56,25 +56,68 @@ describe('sanitizeFetchArgs', () => {
 })
 
 describe('retry policy, for every method and status', () => {
-  it('repeats only a read, and only when the server or the network failed', async () => {
-    vi.useFakeTimers()
+  const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
+  type Result = number | 'network'
+
+  /** Send one request, give it these answers in turn (then 200), and count how often it was sent. */
+  async function timesSent(method: string, results: (sent: number) => Result, session: { signedIn: boolean; rotates?: boolean }) {
     let calls = 0
-    for (const method of ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']) {
-      for (const status of ['network', 200, 204, 400, 403, 404, 409, 410, 422, 429, 500, 502, 503, 504, 599] as const) {
-        calls = 0
-        vi.stubGlobal('fetch', () => {
-          calls += 1
-          return status === 'network' ? Promise.reject(new TypeError('Failed to fetch')) : Promise.resolve(answer(status))
-        })
-        const store = makeStore()
-        const request = method === 'GET'
-          ? store.dispatch(probe.endpoints.probeRead.initiate(1))
-          : store.dispatch(probe.endpoints.probeWrite.initiate({ method, id: 1 }))
-        await vi.runAllTimersAsync()
-        await request
-        const again = method === 'GET' && (status === 'network' || status >= 500)
-        expect([method, status, calls]).toEqual([method, status, again ? 4 : 1])
+    let tokens = 1
+    const store = makeStore()
+    if (session.signedIn) store.dispatch(setCredentials({ token: 'a-1', user: account('a') }))
+    auth.refreshSession.mockImplementation(() =>
+      Promise.resolve({ data: { session: { access_token: `a-${++tokens}`, user: { id: 'a' } } }, error: null }))
+    vi.stubGlobal('fetch', () => {
+      const result = results(calls)
+      calls += 1
+      // The token rotates while the request is on its way, so the refused token is an old one.
+      if (session.rotates) store.dispatch(setAccessToken({ token: `a-${++tokens}`, accountId: 'a' }))
+      return result === 'network' ? Promise.reject(new TypeError('Failed to fetch')) : Promise.resolve(answer(result))
+    })
+    const request = method === 'GET'
+      ? store.dispatch(probe.endpoints.probeRead.initiate(1))
+      : store.dispatch(probe.endpoints.probeWrite.initiate({ method, id: 1 }))
+    await vi.runAllTimersAsync()
+    await request
+    return calls
+  }
+
+  it('repeats only a read when the server or the network failed, and any request once with a fresh token', async () => {
+    vi.useFakeTimers()
+    for (const signedIn of [false, true]) {
+      for (const method of methods) {
+        for (const status of ['network', 200, 204, 400, 401, 403, 404, 409, 410, 422, 429, 500, 502, 503, 504, 599] as const) {
+          let expected = 1
+          if (method === 'GET' && (status === 'network' || status >= 500)) expected = 4
+          if (signedIn && status === 401) expected = 2
+          expect([signedIn, method, status, await timesSent(method, () => status, { signedIn })]).toEqual([signedIn, method, status, expected])
+        }
       }
+    }
+  })
+
+  // Every order of 200, 503 and 401 that the code asks for, to the end.
+  it.each([
+    { name: 'the refused token is the current one', rotates: false, freshTokens: 1, most: { GET: 8, POST: 2 } },
+    { name: 'the token rotates during every request', rotates: true, freshTokens: 2, most: { GET: 12, POST: 3 } },
+  ])('sends a write again only after a 401, and no request without end, when $name', async ({ rotates, freshTokens, most }) => {
+    vi.useFakeTimers()
+    for (const method of ['GET', 'POST'] as const) {
+      let longest = 0
+      const orders: number[][] = [[]]
+      for (let order = orders.pop(); order; order = orders.pop()) {
+        const given = order
+        const sent = await timesSent(method, (index) => given[index] ?? 200, { signedIn: true, rotates })
+        const last = given[given.length - 1]
+        const failuresInARow = given.length - 1 - given.lastIndexOf(401)
+        const again = given.length === 0 ||
+          (last === 401 && given.filter((status) => status === 401).length <= freshTokens) ||
+          (last === 503 && method === 'GET' && failuresInARow <= 3)
+        expect([method, given, sent]).toEqual([method, given, given.length + (again ? 1 : 0)])
+        longest = Math.max(longest, sent)
+        if (again) orders.push([...given, 200], [...given, 503], [...given, 401])
+      }
+      expect(longest).toBe(most[method])
     }
   })
 })
