@@ -24,6 +24,12 @@ function boundedNumber(value: string, min: number, max: number, integer = false)
   return n >= min && n <= max ? n : undefined
 }
 
+/** Both bounds of one filter. Typed the wrong way round is a 422 too, so the lower one is the minimum. */
+function boundedRange(min: string, max: string, limit: number, integer = false) {
+  const range = [boundedNumber(min, 0, limit, integer), boundedNumber(max, 0, limit, integer)]
+  return range[0] !== undefined && range[1] !== undefined && range[0] > range[1] ? range.reverse() : range
+}
+
 const defaultFilters: PropertyFiltersState & Record<string, unknown> = {
   q: '', city: '', locality: '', propertyType: '', purpose: '', status: '',
   priceMin: '', priceMax: '', bedroomsMin: '', bedroomsMax: '',
@@ -98,10 +104,8 @@ export function usePropertyListQuery(accountId: string | undefined, role: UserRo
     if (isPropertyPurpose(filters.purpose)) base.purpose = filters.purpose
     // `status` is a declared filter: the list honours it.
     if (isPropertyStatus(filters.status)) base.status = filters.status
-    const priceMin = boundedNumber(filters.priceMin, 0, MAX_MONEY)
-    const priceMax = boundedNumber(filters.priceMax, 0, MAX_MONEY)
-    const bedroomsMin = boundedNumber(filters.bedroomsMin, 0, 50, true)
-    const bedroomsMax = boundedNumber(filters.bedroomsMax, 0, 50, true)
+    const [priceMin, priceMax] = boundedRange(filters.priceMin, filters.priceMax, MAX_MONEY)
+    const [bedroomsMin, bedroomsMax] = boundedRange(filters.bedroomsMin, filters.bedroomsMax, 50, true)
     if (priceMin !== undefined) base.price_min = priceMin
     if (priceMax !== undefined) base.price_max = priceMax
     if (bedroomsMin !== undefined) base.bedrooms_min = bedroomsMin
