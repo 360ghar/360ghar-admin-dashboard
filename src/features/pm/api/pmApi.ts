@@ -36,7 +36,6 @@ export const {
   useCreatePmInspectionMutation,
   useListPmInspectionsQuery,
   useGetPmInspectionQuery,
-  useSignPmInspectionMutation,
   useGetRentRollReportQuery,
   useLazyGetAllRentRollItemsQuery,
   useGetIncomeReportQuery,

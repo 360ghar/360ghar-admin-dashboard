@@ -53,57 +53,8 @@ export function useIsMobile(): boolean {
 }
 
 /**
- * Returns true when viewport is between md and lg breakpoints (768px - 1023px)
- */
-export function useIsTablet(): boolean {
-  return useMediaQuery('(min-width: 768px) and (max-width: 1023px)')
-}
-
-/**
  * Returns true when viewport is at or above lg breakpoint (>= 1024px)
  */
 export function useIsDesktop(): boolean {
   return useMediaQuery('(min-width: 1024px)')
-}
-
-/**
- * Returns true when viewport is at or above md breakpoint (>= 768px)
- * Useful for "not mobile" checks
- */
-export function useIsNotMobile(): boolean {
-  return useMediaQuery('(min-width: 768px)')
-}
-
-/**
- * Returns current breakpoint name
- */
-export function useBreakpoint(): 'mobile' | 'tablet' | 'desktop' {
-  const isMobile = useIsMobile()
-  const isTablet = useIsTablet()
-
-  if (isMobile) return 'mobile'
-  if (isTablet) return 'tablet'
-  return 'desktop'
-}
-
-/**
- * Hook for detecting touch devices
- */
-export function useIsTouchDevice(): boolean {
-  const [isTouch, setIsTouch] = useState(false)
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-
-    const checkTouch = () => {
-      setIsTouch(
-        'ontouchstart' in window ||
-        navigator.maxTouchPoints > 0
-      )
-    }
-
-    checkTouch()
-  }, [])
-
-  return isTouch
 }

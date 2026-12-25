@@ -42,23 +42,3 @@ export function localInputToServerTimestamp(value: string | null | undefined): s
 
   return parsed.toISOString();
 }
-
-export function formatDateOnlyForApi(value: string | Date | null | undefined): string | null {
-  if (!value) return null;
-  if (typeof value === 'string') {
-    const trimmed = value.trim();
-    if (!trimmed) return null;
-    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-      return trimmed;
-    }
-  }
-
-  const parsed = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(parsed.getTime())) return null;
-
-  return [
-    parsed.getFullYear(),
-    padDatePart(parsed.getMonth() + 1),
-    padDatePart(parsed.getDate()),
-  ].join('-');
-}

@@ -3,7 +3,6 @@ import * as fc from 'fast-check'
 import {
   formatIndiaDate,
   formatIndiaDateTime,
-  formatCompact,
   formatCurrency,
   formatDate,
   formatDurationSeconds,
@@ -55,12 +54,6 @@ describe('format', () => {
     })
     it('falls back for invalid input', () => {
       expect(formatPercent(null)).toBe('—')
-    })
-  })
-
-  describe('formatCompact', () => {
-    it('compacts large numbers', () => {
-      expect(formatCompact(1500)).toMatch(/1\.5\s?K/i)
     })
   })
 

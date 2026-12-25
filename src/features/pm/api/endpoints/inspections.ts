@@ -1,6 +1,6 @@
 import { pmDocumentsApi } from './documents'
 import type { PaginatedResponse } from '@/types/api'
-import type { InspectionChecklist, InspectionChecklistCreate, InspectionSign, PmInspectionsQuery } from '@/types/pm'
+import type { InspectionChecklist, InspectionChecklistCreate, PmInspectionsQuery } from '@/types/pm'
 import { withPageLimit } from './pmParams'
 
 export const pmInspectionsApi = pmDocumentsApi.injectEndpoints({
@@ -25,15 +25,6 @@ export const pmInspectionsApi = pmDocumentsApi.injectEndpoints({
     getPmInspection: builder.query<InspectionChecklist, number>({
       query: (inspection_id) => `/pm/inspections/${inspection_id}`,
       providesTags: (_res, _e, inspection_id) => [{ type: 'PmInspection', id: inspection_id }],
-    }),
-
-    signPmInspection: builder.mutation<InspectionChecklist, { inspection_id: number; payload: InspectionSign }>({
-      query: ({ inspection_id, payload }) => ({
-        url: `/pm/inspections/${inspection_id}/sign`,
-        method: 'POST',
-        body: payload,
-      }),
-      invalidatesTags: (_res, _e, { inspection_id }) => [{ type: 'PmInspection', id: inspection_id }, { type: 'PmInspection', id: 'LIST' }],
     }),
   }),
 })

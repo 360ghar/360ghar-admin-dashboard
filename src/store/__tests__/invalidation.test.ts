@@ -43,7 +43,7 @@ describe('mutation invalidation', () => {
     const store = makeStore()
 
     const pages = store.dispatch(coreApi.endpoints.getPages.initiate({ limit: 20 }))
-    const categories = store.dispatch(blogsApi.endpoints.getBlogCategories.initiate({ limit: 20 }))
+    const categories = store.dispatch(blogsApi.endpoints.listAllBlogCategories.initiate())
     await Promise.all([pages, categories])
 
     await store.dispatch(coreApi.endpoints.createPage.initiate({ unique_name: 'new' } as never)).unwrap()

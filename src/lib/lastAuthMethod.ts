@@ -1,5 +1,5 @@
 import type { AuthMethod } from '@/lib/auth'
-import { readJSON, removeStored, writeJSON } from '@/lib/storage'
+import { readJSON, writeJSON } from '@/lib/storage'
 
 const STORAGE_KEY = '360ghar:lastAuthMethod'
 
@@ -63,8 +63,4 @@ export function setLastAuthMethod(method: AuthMethod, identifier?: string): void
     ts: Date.now(),
   }
   writeJSON(STORAGE_KEY, payload)
-}
-
-export function clearLastAuthMethod(): void {
-  removeStored(STORAGE_KEY)
 }

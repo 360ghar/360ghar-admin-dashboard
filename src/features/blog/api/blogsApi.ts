@@ -11,13 +11,9 @@ import type {
   BlogCategory,
   BlogCategoryCreate,
   BlogCategoryUpdate,
-  BlogCategoryFilters,
-  BlogCategoryListResponse,
   BlogTag,
   BlogTagCreate,
   BlogTagUpdate,
-  BlogTagFilters,
-  BlogTagListResponse,
   BlogGenerationResult,
 } from '@/types/blog'
 
@@ -108,26 +104,6 @@ export const blogsApi = api.injectEndpoints({
       invalidatesTags: [{ type: 'BlogCategory', id: 'LIST' }],
     }),
 
-    getBlogCategories: builder.query<BlogCategoryListResponse, BlogCategoryFilters | void>({
-      query: (params) => {
-        const p = params || {}
-        const queryParams: Record<string, string | null> = { limit: String(p.limit || 20) }
-        if (p.cursor) queryParams.cursor = p.cursor
-        if (p.include_total) queryParams.include_total = 'true'
-        return {
-          url: '/blog/categories',
-          params: queryParams,
-        }
-      },
-      providesTags: (res) =>
-        res?.items
-          ? [
-              ...res.items.map((c) => ({ type: 'BlogCategory' as const, id: c.id })),
-              { type: 'BlogCategory' as const, id: 'LIST' },
-            ]
-          : [{ type: 'BlogCategory' as const, id: 'LIST' }],
-    }),
-
     // Every category, for the post form's picker: follows next_cursor.
     listAllBlogCategories: builder.query<BlogCategory[], void>({
       queryFn: (_arg, _api, _extra, baseQuery) => fetchAllPages<BlogCategory>(baseQuery, '/blog/categories'),
@@ -167,26 +143,6 @@ export const blogsApi = api.injectEndpoints({
         body: data,
       }),
       invalidatesTags: [{ type: 'BlogTag', id: 'LIST' }],
-    }),
-
-    getBlogTags: builder.query<BlogTagListResponse, BlogTagFilters | void>({
-      query: (params) => {
-        const p = params || {}
-        const queryParams: Record<string, string | null> = { limit: String(p.limit || 20) }
-        if (p.cursor) queryParams.cursor = p.cursor
-        if (p.include_total) queryParams.include_total = 'true'
-        return {
-          url: '/blog/tags',
-          params: queryParams,
-        }
-      },
-      providesTags: (res) =>
-        res?.items
-          ? [
-              ...res.items.map((t) => ({ type: 'BlogTag' as const, id: t.id })),
-              { type: 'BlogTag' as const, id: 'LIST' },
-            ]
-          : [{ type: 'BlogTag' as const, id: 'LIST' }],
     }),
 
     // Every tag, for the post form's picker: follows next_cursor.
@@ -233,13 +189,11 @@ export const {
   useGenerateBulkBlogsMutation,
   // Blog Categories
   useCreateBlogCategoryMutation,
-  useGetBlogCategoriesQuery,
   useListAllBlogCategoriesQuery,
   useUpdateBlogCategoryMutation,
   useDeleteBlogCategoryMutation,
   // Blog Tags
   useCreateBlogTagMutation,
-  useGetBlogTagsQuery,
   useListAllBlogTagsQuery,
   useUpdateBlogTagMutation,
   useDeleteBlogTagMutation,

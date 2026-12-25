@@ -16,12 +16,6 @@ export interface ApiErrorResponse {
   error?: ApiErrorBody
 }
 
-export interface ApiError {
-  status: number
-  data?: ApiErrorResponse
-  message: string
-}
-
 type TransportErrorStatus = 'FETCH_ERROR' | 'PARSING_ERROR' | 'TIMEOUT_ERROR' | 'CUSTOM_ERROR'
 
 function isTransportError(error: unknown): error is { status: TransportErrorStatus; error?: string } {

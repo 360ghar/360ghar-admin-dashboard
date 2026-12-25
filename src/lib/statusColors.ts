@@ -54,9 +54,6 @@ export function getVisitStatusColor(status: string | null | undefined): BadgePro
 }
 
 type PropertyStatus = components['schemas']['PropertyStatus']
-type ManagedPropertyStatus = components['schemas']['ManagedPropertyStatus']
-type Occupancy = 'occupied' | 'vacant'
-type BugSeverity = components['schemas']['BugSeverity']
 type ListingModerationStatus = components['schemas']['ListingModerationStatus']
 
 const PROPERTY_STATUS_COLORS: Record<PropertyStatus, BadgeProps['variant']> = {
@@ -65,24 +62,6 @@ const PROPERTY_STATUS_COLORS: Record<PropertyStatus, BadgeProps['variant']> = {
   rented: 'secondary',
   under_offer: 'outline',
   maintenance: 'destructive',
-}
-
-const MANAGED_STATUS_COLORS: Record<ManagedPropertyStatus, BadgeProps['variant']> = {
-  active: 'default',
-  draft: 'secondary',
-  archived: 'outline',
-}
-
-const OCCUPANCY_COLORS: Record<Occupancy, BadgeProps['variant']> = {
-  occupied: 'default',
-  vacant: 'outline',
-}
-
-const BUG_SEVERITY_COLORS: Record<BugSeverity, BadgeProps['variant']> = {
-  low: 'outline',
-  medium: 'secondary',
-  high: 'default',
-  critical: 'destructive',
 }
 
 const LISTING_MODERATION_STATUS_COLORS: Record<ListingModerationStatus, BadgeProps['variant']> = {
@@ -94,18 +73,6 @@ const LISTING_MODERATION_STATUS_COLORS: Record<ListingModerationStatus, BadgePro
 
 export function getPropertyStatusColor(status: string | null | undefined): BadgeProps['variant'] {
   return lookup(PROPERTY_STATUS_COLORS, status) ?? 'outline'
-}
-
-export function getManagedPropertyStatusColor(status: string | null | undefined): BadgeProps['variant'] {
-  return lookup(MANAGED_STATUS_COLORS, status) ?? 'outline'
-}
-
-export function getOccupancyColor(occupied: boolean): BadgeProps['variant'] {
-  return OCCUPANCY_COLORS[occupied ? 'occupied' : 'vacant']
-}
-
-export function getBugSeverityColor(severity: string | null | undefined): BadgeProps['variant'] {
-  return lookup(BUG_SEVERITY_COLORS, severity) ?? 'outline'
 }
 
 /** Badge variant for a flatmates listing moderation status (`pending_review`, `live`, `paused`, `rejected`). */

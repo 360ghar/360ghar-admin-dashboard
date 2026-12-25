@@ -29,8 +29,6 @@ export type VisitStatus = S['VisitStatus']
 export type VisitContext = S['VisitContext']
 export type BookingStatus = S['BookingStatus']
 export type PaymentStatus = S['PaymentStatus']
-export type AgentType = S['AgentType']
-export type ExperienceLevel = S['ExperienceLevel']
 export type UserRole = S['UserRole']
 export type AuthMethod = S['AuthMethod']
 export type AppKey = S['AppKey']
@@ -48,8 +46,6 @@ export type UserReportReason = S['UserReportReason']
 // ---------------------------------------------------------------------------
 /** Any non-2xx body: `{ error: { code, message, details } }`. */
 export type ErrorEnvelope = S['ErrorEnvelope']
-/** 422 body: the same envelope with `details.fields[{ field, msg, type }]`. */
-export type ValidationErrorEnvelope = S['ValidationErrorEnvelope']
 export type ValidationFieldError = S['ValidationFieldError']
 
 /**
@@ -72,7 +68,6 @@ export type SelfUser = S['SelfUser']
 export type User = AdminUser
 export type UserPreferences = S['UserPreferences']
 export type UserPreferencesPatch = S['UserPreferencesPatch']
-export type UserNotificationSettings = S['NotificationSettings']
 export type UserNotificationSettingsWrite = S['NotificationSettingsWrite']
 export type UserPrivacySettings = S['PrivacySettings']
 export type UserPrivacySettingsPatch = S['PrivacySettingsPatch']
@@ -81,18 +76,14 @@ export type UserUpdate = S['UserUpdate']
 /** Admin save (`PUT /users/{id}`). The only write that accepts `is_active`. */
 export type AdminUserUpdate = S['AdminUserUpdate']
 export type UserLocation = S['UserLocation']
-export type PublicUserRef = S['PublicUserRef']
 export type UsersQuery = QueryOf<'/api/v1/users'>
 
 // ---------------------------------------------------------------------------
 // Agents
 // ---------------------------------------------------------------------------
 export type Agent = S['Agent']
-/** Embedded in `AdminUser.agent`: id, name, contact_number. */
-export type AgentRef = S['AgentSummary']
 export type AgentAvailabilityUpdate = S['AgentAvailabilityUpdate']
 export type AgentWithStats = S['AgentWithStats']
-export type AgentPerformanceMetrics = S['AgentStats']
 export type AgentCreate = S['AgentCreate']
 export type AgentUpdate = S['AgentUpdate']
 export type AgentWorkload = S['AgentWorkload']
@@ -104,8 +95,6 @@ export type AgentsQuery = QueryOf<'/api/v1/agents'>
 // ---------------------------------------------------------------------------
 export type Property = S['Property']
 export type PropertyDetail = S['PropertyDetail']
-export type PropertyImage = S['PropertyImage']
-export type PropertyAmenity = S['PropertyAmenityResponse']
 export type Amenity = S['Amenity']
 export type PropertyCreate = S['PropertyCreate']
 export type PropertyUpdate = S['PropertyUpdate']
@@ -115,12 +104,8 @@ export type PropertyQuery = QueryOf<'/api/v1/properties'>
 // Visits
 // ---------------------------------------------------------------------------
 export type Visit = S['Visit']
-export type VisitAgentInfo = S['VisitAgentInfo']
 export type VisitCreate = S['VisitCreate']
-export type VisitUpdate = S['VisitUpdate']
 export type VisitComplete = S['VisitComplete']
-export type VisitCancel = S['VisitCancel']
-export type VisitReschedule = S['VisitReschedule']
 export type VisitsQuery = QueryOf<'/api/v1/visits/all'>
 
 // ---------------------------------------------------------------------------
@@ -130,7 +115,6 @@ export type VisitsQuery = QueryOf<'/api/v1/visits/all'>
 export type Booking = S['Booking']
 /** Staff shape (admin and agent views only). Adds `internal_notes`. */
 export type BookingStaff = S['BookingStaff']
-export type BookingPropertySummary = S['BookingPropertySummary']
 export type BookingCreate = S['BookingCreate']
 export type BookingUpdate = S['BookingUpdate']
 export type BookingAvailability = S['BookingAvailability']
@@ -190,5 +174,3 @@ export type ReportsQueueResponse = CursorPage<FlatmatesReport>
 // ---------------------------------------------------------------------------
 /** Result of `POST /swipes`. The backend never returns a match flag. */
 export type SwipeResult = S['SwipeOut']
-/** `GET /swipes` returns the properties the caller liked or passed, not swipe rows. */
-export type SwipeListResponse = CursorPage<Property>

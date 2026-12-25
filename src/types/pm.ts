@@ -62,7 +62,6 @@ export type LeaseCreate = S['LeaseCreate']
 export type LeaseUploadSigned = S['LeaseUploadSigned']
 export type LeaseRenew = S['LeaseRenew']
 export type LeaseTerminate = S['LeaseTerminate']
-export type RentCharge = S['RentCharge']
 export type RentChargeWithTotals = S['RentChargeWithTotals']
 export type RentChargeGenerateRequest = S['RentChargeGenerateRequest']
 export type RentChargeGenerateResult = S['RentChargeGenerateResult']
@@ -83,7 +82,6 @@ export type Document = S['Document']
 export type DocumentUpdate = S['DocumentUpdate']
 export type InspectionChecklist = S['InspectionChecklist']
 export type InspectionChecklistCreate = S['InspectionChecklistCreate']
-export type InspectionSign = S['InspectionSign']
 
 // ---------------------------------------------------------------------------
 // Rental applications

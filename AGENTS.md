@@ -11,7 +11,7 @@ This is the **360Ghar Admin + Agent Portal**: a React-based admin dashboard for 
 - `src/store/index.ts` registers all API modules — every new API module MUST be imported here.
 - `src/hooks/`, `src/lib/`, and `src/types/` hold shared hooks, utilities, and type definitions.
 - `src/lib/config.ts` is the single source of truth for `API_BASE_URL`.
-- `src/lib/auth.ts` centralizes `fetchUserProfileWithToken` — do not copy-paste this function.
+- `src/lib/auth.ts` centralizes `fetchUserProfileWithStatus` — do not copy-paste this function.
 
 ## Build, Test, and Development Commands
 - `npm install` – install dependencies.
@@ -46,7 +46,7 @@ This is the **360Ghar Admin + Agent Portal**: a React-based admin dashboard for 
 - Role-based access control uses the explicit `user.role` from the API (`admin`/`agent`). `user.agent_id` only links the user to an agent record and scopes data; do not use it for authorization. Admin users have access to all features; agents are restricted to their assigned properties/users.
 - Protected routes via `PrivateRoute` component; role-specific routes via `RoleBasedRoute` component.
 - Access token is sourced from the active Supabase session for API requests with 401/403 handling.
-- `fetchUserProfileWithToken` is centralized in `src/lib/auth.ts` (do not copy-paste).
+- `fetchUserProfileWithStatus` is centralized in `src/lib/auth.ts` (do not copy-paste).
 - Browser storage is scoped per account (`scopedStorageKey`) and versioned. Sign-out (`clearCredentials`, see `src/store/index.ts`) removes the profile hint, the PM owner selection and every saved list filter; the RTK Query cache is reset. On a 401, the request retries with the current token if the token changed in flight; if the same token failed, it forces one Supabase refresh and retries (at most two retries). It signs out only when the final 401 used the current active token and a non-anonymous session exists. A GET 503 waits for `Retry-After` before it retries.
 - Auth state is managed through a Redux slice; the cached user profile is persisted in localStorage.
 
@@ -79,10 +79,10 @@ src/
 ├── hooks/              # Custom React hooks
 ├── lib/
 │   ├── config.ts       # Centralized API_BASE_URL (single source of truth)
-│   ├── auth.ts         # fetchUserProfileWithToken utility
+│   ├── auth.ts         # fetchUserProfileWithStatus utility
 │   ├── errors.ts       # Error handling (400-504 status codes), getErrorMessage
 │   ├── formErrors.ts   # applyServerValidation: map FastAPI 422/400 errors onto RHF fields
-│   ├── format.ts       # formatCurrency/Number/Percent/Compact/Date(Time)/RelativeTime (en-IN/INR),
+│   ├── format.ts       # formatCurrency/Number/Percent/Date(Time)/RelativeTime (en-IN/INR),
 │   │                   #   formatUsd (en-US, GPU cost), formatDurationSeconds
 │   ├── dateTime.ts     # server timestamp parsing + API input conversion
 │   ├── supabase.ts     # Supabase client

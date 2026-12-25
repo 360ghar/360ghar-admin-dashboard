@@ -2,9 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   getVisitStatusColor,
   getPropertyStatusColor,
-  getManagedPropertyStatusColor,
-  getOccupancyColor,
-  getBugSeverityColor,
   getListingModerationStatusColor,
   getBookingStatusColor,
   getBookingPaymentStatusColor,
@@ -35,12 +32,8 @@ describe('visit status wire labels', () => {
 })
 
 describe('extended status colors', () => {
-  it('maps property, PM, bug, and moderation statuses', () => {
+  it('maps property and moderation statuses', () => {
     expect(getPropertyStatusColor('available')).toBe('default')
-    expect(getManagedPropertyStatusColor('draft')).toBe('secondary')
-    expect(getOccupancyColor(true)).toBe('default')
-    expect(getOccupancyColor(false)).toBe('outline')
-    expect(getBugSeverityColor('critical')).toBe('destructive')
     expect(getListingModerationStatusColor('pending_review')).toBe('secondary')
     expect(getListingModerationStatusColor('paused')).toBe('outline')
     // The old made-up labels are not backend values.

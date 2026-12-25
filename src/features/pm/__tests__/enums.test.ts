@@ -17,7 +17,6 @@ import {
   RENT_CHARGE_STATUSES,
   RENT_PAYMENT_STATUSES,
   TERMINATABLE_LEASE_STATUSES,
-  VALIDATION,
   WORK_ORDER_STATUSES,
 } from '../constants'
 
@@ -58,9 +57,5 @@ describe('PM option lists match the backend enums', () => {
     expect(OCCUPYING_LEASE_STATUSES).toEqual(['active', 'expiring_soon'])
     expect(TERMINATABLE_LEASE_STATUSES).toContain('expiring_soon')
     expect(RENEWABLE_LEASE_STATUSES).not.toContain('expired')
-  })
-
-  it('keeps the page size limit at the backend maximum', () => {
-    expect(VALIDATION.PAGINATION_LIMIT_MAX).toBe(100)
   })
 })

@@ -3,7 +3,6 @@ import {
   maskIdentifier,
   getLastAuthMethod,
   setLastAuthMethod,
-  clearLastAuthMethod,
 } from '@/lib/lastAuthMethod'
 import { isAllowedGoogleEmail } from '@/lib/auth'
 
@@ -41,12 +40,6 @@ describe('lastAuthMethod', () => {
 
     it('ignores corrupt/invalid stored values', () => {
       localStorage.setItem('360ghar:lastAuthMethod', JSON.stringify({ method: 'bogus' }))
-      expect(getLastAuthMethod()).toBeNull()
-    })
-
-    it('clears the stored entry', () => {
-      setLastAuthMethod('google', 'a@360ghar.com')
-      clearLastAuthMethod()
       expect(getLastAuthMethod()).toBeNull()
     })
   })

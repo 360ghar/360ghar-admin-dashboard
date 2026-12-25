@@ -83,11 +83,6 @@ export async function fetchUserProfileWithStatus(
   }
 }
 
-export async function fetchUserProfileWithToken(token: string): Promise<SelfUser | null> {
-  const { user } = await fetchUserProfileWithStatus(token)
-  return user
-}
-
 /**
  * Origin-scoped OAuth callback URL for Supabase redirectTo.
  * Eager-evaluated at module load using window.location.origin. The raw template

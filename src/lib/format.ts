@@ -6,8 +6,7 @@
  * timestamps is delegated to `dateTime.ts` (which normalizes naive UTC stamps).
  *
  * These helpers are display-only — never use them to build API payloads
- * (use the `localInputToServerTimestamp` / `formatDateOnlyForApi` helpers in
- * `dateTime.ts` for that).
+ * (use `localInputToServerTimestamp` in `dateTime.ts` for that).
  */
 import { parseServerTimestamp } from '@/lib/dateTime'
 
@@ -36,11 +35,6 @@ const usdFormatter = new Intl.NumberFormat('en-US', {
 })
 
 const numberFormatter = new Intl.NumberFormat(LOCALE)
-
-const compactFormatter = new Intl.NumberFormat(LOCALE, {
-  notation: 'compact',
-  maximumFractionDigits: 1,
-})
 
 const dateFormatter = new Intl.DateTimeFormat(LOCALE, {
   day: '2-digit',
@@ -136,12 +130,6 @@ export function formatDurationSeconds(value: number | string | null | undefined,
 export function formatNumber(value: number | string | null | undefined, fallback = DEFAULT_FALLBACK): string {
   const n = toFiniteNumber(value)
   return n === null ? fallback : numberFormatter.format(n)
-}
-
-/** Compact notation for large counts (e.g. `1.2L`, `12K`). */
-export function formatCompact(value: number | string | null | undefined, fallback = DEFAULT_FALLBACK): string {
-  const n = toFiniteNumber(value)
-  return n === null ? fallback : compactFormatter.format(n)
 }
 
 /**

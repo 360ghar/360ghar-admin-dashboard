@@ -24,9 +24,3 @@ export const supabase: SupabaseClient | null =
         },
       })
     : null
-
-export async function getSupabaseAccessToken(): Promise<string | null> {
-  if (!supabase) return null
-  const { data } = await supabase.auth.getSession()
-  return data.session?.access_token ?? null
-}

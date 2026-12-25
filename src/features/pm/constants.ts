@@ -19,7 +19,6 @@ import type {
   PaymentMethod,
   ApplicationFieldType,
 } from '@/types/pm'
-import { MAX_PAGE_LIMIT } from '@/types/api'
 
 // ============================================================================
 // Lease Status
@@ -239,15 +238,6 @@ export const VALIDATION = {
 
   /** The backend accepts a property grace period of 0 to 365 days */
   GRACE_PERIOD_DAYS_MAX: 365,
-
-  /** Maximum months for rent charge generation */
-  RENT_GENERATE_MONTHS_MAX: 24,
-
-  /** Pagination limit enforced by backend: above this the request returns 422 */
-  PAGINATION_LIMIT_MAX: MAX_PAGE_LIMIT,
-
-  /** Minimum amount for expenses/payments (must be > 0) */
-  AMOUNT_MIN: 0.01,
 } as const
 
 // ============================================================================
@@ -264,26 +254,4 @@ export function getStatusLabel<T extends string>(
   if (!value) return '-'
   const status = statuses.find((s) => s.value === value)
   return status?.label ?? value
-}
-
-/**
- * Validate payment due day is within backend constraints
- */
-export function isValidPaymentDueDay(day: number): boolean {
-  return Number.isInteger(day) && day >= VALIDATION.PAYMENT_DUE_DAY_MIN && day <= VALIDATION.PAYMENT_DUE_DAY_MAX
-}
-
-/**
- * Validate amount is positive
- */
-export function isValidAmount(amount: number): boolean {
-  return !isNaN(amount) && amount > 0
-}
-
-/**
- * Parse numeric input safely, returning null if invalid
- */
-export function parseNumericInput(value: string): number | null {
-  const num = Number(value)
-  return isNaN(num) ? null : num
 }

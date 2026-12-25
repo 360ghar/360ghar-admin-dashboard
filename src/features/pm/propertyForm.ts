@@ -14,7 +14,6 @@ import { safeJsonObject } from '@/lib/json'
 import type {
   FurnishingLevel,
   KitchenType,
-  ManagedPropertyStatus,
   ManagedPropertyUpdate,
   PmProperty,
   PmPropertyCreate,
@@ -42,7 +41,6 @@ export const VENTILATION_TYPES = ['good', 'average', 'poor'] as const satisfies 
 export const FURNISHING_LEVELS = ['furnished', 'semi_furnished', 'unfurnished'] as const satisfies readonly FurnishingLevel[]
 export const GENDER_PREFERENCES = ['any', 'male', 'female'] as const
 export const SHARING_TYPES = ['private_room', 'shared_room', 'master_bedroom', 'entire_flat'] as const
-export const MANAGEMENT_STATUSES = ['draft', 'active', 'archived'] as const satisfies readonly ManagedPropertyStatus[]
 
 /** The backend allows one amount up to NUMERIC(12,2). */
 const MONEY_MAX = 9_999_999_999.99
