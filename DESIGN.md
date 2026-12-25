@@ -255,13 +255,8 @@ only from `@/components/reactbits/<Name>`.
 | `Magnet` (1) | `QuickActions` | Magnetic hover on quick-action tiles |
 | `GradientText` (1) | `SidebarContent` | Brand wordmark gradient |
 
-The remaining 26 vendored files (`Aurora`, `Beams`, `AnimatedList`, `Carousel`, `Dock`,
-`MagicBento`, `Orb`, `Particles`, `Threads`, `Topography`, `ProfileCard`, `Stepper`,
-`BounceCards`, `CardSwap`, `GlareHover`, `TextLoop`, `RotatingText`, `MaskedHeading`,
-`DecryptedText`, `SpotlightCard`, `AnimatedContent`, `Counter`, `Noise`, `ClickSpark`,
-`BorderGlow`, `Folder`) are kept for future use with attribution but are **not imported —
-zero bundle impact** (verified against `dist/`). Prefer these before writing new
-animations; if a new one is needed, vendor it from reactbits.dev and keep the MIT header.
+`Beams` is loaded only by `ambient-background`. Do not keep vendored files that nothing
+imports: vendor a new one from reactbits.dev when a page needs it, and keep the MIT header.
 
 ### Motion & accessibility rules (non-negotiable)
 

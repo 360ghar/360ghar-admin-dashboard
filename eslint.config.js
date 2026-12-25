@@ -46,7 +46,7 @@ export default tseslint.config(
   },
   // Vendored ReactBits components (jsrepo registry, MIT). Keep correctness
   // rules, relax strict type-checked rules that third-party registry code
-  // (ogl/three/motion internals) cannot satisfy without forking it.
+  // (three/motion internals) cannot satisfy without forking it.
   {
     files: ['src/components/reactbits/**'],
     rules: {
