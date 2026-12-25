@@ -2,6 +2,7 @@ import { configureStore } from '@reduxjs/toolkit'
 import { Provider } from 'react-redux'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { render, screen } from '@testing-library/react'
+import * as fc from 'fast-check'
 import { vi } from 'vitest'
 import PrivateRoute from '../../components/PrivateRoute'
 import authReducer, { setInitialized } from '../../slices/authSlice'
@@ -51,4 +52,18 @@ it('keeps only safe, short-lived destinations for OAuth', () => {
   } finally {
     now.mockRestore()
   }
+})
+
+it('stays on this site and off the sign-in pages, whatever the text', async () => {
+  const signInPages = ['login', 'signup', 'forgot-password', 'auth/callback', 'access-denied']
+  const piece = fc.constantFrom('/', '//', '\\', '.', '..', '%2e', '?', '#', ':', '@', '\n', '\t', ' ', 'evil.com', 'https:', 'javascript:', 'pm', 'Login', ...signInPages)
+  const text = fc.oneof(fc.webUrl(), fc.string(), fc.array(piece, { maxLength: 8 }).map((parts) => `/${parts.join('')}`))
+  await fc.assert(fc.property(text, (value) => {
+    const destination = safePostLoginDestination(value)
+    // What a browser opens when the app hands this text to the address bar.
+    const opened = new URL(destination, 'https://portal.example')
+    expect(opened.origin).toBe('https://portal.example')
+    expect(signInPages).not.toContain(opened.pathname.toLowerCase().replace(/^\/+|\/+$/g, ''))
+    expect(safePostLoginDestination(destination)).toBe(destination)
+  }), { numRuns: 1000, examples: [['/.//evil.com'], ['/pm/..//evil.com/x'], ['/login/'], ['/Login']] })
 })
