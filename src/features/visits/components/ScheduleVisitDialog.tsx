@@ -22,13 +22,11 @@ type ScheduleVisitFormData = ScheduleVisitFormValues
 interface ScheduleVisitDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onSuccess?: () => void
 }
 
 const ScheduleVisitDialog: React.FC<ScheduleVisitDialogProps> = ({
   open,
   onOpenChange,
-  onSuccess,
 }) => {
   const { toast } = useToast()
   const defaultScheduledDate = () => {
@@ -64,7 +62,6 @@ const ScheduleVisitDialog: React.FC<ScheduleVisitDialogProps> = ({
       toast({ title: 'Visit Scheduled', description: 'Your visit has been scheduled successfully.' })
       onOpenChange(false)
       scheduleForm.reset({ scheduled_date: defaultScheduledDate() })
-      onSuccess?.()
     } catch (error) {
       applyServerValidation(error, scheduleForm.setError)
       toast({

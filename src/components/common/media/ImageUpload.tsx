@@ -6,11 +6,7 @@ import { useUploadFileMutation } from '@/features/core/api/uploadApi'
 import { useToast } from '@/hooks/use-toast'
 import { getErrorMessage } from '@/lib/errors'
 
-/** Folders `POST /upload` accepts for a plain image. Property and scene folders need an id and go through presign. */
-type UploadFolderType = 'generic' | 'avatar'
-
 type Props = {
-  folderType?: UploadFolderType
   value?: string[]
   onChange?: (urls: string[]) => void
   multiple?: boolean
@@ -41,7 +37,7 @@ const allowedImageTypes = [
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10 MB
 
-const ImageUpload = ({ folderType = 'generic', value = [], onChange, multiple = true, primary = null, onPrimaryChange, onUploadingChange, disabled = false }: Props) => {
+const ImageUpload = ({ value = [], onChange, multiple = true, primary = null, onPrimaryChange, onUploadingChange, disabled = false }: Props) => {
   const inputRef = useRef<HTMLInputElement | null>(null)
   const nextItemId = useRef(0)
   const mounted = useRef(true)
@@ -99,7 +95,7 @@ const ImageUpload = ({ folderType = 'generic', value = [], onChange, multiple = 
       const formData = new FormData()
       formData.append('file', item.file)
       // `folder` is not a field any more: the upload takes `folder_type`. Images shown on public pages must be public.
-      formData.append('folder_type', folderType)
+      formData.append('folder_type', 'generic')
       formData.append('visibility', 'public')
       try {
         const request = uploadFile(formData)

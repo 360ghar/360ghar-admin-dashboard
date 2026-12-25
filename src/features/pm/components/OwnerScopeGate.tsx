@@ -7,14 +7,10 @@ import { EmptyState } from '@/components/ui/empty-state'
 
 type Props = PropsWithChildren<{
   allowAllOwners?: boolean
-  title?: string
-  description?: string
 }>
 
 export default function OwnerScopeGate({
   allowAllOwners = false,
-  title = 'Select an owner to continue',
-  description = 'Choose an owner from the Owner Selector in the top bar to scope this module.',
   children,
 }: Props) {
   const navigate = useNavigate()
@@ -27,8 +23,8 @@ export default function OwnerScopeGate({
 
   return (
     <EmptyState
-      title={title}
-      description={description}
+      title="Select an owner to continue"
+      description="Choose an owner from the Owner Selector in the top bar to scope this module."
       action={{ label: 'Go to Owners', onClick: () => void navigate('/pm/owners') }}
     />
   )

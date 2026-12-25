@@ -22,11 +22,9 @@ describe('DecisionAlertDialog', () => {
   })
 
   it('keeps a failed decision open for retry and closes after success', async () => {
-    const onDecided = vi.fn()
     render(<DecisionAlertDialog
       applicationId={13}
       applicantName="Sam"
-      onDecided={onDecided}
       renderTrigger={({ openApprove }) => <button onClick={openApprove}>Open approve</button>}
     />)
 
@@ -39,12 +37,10 @@ describe('DecisionAlertDialog', () => {
       variant: 'destructive',
     }))
     expect(screen.getByRole('alertdialog')).toBeInTheDocument()
-    expect(onDecided).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole('button', { name: /^Approve$/ }))
     await waitFor(() => expect(mocks.decide).toHaveBeenCalledTimes(2))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
-    expect(onDecided).toHaveBeenCalledTimes(1)
   })
 
   it('sends the decision with its notes, and no notes key when the field is empty', async () => {

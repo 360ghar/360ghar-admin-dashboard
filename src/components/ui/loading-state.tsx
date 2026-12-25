@@ -4,9 +4,8 @@ import { Skeleton } from './skeleton'
 import { cn } from '@/lib/utils'
 
 interface LoadingStateProps {
-  type?: 'skeleton' | 'spinner' | 'card' | 'cards' | 'table' | 'form' | 'detail' | 'stats' | 'chart'
+  type?: 'skeleton' | 'spinner' | 'card' | 'cards' | 'table' | 'detail'
   rows?: number
-  height?: string
   columns?: number
   text?: string
   className?: string
@@ -15,7 +14,6 @@ interface LoadingStateProps {
 export function LoadingState({
   type = 'skeleton',
   rows = 5,
-  height = 'h-16',
   columns = 4,
   text = 'Loading content…',
   className,
@@ -53,16 +51,6 @@ export function LoadingState({
         ))}
       </div>
     )
-  } else if (type === 'form') {
-    content = (
-      <div className="max-w-3xl space-y-6">
-        <Skeleton className="h-8 w-2/5" />
-        {Array.from({ length: rows }, (_, i) => (
-          <div key={i} className="space-y-2"><Skeleton className="h-4 w-28" /><Skeleton className="h-10 w-full" /></div>
-        ))}
-        <Skeleton className="h-10 w-32" />
-      </div>
-    )
   } else if (type === 'detail') {
     content = (
       <div className="space-y-6">
@@ -72,31 +60,11 @@ export function LoadingState({
         </div>
       </div>
     )
-  } else if (type === 'stats') {
-    content = (
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {Array.from({ length: Math.max(1, columns) }, (_, i) => (
-          <div key={i} className="space-y-3 rounded-cohere-md border border-border bg-card p-4">
-            <Skeleton className="h-4 w-1/2" /><Skeleton className="h-8 w-2/3" /><Skeleton className="h-3 w-1/3" />
-          </div>
-        ))}
-      </div>
-    )
-  } else if (type === 'chart') {
-    content = (
-      <div className="space-y-4 rounded-cohere-md border border-border bg-card p-5">
-        <Skeleton className="h-6 w-1/3" />
-        <div className="flex h-56 items-end gap-3 border-b border-l border-border px-3 pb-3">
-          {[40, 65, 52, 80, 62, 90, 70].map((bar, i) => <Skeleton key={i} className="flex-1" style={{ height: `${bar}%` }} />)}
-        </div>
-        <Skeleton className="h-3 w-1/2" />
-      </div>
-    )
   } else if (type === 'card') {
     content = (
       <div className="space-y-4 p-6">
         <Skeleton className="h-10 w-2/5" />
-        {Array.from({ length: rows }, (_, i) => <Skeleton key={i} className={cn('w-full', height)} />)}
+        {Array.from({ length: rows }, (_, i) => <Skeleton key={i} className="h-16 w-full" />)}
       </div>
     )
   } else {

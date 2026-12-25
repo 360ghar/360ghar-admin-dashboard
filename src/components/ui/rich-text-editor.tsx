@@ -10,7 +10,6 @@ import { cn } from '@/lib/utils'
 interface RichTextEditorProps {
   value: string
   onChange: (value: string) => void
-  placeholder?: string
   disabled?: boolean
 }
 
@@ -34,7 +33,7 @@ const ToolbarButton = ({ onClick, isActive, icon, title }: ToolbarButtonProps) =
   </Button>
 )
 
-const RichTextEditor = ({ value, onChange, placeholder, disabled }: RichTextEditorProps) => {
+const RichTextEditor = ({ value, onChange, disabled }: RichTextEditorProps) => {
   const isUpdatingFromOutside = useRef(false)
 
   const editor = useEditor({
@@ -45,7 +44,7 @@ const RichTextEditor = ({ value, onChange, placeholder, disabled }: RichTextEdit
       }),
       Image,
       Placeholder.configure({
-        placeholder: placeholder ?? 'Start writing...',
+        placeholder: 'Start writing...',
       }),
     ],
     content: value,

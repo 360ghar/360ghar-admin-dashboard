@@ -20,7 +20,8 @@ it('keeps later columns and their actions in the default mobile card', () => {
     { accessorKey: 'owner', header: 'Owner' },
     { id: 'actions', cell: () => <button onClick={onRemove}>Remove record</button> },
   ]
-  render(<ResponsiveDataTable columns={columns} data={rows} mobileView="cards" enableViewToggle={false} enableSorting onRowClick={onRowClick} />)
+  render(<ResponsiveDataTable columns={columns} data={rows} viewStorageKey="cards-test" enableSorting onRowClick={onRowClick} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Card view' }))
 
   expect(screen.getByText('Alex')).toBeInTheDocument()
   fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'name' } })

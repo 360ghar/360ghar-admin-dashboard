@@ -19,13 +19,11 @@ import { Plus, Trash2 } from 'lucide-react'
 interface CreateApplicationFormDialogProps {
   ownerId: number | null
   isAgentWithoutOwner: boolean
-  onSuccess?: () => void
 }
 
 const CreateApplicationFormDialog: React.FC<CreateApplicationFormDialogProps> = ({
   ownerId,
   isAgentWithoutOwner,
-  onSuccess,
 }) => {
   const { toast } = useToast()
   const [createOpen, setCreateOpen] = useState(false)
@@ -75,7 +73,6 @@ const CreateApplicationFormDialog: React.FC<CreateApplicationFormDialogProps> = 
       await createForm(payload).unwrap()
       toast({ title: 'Created', description: 'Application form created.' })
       handleOpenChange(false)
-      onSuccess?.()
     } catch (e: unknown) {
       toast({
         title: 'Failed',

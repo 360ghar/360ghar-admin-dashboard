@@ -1,4 +1,3 @@
-import { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
@@ -12,7 +11,6 @@ interface ErrorStateProps {
   error?: unknown
   onRetry?: () => void
   retryLabel?: string
-  icon?: ReactNode
   /** `sm` for popovers and for a notice above cached data; `md` for full page sections. */
   size?: 'sm' | 'md'
   className?: string
@@ -29,7 +27,6 @@ export function ErrorState({
   error,
   onRetry,
   retryLabel = 'Try again',
-  icon,
   size = 'md',
   className = '',
 }: ErrorStateProps) {
@@ -46,7 +43,7 @@ export function ErrorState({
         className={cn('flex flex-col items-center justify-center text-center', isSm ? 'gap-3 p-6' : 'gap-4 p-12')}
       >
         <div className={cn('text-destructive', isSm && '[&_svg]:h-8 [&_svg]:w-8')}>
-          {icon ?? <AlertTriangle className="h-10 w-10" aria-hidden />}
+          <AlertTriangle className="h-10 w-10" aria-hidden />
         </div>
         <div className="space-y-2">
           <h3 className={cn('font-semibold', isSm ? 'text-base' : 'text-lg')}>{title}</h3>

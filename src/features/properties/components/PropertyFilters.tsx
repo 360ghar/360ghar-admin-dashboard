@@ -45,7 +45,7 @@ const PropertyFilters: React.FC<PropertyFiltersProps> = ({
       <div className="md:hidden">
         <MobileFilters activeCount={activeFilterCount} onClear={clearFilters} title="Property Filters">
           <FilterControls filters={filters} setFilters={setFilters} selectedAmenities={selectedAmenities}
-            handleAmenityToggle={handleAmenityToggle} amenities={amenities} clearFilters={clearFilters} hasActiveFilters={hasActiveFilters} />
+            handleAmenityToggle={handleAmenityToggle} amenities={amenities} />
         </MobileFilters>
       </div>
       <Button variant="outline" onClick={() => setFilters({ showFilters: !filters.showFilters })} aria-label="Open filters"

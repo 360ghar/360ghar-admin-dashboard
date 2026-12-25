@@ -14,11 +14,6 @@ interface EmptyStateProps {
     onClick: () => void
     variant?: 'default' | 'outline' | 'secondary' | 'ghost' | 'destructive' | 'link'
   }
-  secondaryAction?: {
-    label: string
-    onClick: () => void
-    variant?: 'default' | 'outline' | 'secondary' | 'ghost' | 'destructive' | 'link'
-  }
   /** `sm` for popovers / constrained chrome; `md` for full page sections. */
   size?: 'sm' | 'md'
   className?: string
@@ -29,7 +24,6 @@ export function EmptyState({
   title,
   description,
   action,
-  secondaryAction,
   size = 'md',
   className = ''
 }: EmptyStateProps) {
@@ -68,23 +62,10 @@ export function EmptyState({
             </p>
           )}
         </div>
-        {(action || secondaryAction) && (
-          <div className="flex items-center gap-3">
-            {action && (
-              <Button variant={action.variant || 'default'} onClick={action.onClick} size={isSm ? 'sm' : 'default'}>
-                {action.label}
-              </Button>
-            )}
-            {secondaryAction && (
-              <Button
-                variant={secondaryAction.variant || 'outline'}
-                onClick={secondaryAction.onClick}
-                size={isSm ? 'sm' : 'default'}
-              >
-                {secondaryAction.label}
-              </Button>
-            )}
-          </div>
+        {action && (
+          <Button variant={action.variant || 'default'} onClick={action.onClick} size={isSm ? 'sm' : 'default'}>
+            {action.label}
+          </Button>
         )}
       </CardContent>
     </Card>

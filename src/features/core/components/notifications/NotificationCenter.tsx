@@ -18,11 +18,6 @@ import { useUserRole } from '@/hooks/useUserRole'
 import { EmptyState } from '@/components/ui/empty-state'
 import { formatRelativeTime } from '@/lib/format'
 
-interface NotificationCenterProps {
-  align?: 'start' | 'center' | 'end'
-  side?: 'top' | 'right' | 'bottom' | 'left'
-}
-
 const getNotificationIcon = (type: NotificationType) => {
   switch (type) {
     case 'visit_reminder':
@@ -43,10 +38,7 @@ const getNotificationIcon = (type: NotificationType) => {
   }
 }
 
-const NotificationCenter: React.FC<NotificationCenterProps> = ({
-  align = 'end',
-  side = 'bottom',
-}) => {
+const NotificationCenter: React.FC = () => {
   const {
     notifications,
     unreadCount,
@@ -74,7 +66,7 @@ const NotificationCenter: React.FC<NotificationCenterProps> = ({
           )}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align={align} side={side} className="w-[min(24rem,calc(100vw-2rem))]">
+      <DropdownMenuContent align="end" side="bottom" className="w-[min(24rem,calc(100vw-2rem))]">
         <div className="flex items-center justify-between p-4">
           <DropdownMenuLabel className="text-lg font-semibold">
             Notifications

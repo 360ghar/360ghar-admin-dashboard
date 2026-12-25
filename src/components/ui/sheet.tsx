@@ -9,8 +9,6 @@ const Sheet = SheetPrimitive.Root
 
 const SheetTrigger = SheetPrimitive.Trigger
 
-const SheetClose = SheetPrimitive.Close
-
 const SheetPortal = SheetPrimitive.Portal
 
 const SheetOverlay = React.forwardRef<
@@ -49,17 +47,15 @@ const sheetVariants = cva(
 
 interface SheetContentProps
   extends React.ComponentPropsWithoutRef<typeof SheetPrimitive.Content>,
-    VariantProps<typeof sheetVariants> {
-  /** Enable swipe-to-dismiss gesture. Defaults to true on mobile. */
-  swipeToClose?: boolean
-  /** Threshold in pixels to trigger close. Default: 100 */
-  swipeThreshold?: number
-}
+    VariantProps<typeof sheetVariants> {}
+
+/** Drag distance in pixels that closes the sheet. */
+const SWIPE_THRESHOLD = 100
 
 const SheetContent = React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Content>,
   SheetContentProps
->(({ side = "right", className, children, swipeToClose = true, swipeThreshold = 100, ...props }, ref) => {
+>(({ side = "right", className, children, ...props }, ref) => {
   const x = useMotionValue(0)
   const y = useMotionValue(0)
   const internalRef = React.useRef<React.ElementRef<typeof SheetPrimitive.Content> | null>(null)
@@ -81,7 +77,7 @@ const SheetContent = React.forwardRef<
 
   const opacity = useTransform(
     side === 'bottom' ? y : x,
-    (value) => getOpacity(value, swipeThreshold)
+    (value) => getOpacity(value, SWIPE_THRESHOLD)
   )
 
   // Get the close function from Radix context
@@ -90,10 +86,10 @@ const SheetContent = React.forwardRef<
     info: PanInfo
   ) => {
     const shouldClose =
-      (side === 'left' && info.offset.x < -swipeThreshold) ||
-      (side === 'right' && info.offset.x > swipeThreshold) ||
-      (side === 'bottom' && info.offset.y > swipeThreshold) ||
-      (side === 'top' && info.offset.y < -swipeThreshold)
+      (side === 'left' && info.offset.x < -SWIPE_THRESHOLD) ||
+      (side === 'right' && info.offset.x > SWIPE_THRESHOLD) ||
+      (side === 'bottom' && info.offset.y > SWIPE_THRESHOLD) ||
+      (side === 'top' && info.offset.y < -SWIPE_THRESHOLD)
 
     if (shouldClose) {
       // Scope query to this sheet's own content to avoid closing the wrong sheet
@@ -147,43 +143,33 @@ const SheetContent = React.forwardRef<
           Close
         </SheetPrimitive.Close>
 
-        {swipeToClose ? (
-          <motion.div
-            className="h-full w-full"
-            drag={getDragDirection()}
-            dragConstraints={getDragConstraints()}
-            dragElastic={0.2}
-            onDragEnd={handleDragEnd}
-            style={{
-              x: side === 'left' || side === 'right' ? x : 0,
-              y: side === 'top' || side === 'bottom' ? y : 0,
-              opacity
-            }}
-          >
-            {/* Swipe indicator for bottom sheets */}
-            {side === 'bottom' && (
-              <div className="flex justify-center pb-2 pt-1">
-                <div className="h-1.5 w-12 rounded-full bg-muted-foreground/30" />
-              </div>
-            )}
+        <motion.div
+          className="h-full w-full"
+          drag={getDragDirection()}
+          dragConstraints={getDragConstraints()}
+          dragElastic={0.2}
+          onDragEnd={handleDragEnd}
+          style={{
+            x: side === 'left' || side === 'right' ? x : 0,
+            y: side === 'top' || side === 'bottom' ? y : 0,
+            opacity
+          }}
+        >
+          {/* Swipe indicator for bottom sheets */}
+          {side === 'bottom' && (
+            <div className="flex justify-center pb-2 pt-1">
+              <div className="h-1.5 w-12 rounded-full bg-muted-foreground/30" />
+            </div>
+          )}
 
-            {/* Visible close button */}
-            <SheetPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary z-10">
-              <Cross2Icon className="h-4 w-4" />
-              <span className="sr-only">Close</span>
-            </SheetPrimitive.Close>
+          {/* Visible close button */}
+          <SheetPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary z-10">
+            <Cross2Icon className="h-4 w-4" />
+            <span className="sr-only">Close</span>
+          </SheetPrimitive.Close>
 
-            {children}
-          </motion.div>
-        ) : (
-          <>
-            <SheetPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary">
-              <Cross2Icon className="h-4 w-4" />
-              <span className="sr-only">Close</span>
-            </SheetPrimitive.Close>
-            {children}
-          </>
-        )}
+          {children}
+        </motion.div>
       </SheetPrimitive.Content>
     </SheetPortal>
   )
@@ -247,7 +233,6 @@ export {
   SheetPortal,
   SheetOverlay,
   SheetTrigger,
-  SheetClose,
   SheetContent,
   SheetHeader,
   SheetFooter,

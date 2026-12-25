@@ -20,7 +20,6 @@ interface PmPropertyPickerProps {
   enabled: boolean
   /** Adds a first row that clears the choice, for an optional property. */
   clearLabel?: string
-  placeholder?: string
 }
 
 type TriggerProps = Omit<ComponentPropsWithoutRef<typeof Button>, keyof PmPropertyPickerProps | 'children' | 'onSelect'>
@@ -35,7 +34,6 @@ export const PmPropertyPicker = forwardRef<HTMLButtonElement, PmPropertyPickerPr
   onSelect,
   enabled,
   clearLabel,
-  placeholder = 'Select property…',
   ...triggerProps
 }, ref) {
   const [open, setOpen] = useState(false)
@@ -60,7 +58,7 @@ export const PmPropertyPicker = forwardRef<HTMLButtonElement, PmPropertyPickerPr
       <PopoverTrigger asChild>
         <Button {...triggerProps} ref={ref} type="button" variant="outline" role="combobox" aria-expanded={open} aria-label="Property" className="w-full justify-between font-normal">
           <span className="truncate">
-            {selected ? `#${selected.id} • ${selected.title}` : (clearLabel ?? placeholder)}
+            {selected ? `#${selected.id} • ${selected.title}` : (clearLabel ?? 'Select property…')}
           </span>
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>

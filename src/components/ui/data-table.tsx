@@ -9,30 +9,19 @@ import {
 import {
   flexRender,
   getCoreRowModel,
-  getSortedRowModel,
   useReactTable,
   type ColumnDef,
-  type SortingState,
   type SortDirection,
 } from "@tanstack/react-table"
-import { LoadingState } from './loading-state'
-import { ErrorState } from './error-state'
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
 import { ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[]
   data: TData[]
-  isLoading?: boolean
-  error?: unknown
-  onRetry?: () => void
-  emptyState?: ReactNode
-  tableRows?: number
   /** Bound the scroll container and keep column headers visible. */
   maxHeightClassName?: string
-  /** Enable client-side column sorting. Default: false. */
-  enableSorting?: boolean
 }
 
 /** Render a sortable column header with direction indicator. */
@@ -54,40 +43,13 @@ export function SortableHeader({ column, children, className }: { column: { togg
 export function DataTable<TData, TValue>({
   columns,
   data,
-  isLoading,
-  error,
-  onRetry,
-  emptyState,
-  tableRows = 5,
   maxHeightClassName,
-  enableSorting = false,
 }: DataTableProps<TData, TValue>) {
-  const [sorting, setSorting] = useState<SortingState>([])
   const table = useReactTable({
     data,
     columns,
     getCoreRowModel: getCoreRowModel(),
-    ...(enableSorting
-      ? {
-          state: { sorting },
-          onSortingChange: setSorting,
-          getSortedRowModel: getSortedRowModel(),
-          enableSortingRemoval: true,
-        }
-      : {}),
   })
-
-  if (isLoading) {
-    return (
-      <LoadingState type="table" rows={tableRows} columns={columns.length} />
-    )
-  }
-
-  if (error) {
-    return <ErrorState error={error} onRetry={onRetry} />
-  }
-
-  if (!data.length && emptyState != null) return emptyState
 
   return (
     <div className="rounded-cohere-md border border-cohere-card-border bg-card/40 backdrop-blur-sm">
@@ -97,10 +59,7 @@ export function DataTable<TData, TValue>({
             <TableRow key={headerGroup.id}>
               {headerGroup.headers.map((header) => {
                 return (
-                  <TableHead key={header.id} aria-sort={enableSorting && header.column.getCanSort()
-                    ? header.column.getIsSorted() === 'asc' ? 'ascending'
-                      : header.column.getIsSorted() === 'desc' ? 'descending' : 'none'
-                    : undefined}>
+                  <TableHead key={header.id}>
                     {header.isPlaceholder
                       ? null
                       : flexRender(

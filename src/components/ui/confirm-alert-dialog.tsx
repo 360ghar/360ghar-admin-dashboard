@@ -16,7 +16,6 @@ interface ConfirmAlertDialogProps {
   title: string
   description: string
   confirmLabel?: string
-  cancelLabel?: string
   onConfirm: () => void | Promise<void>
   variant?: 'default' | 'destructive'
   children?: (openDialog: () => void) => React.ReactNode
@@ -28,7 +27,6 @@ const ConfirmAlertDialog: React.FC<ConfirmAlertDialogProps> = ({
   title,
   description,
   confirmLabel = 'Confirm',
-  cancelLabel = 'Cancel',
   onConfirm,
   variant = 'default',
   children,
@@ -83,7 +81,7 @@ const ConfirmAlertDialog: React.FC<ConfirmAlertDialogProps> = ({
           </AlertDialogHeader>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>{cancelLabel}</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={(event) => { void handleConfirm(event) }}
               disabled={pending}

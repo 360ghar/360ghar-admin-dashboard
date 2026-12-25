@@ -19,14 +19,12 @@ interface CompleteVisitDialogProps {
   visit: Visit | null
   open: boolean
   onOpenChange: (open: boolean) => void
-  onSuccess?: () => void
 }
 
 const CompleteVisitDialog: React.FC<CompleteVisitDialogProps> = ({
   visit,
   open,
   onOpenChange,
-  onSuccess,
 }) => {
   const { toast } = useToast()
   const completeForm = useForm<CompleteVisitFormData>({
@@ -44,7 +42,6 @@ const CompleteVisitDialog: React.FC<CompleteVisitDialogProps> = ({
       toast({ title: 'Visit Completed', description: 'Visit has been marked as completed.' })
       onOpenChange(false)
       completeForm.reset()
-      onSuccess?.()
     } catch (error) {
       applyServerValidation(error, completeForm.setError)
       toast({

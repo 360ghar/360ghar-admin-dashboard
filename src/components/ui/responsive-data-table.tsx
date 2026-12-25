@@ -21,12 +21,12 @@ import { Card } from './card'
 import { ViewToggle, useViewMode, type ViewMode } from './view-toggle'
 import { useIsMobile } from '@/hooks/useMediaQuery'
 import { cn } from '@/lib/utils'
-import { LoadingState } from './loading-state'
-import { ErrorState } from './error-state'
 import { Button } from './button'
 import { ArrowDown, ArrowUp, Settings2 } from 'lucide-react'
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuLabel, DropdownMenuTrigger } from './dropdown-menu'
 import { useColumnVisibilityPreference } from '@/hooks/useColumnVisibilityPreference'
+
+const NO_SELECTION: RowSelectionState = {}
 
 interface ResponsiveDataTableProps<TData, TValue> {
   /** Column definitions for table view */
@@ -35,37 +35,19 @@ interface ResponsiveDataTableProps<TData, TValue> {
   data: TData[]
   /** Custom card renderer for mobile view. If not provided, a default card layout is used. */
   mobileCardRender?: (row: TData, index: number) => React.ReactNode
-  /** Force a specific view mode. 'auto' uses mobile detection. */
-  mobileView?: ViewMode | 'auto'
-  /** Show view toggle button */
-  enableViewToggle?: boolean
   /** Storage key for persisting view preference */
   viewStorageKey?: string
   /** Offer account-scoped column visibility controls when viewStorageKey is scoped. */
   enableColumnVisibility?: boolean
-  /** Empty state message */
-  emptyMessage?: string
-  /** Additional class name for container */
-  className?: string
   /** Callback when a row is clicked */
   onRowClick?: (row: TData) => void
-  /** Show loading skeleton instead of data */
-  isLoading?: boolean
-  /** Error object to show error state */
-  error?: unknown
-  /** Retry callback for error state */
-  onRetry?: () => void
-  /** Number of skeleton rows when loading */
-  tableRows?: number
   /** Enable client-side column sorting. Default: false. */
   enableSorting?: boolean
   /** Enable row selection via TanStack Table. Parent must add a checkbox column. */
   enableRowSelection?: boolean
-  /** Called with the selected rows' original data whenever selection changes. */
-  onSelectionChange?: (selectedRows: TData[]) => void
   /** Stable row ID accessor for row selection. Uses an `id` field, then index, if omitted. */
   getRowId?: (row: TData, index: number) => string
-  /** Controlled checkbox state. Pair with `onRowSelectionChange` to clear selection from a parent. */
+  /** Checkbox state, held by the parent. Pair with `onRowSelectionChange`. */
   rowSelection?: RowSelectionState
   onRowSelectionChange?: OnChangeFn<RowSelectionState>
 }
@@ -74,22 +56,13 @@ export function ResponsiveDataTable<TData, TValue>({
   columns,
   data,
   mobileCardRender,
-  mobileView = 'auto',
-  enableViewToggle = true,
   viewStorageKey = 'data-table',
   enableColumnVisibility = false,
-  emptyMessage = 'No results.',
-  className,
   onRowClick,
-  isLoading,
-  error,
-  onRetry,
-  tableRows = 5,
   enableSorting = false,
   enableRowSelection = false,
-  onSelectionChange,
   getRowId,
-  rowSelection: controlledRowSelection,
+  rowSelection = NO_SELECTION,
   onRowSelectionChange,
 }: ResponsiveDataTableProps<TData, TValue>) {
   const isMobile = useIsMobile()
@@ -99,8 +72,6 @@ export function ResponsiveDataTable<TData, TValue>({
     ? { ...savedVisibility, actions: true, select: true }
     : {}, [enableColumnVisibility, savedVisibility])
   const [sorting, setSorting] = React.useState<SortingState>([])
-  const [internalRowSelection, setInternalRowSelection] = React.useState<RowSelectionState>({})
-  const rowSelection = controlledRowSelection ?? internalRowSelection
   const defaultGetRowId = React.useCallback((row: TData, index: number) => {
     if (row && typeof row === 'object' && 'id' in row && (typeof row.id === 'string' || typeof row.id === 'number')) {
       return String(row.id)
@@ -108,52 +79,9 @@ export function ResponsiveDataTable<TData, TValue>({
     return String(index)
   }, [])
   const rowId = getRowId ?? defaultGetRowId
-  const updateRowSelection = React.useCallback<OnChangeFn<RowSelectionState>>(
-    (updater) => {
-      if (controlledRowSelection !== undefined) {
-        onRowSelectionChange?.(updater)
-      } else {
-        setInternalRowSelection(updater)
-      }
-    },
-    [controlledRowSelection, onRowSelectionChange],
-  )
 
-  // A selected row may leave the current page after filtering or pagination.
-  // Report only rows in the current data set, using the same IDs as TanStack.
-  const selectedRows = React.useMemo(() => data.filter((row, index) =>
-    rowSelection[rowId(row, index)]
-  ), [data, rowId, rowSelection])
-  const selectionIds = React.useMemo(() => data.flatMap((row, index) =>
-    rowSelection[rowId(row, index)]
-      ? [rowId(row, index)]
-      : []
-  ).join('\u0000'), [data, rowId, rowSelection])
-  const lastReportedSelection = React.useRef<string | null>(null)
-
-  React.useEffect(() => {
-    if (!enableRowSelection || !onSelectionChange || lastReportedSelection.current === selectionIds) return
-    lastReportedSelection.current = selectionIds
-    onSelectionChange(selectedRows)
-  }, [enableRowSelection, onSelectionChange, selectedRows, selectionIds])
-
-  React.useEffect(() => {
-    if (!enableRowSelection || controlledRowSelection !== undefined) return
-    const ids = new Set(data.map((row, index) => rowId(row, index)))
-    setInternalRowSelection((previous) => {
-      const retained = Object.fromEntries(Object.entries(previous).filter(([id]) => ids.has(id)))
-      return Object.keys(retained).length === Object.keys(previous).length ? previous : retained
-    })
-  }, [controlledRowSelection, data, enableRowSelection, rowId])
-
-  // Determine current view mode
-  const currentView: ViewMode = React.useMemo(() => {
-    if (mobileView === 'auto') {
-      // On mobile, prefer cards; on desktop, use stored preference
-      return isMobile ? 'cards' : storedView
-    }
-    return mobileView
-  }, [mobileView, isMobile, storedView])
+  // On mobile, prefer cards; on desktop, use stored preference
+  const currentView: ViewMode = isMobile ? 'cards' : storedView
 
   const table = useReactTable({
     data,
@@ -172,7 +100,7 @@ export function ResponsiveDataTable<TData, TValue>({
     ...(enableRowSelection
       ? {
           enableRowSelection: true,
-          onRowSelectionChange: updateRowSelection,
+          onRowSelectionChange,
         }
       : {}),
   })
@@ -180,14 +108,6 @@ export function ResponsiveDataTable<TData, TValue>({
   const hideableColumns = enableColumnVisibility
     ? table.getAllLeafColumns().filter((column) => column.getCanHide() && column.id !== 'actions' && column.id !== 'select')
     : []
-
-  if (isLoading) {
-    return <LoadingState type="table" rows={tableRows} columns={columns.length} className={className} />
-  }
-
-  if (error) {
-    return <ErrorState error={error} onRetry={onRetry} className={className} />
-  }
 
   // Render table view
   const renderTable = () => (
@@ -237,7 +157,7 @@ export function ResponsiveDataTable<TData, TValue>({
           ) : (
             <TableRow>
               <TableCell colSpan={columns.length} className="h-24 text-center">
-                {emptyMessage}
+                No results.
               </TableCell>
             </TableRow>
           )}
@@ -295,7 +215,7 @@ export function ResponsiveDataTable<TData, TValue>({
           ))
         ) : (
           <Card className="p-6 text-center text-muted-foreground">
-            {emptyMessage}
+            No results.
           </Card>
         )}
       </div>
@@ -303,9 +223,9 @@ export function ResponsiveDataTable<TData, TValue>({
   }
 
   return (
-    <div className={cn('space-y-4', className)}>
-      {/* View toggle - only show on desktop when enabled */}
-      {((enableViewToggle && !isMobile) || enableSorting || (enableColumnVisibility && !isMobile)) && (
+    <div className="space-y-4">
+      {/* View toggle - only show on desktop */}
+      {(!isMobile || enableSorting) && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           {enableSorting && <span className="text-xs text-muted-foreground">Column sorting applies to this page.</span>}
           {enableSorting && currentView === 'cards' && sortableColumns.length > 0 && (
@@ -354,7 +274,7 @@ export function ResponsiveDataTable<TData, TValue>({
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
-            {enableViewToggle && !isMobile && (
+            {!isMobile && (
               <ViewToggle view={storedView} onChange={setStoredView} />
             )}
           </div>

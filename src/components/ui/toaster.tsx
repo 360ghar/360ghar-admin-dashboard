@@ -16,7 +16,6 @@ interface ToasterToast extends Omit<ToastProps, 'title'> {
   id: string
   title?: ReactNode
   description?: ReactNode
-  action?: ReactNode
 }
 
 export function Toaster() {
@@ -24,7 +23,7 @@ export function Toaster() {
 
   return (
     <ToastProvider>
-      {toasts.map(function ({ id, title, description, action, ...props }: ToasterToast) {
+      {toasts.map(function ({ id, title, description, ...props }: ToasterToast) {
         return (
           <Toast key={id} {...props}>
             <div className="grid gap-1">
@@ -33,7 +32,6 @@ export function Toaster() {
                 <ToastDescription>{description}</ToastDescription>
               )}
             </div>
-            {action}
             <ToastClose />
           </Toast>
         )

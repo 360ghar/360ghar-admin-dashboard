@@ -12,7 +12,6 @@ L.Marker.prototype.options.icon = DefaultIcon
 type Props = {
   value?: { lat: number; lng: number } | null
   onChange?: (v: { lat: number; lng: number }) => void
-  height?: number
 }
 
 function ClickHandler({ onSelect }: { onSelect: (lat: number, lng: number) => void }) {
@@ -24,7 +23,7 @@ function ClickHandler({ onSelect }: { onSelect: (lat: number, lng: number) => vo
   return null
 }
 
-const LocationPicker = ({ value, onChange, height = 300 }: Props) => {
+const LocationPicker = ({ value, onChange }: Props) => {
   const [pos, setPos] = useState<{ lat: number; lng: number } | null>(value || null)
   useEffect(() => setPos(value || null), [value])
 
@@ -37,7 +36,7 @@ const LocationPicker = ({ value, onChange, height = 300 }: Props) => {
   }
 
   return (
-    <div className="overflow-hidden rounded-cohere-md border border-cohere-card-border" style={{ height }}>
+    <div className="overflow-hidden rounded-cohere-md border border-cohere-card-border" style={{ height: 300 }}>
       <MapContainer center={[center.lat, center.lng]} zoom={12} style={{ height: '100%', width: '100%' }}>
         <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap contributors" />
         <ClickHandler onSelect={onSelect} />

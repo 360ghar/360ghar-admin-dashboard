@@ -14,20 +14,18 @@ export interface StatCardProps {
   isLoading?: boolean
   /** When set, the whole card links here. */
   to?: string
-  className?: string
   /** Formats a numeric `value` after the count-up (currency/percent). Ignored for strings. */
   formatValue?: (n: number) => string
 }
 
 const VALUE_CLASSES = 'text-2xl font-semibold tracking-tight tabular-nums'
 
-export function StatCard({ title, value, icon: Icon, hint, isLoading = false, to, className, formatValue }: StatCardProps) {
+export function StatCard({ title, value, icon: Icon, hint, isLoading = false, to, formatValue }: StatCardProps) {
   const card = (
     <Card
       className={cn(
         'h-full rounded-cohere-md border-cohere-card-border card-glow transition-colors',
         to && 'hover:border-cohere-hairline hover:bg-muted/40',
-        className,
       )}
     >
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">

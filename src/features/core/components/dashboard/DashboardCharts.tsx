@@ -38,14 +38,13 @@ interface PropertyStatusCardProps {
   isLoading: boolean
   isError: boolean
   onRetry: () => void
-  className?: string
 }
 
-export function PropertyStatusCard({ data, total, isLoading, isError, onRetry, className }: PropertyStatusCardProps) {
+export function PropertyStatusCard({ data, total, isLoading, isError, onRetry }: PropertyStatusCardProps) {
   const slices = data.filter((slice): slice is PropertyStatusSlice & { count: number } => slice.count !== null && slice.count > 0)
 
   return (
-    <Card className={cn('rounded-cohere-md border-cohere-card-border card-glow', className)}>
+    <Card className="rounded-cohere-md border-cohere-card-border card-glow">
       <CardHeader>
         <CardTitle className="text-lg">Properties by Status</CardTitle>
       </CardHeader>

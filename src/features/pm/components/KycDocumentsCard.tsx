@@ -7,7 +7,6 @@ import { ErrorState } from "@/components/ui/error-state";
 
 interface KycDocumentsCardProps {
   kycDocs: {
-    isLoading: boolean;
     isFetching: boolean;
     isError?: boolean;
     error?: unknown;

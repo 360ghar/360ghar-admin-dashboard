@@ -19,14 +19,12 @@ import { getErrorMessage } from "@/lib/errors";
 interface DecisionAlertDialogProps {
   applicationId: number;
   applicantName: string | undefined;
-  onDecided?: () => void;
   renderTrigger: (props: { openApprove: () => void; openReject: () => void; isLoading: boolean }) => ReactNode;
 }
 
 export function DecisionAlertDialog({
   applicationId,
   applicantName,
-  onDecided,
   renderTrigger,
 }: DecisionAlertDialogProps) {
   const { toast } = useToast();
@@ -48,7 +46,6 @@ export function DecisionAlertDialog({
         title: confirmDialog.type === "approve" ? "Approved" : "Rejected",
         description: `Application ${decision}.`,
       });
-      onDecided?.();
       setConfirmDialog({ open: false, type: "approve" });
       setNotes("");
     } catch (e: unknown) {
@@ -58,7 +55,7 @@ export function DecisionAlertDialog({
         variant: "destructive",
       });
     }
-  }, [applicationId, confirmDialog.type, decide, notes, onDecided, toast]);
+  }, [applicationId, confirmDialog.type, decide, notes, toast]);
 
   const openApprove = () => setConfirmDialog({ open: true, type: "approve" });
   const openReject = () => setConfirmDialog({ open: true, type: "reject" });
