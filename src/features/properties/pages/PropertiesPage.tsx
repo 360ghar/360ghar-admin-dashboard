@@ -34,7 +34,7 @@ const PropertiesPage = ({ mode }: Props) => {
   if (mode === 'view') {
     const id = parseRouteId(params.id)
     if (id == null) return <Navigate to="/properties" replace />
-    return <div className="space-y-5"><Detail view="property" id={id} /><PropertyDetail id={id} /></div>
+    return <div className="space-y-5"><PropertyDetail id={id} /><Detail view="property" id={id} /></div>
   }
 
   return (

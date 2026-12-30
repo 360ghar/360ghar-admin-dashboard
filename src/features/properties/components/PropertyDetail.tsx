@@ -6,7 +6,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { PropertyStatusBadge } from './PropertyStatusBadge'
 import { formatCurrency, formatDate, formatDateTime } from '@/lib/format'
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Link, useNavigate } from 'react-router-dom'
@@ -57,7 +57,6 @@ const PropertyDetail = ({ id }: { id: number }) => {
     <div className="space-y-6">
       <PageHeader
         title={data?.title || 'Property Details'}
-        description="View complete information"
         icon={Building2}
         breadcrumbs={[
           { label: 'Properties', to: '/properties' },
@@ -77,7 +76,7 @@ const PropertyDetail = ({ id }: { id: number }) => {
               onConfirm={doDelete}
             >
               {(openDialog) => (
-                <Button variant="destructive" size="sm" onClick={openDialog} disabled={delState.isLoading}>
+                <Button variant="outline" size="sm" className="rounded-cohere-pill" onClick={openDialog} disabled={delState.isLoading}>
                   {delState.isLoading ? 'Deleting…' : 'Delete'}
                 </Button>
               )}
@@ -88,13 +87,7 @@ const PropertyDetail = ({ id }: { id: number }) => {
 
       <FadeContent container="#main-content" threshold={0} duration={600}>
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-3">
-              <span>{data?.title || 'Property'}</span>
-              {data?.status && <PropertyStatusBadge status={data.status} />}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-8">
+          <CardContent className="space-y-8 pt-6">
             {/* Hero */}
             {data?.main_image_url && (
               <div className="mx-auto max-w-xl">

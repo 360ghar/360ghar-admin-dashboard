@@ -84,7 +84,7 @@ export function PageHeader({
               </div>
             )}
             {prefersReducedMotion ? (
-              <h1 className={cn(TITLE_CLASSES, 'truncate')}>{title}</h1>
+              <h1 className={cn(TITLE_CLASSES, 'min-w-0 break-words')}>{title}</h1>
             ) : (
               <SplitText
                 text={title}

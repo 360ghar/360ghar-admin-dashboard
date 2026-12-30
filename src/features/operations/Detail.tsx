@@ -16,12 +16,19 @@ export function Detail({ view, id, standalone = false }: { view: string; id: num
     <section className={panel + ' text-sm'}>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-            {p ? 'Customer journey' : l ? 'Property 360°' : w?.category + ' · #' + id}
-          </p>
-          <h2 className="mt-1 text-xl font-semibold">
-            {p ? p.full_name || 'Customer #' + id : l ? l.title : w?.title}
-          </h2>
+          {standalone ? (
+            <>
+              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                {p ? 'Customer journey' : l ? 'Property 360°' : w?.category + ' · #' + id}
+              </p>
+              <h2 className="mt-1 text-xl font-semibold">
+                {p ? p.full_name || 'Customer #' + id : l ? l.title : w?.title}
+              </h2>
+            </>
+          ) : (
+            // Inside a record page, the page title already names the person or the listing.
+            <h2 className="text-lg font-semibold">{p ? 'Customer journey' : 'Property 360°'}</h2>
+          )}
         </div>
         <div className={actions}>
           {standalone && <Link to={url(p ? 'people' : l ? 'properties' : 'inbox')}>Back to list</Link>}
