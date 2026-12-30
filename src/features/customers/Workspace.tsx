@@ -128,7 +128,7 @@ function CustomerTable({ cols, ...selection }: Selection & { cols: string[] }) {
       cell: ({ row }) => {
         const value = columns[name](row.original)
         return (
-          <div className="max-w-64 truncate" title={value ?? ''}>
+          <div className="line-clamp-2 max-w-64" title={value ?? ''}>
             {value ?? '—'}
           </div>
         )
@@ -435,7 +435,7 @@ export default function Workspace() {
         {views.map((v) => (
           <Link
             key={v}
-            className="text-sm px-4 py-2 rounded-md aria-current:bg-primary/15 aria-current:text-primary hover:bg-muted"
+            className="text-sm px-4 py-2 rounded-md aria-[current=page]:bg-primary/15 aria-[current=page]:text-primary hover:bg-muted"
             aria-current={view === v ? 'page' : undefined}
             to={'/crm?view=' + v}
           >
