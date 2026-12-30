@@ -85,3 +85,18 @@ it('names the actions row of a card when the table header of that column is empt
   expect(screen.getByText('Actions:')).toBeInTheDocument()
   expect(screen.queryByText(':')).not.toBeInTheDocument()
 })
+
+it('does not render its rows again while the page above it changes', () => {
+  localStorage.clear()
+  const cell = vi.fn(() => 'Oak House')
+  const columns: ColumnDef<RecordRow>[] = [{ id: 'name', header: 'Name', cell }]
+  const Page = () => {
+    const [search, setSearch] = useState('')
+    return <><input value={search} onChange={(event) => setSearch(event.target.value)} /><ResponsiveDataTable columns={columns} data={rows} /></>
+  }
+  render(<Page />)
+  const before = cell.mock.calls.length
+  expect(before).toBeGreaterThan(0)
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'oak' } })
+  expect(cell).toHaveBeenCalledTimes(before)
+})

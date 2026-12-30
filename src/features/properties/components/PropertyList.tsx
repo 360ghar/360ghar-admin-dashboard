@@ -126,6 +126,18 @@ const PropertyList = () => {
     [handleSetStatus]
   )
 
+  const renderCard = useCallback((property: Property) => renderPropertyCard(property, {
+    setConfirmId,
+    selected: Boolean(rowSelection[propertyRowId(property)]),
+    onSelect: (selected) => updateSelection((previous) => {
+      const next = { ...previous }
+      if (selected) next[propertyRowId(property)] = true
+      else delete next[propertyRowId(property)]
+      return next
+    }),
+    onSetStatus: (id, status) => { void handleSetStatus(id, status) },
+  }), [rowSelection, updateSelection, handleSetStatus])
+
   return (
     <div className="space-y-6">
       {/* Search and Filters */}
@@ -215,17 +227,7 @@ const PropertyList = () => {
                 data={data.items}
                 enableColumnVisibility
                 viewStorageKey={user?.supabase_user_id ? scopedStorageKey('properties-view', user.supabase_user_id) : 'properties-view-anonymous'}
-                mobileCardRender={(property) => renderPropertyCard(property, {
-                  setConfirmId,
-                  selected: Boolean(rowSelection[propertyRowId(property)]),
-                  onSelect: (selected) => updateSelection((previous) => {
-                    const next = { ...previous }
-                    if (selected) next[propertyRowId(property)] = true
-                    else delete next[propertyRowId(property)]
-                    return next
-                  }),
-                  onSetStatus: (id, status) => { void handleSetStatus(id, status) },
-                })}
+                mobileCardRender={renderCard}
                 enableRowSelection
                 getRowId={propertyRowId}
                 rowSelection={rowSelection}

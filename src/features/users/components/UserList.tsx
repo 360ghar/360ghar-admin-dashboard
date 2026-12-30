@@ -28,6 +28,28 @@ import { downloadCsv, csvFilename } from '@/lib/csv'
 import { useIsMobile } from '@/hooks/useMediaQuery'
 import { scopedStorageKey } from '@/lib/storage'
 
+const renderCard = (user: User) => (
+  <Card className="p-4 space-y-3">
+    <div className="flex items-start justify-between gap-2">
+      <div className="min-w-0">
+        <div className="font-medium truncate">{user.full_name || `User #${user.id}`}</div>
+        <div className="text-sm text-muted-foreground truncate">{user.phone || user.email || '—'}</div>
+      </div>
+      <Badge variant={user.is_active ? 'success' : 'secondary'} className="shrink-0">
+        {user.is_active ? 'Active' : 'Inactive'}
+      </Badge>
+    </div>
+    <div className="text-xs text-muted-foreground">
+      Agent: {user.agent?.name ?? '—'}
+    </div>
+    <div className="flex justify-end">
+      <Button variant="outline" size="sm" asChild>
+        <Link to={`/users/${user.id}`}>View</Link>
+      </Button>
+    </div>
+  </Card>
+)
+
 const UserList = () => {
   const { user: me, role } = useUserRole()
   const isMobile = useIsMobile()
@@ -148,28 +170,6 @@ const UserList = () => {
         </Select>
       </FilterSection>
     </>
-  )
-
-  const renderCard = (user: User) => (
-    <Card className="p-4 space-y-3">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <div className="font-medium truncate">{user.full_name || `User #${user.id}`}</div>
-          <div className="text-sm text-muted-foreground truncate">{user.phone || user.email || '—'}</div>
-        </div>
-        <Badge variant={user.is_active ? 'success' : 'secondary'} className="shrink-0">
-          {user.is_active ? 'Active' : 'Inactive'}
-        </Badge>
-      </div>
-      <div className="text-xs text-muted-foreground">
-        Agent: {user.agent?.name ?? '—'}
-      </div>
-      <div className="flex justify-end">
-        <Button variant="outline" size="sm" asChild>
-          <Link to={`/users/${user.id}`}>View</Link>
-        </Button>
-      </div>
-    </Card>
   )
 
   return (

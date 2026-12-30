@@ -52,7 +52,7 @@ interface ResponsiveDataTableProps<TData, TValue> {
   onRowSelectionChange?: OnChangeFn<RowSelectionState>
 }
 
-export function ResponsiveDataTable<TData, TValue>({
+function ResponsiveDataTableInner<TData, TValue>({
   columns,
   data,
   mobileCardRender,
@@ -286,3 +286,6 @@ export function ResponsiveDataTable<TData, TValue>({
     </div>
   )
 }
+
+/** Typing in a filter above the table renders the page on every key. The rows render again only when their own props change. */
+export const ResponsiveDataTable = React.memo(ResponsiveDataTableInner) as typeof ResponsiveDataTableInner

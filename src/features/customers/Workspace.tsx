@@ -2,7 +2,7 @@ import { pageOffset } from './pagination'
 import { DataTable } from '@/components/ui/data-table'
 import type { ColumnDef } from '@tanstack/react-table'
 import { Leads } from './Leads'
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
@@ -163,7 +163,7 @@ function Directory({
   const { state } = useLocation() as { state?: { customerSearch?: string } }
   // Keep personal search terms out of shared links and request logs.
   const term = state?.customerSearch ?? params.get('q') ?? ''
-  const [search, type] = useState(term)
+  const searchBox = useRef<HTMLInputElement>(null) // Not in state: every key would render the whole table.
   const [name, rename] = useState('')
   const get = (k: string) => (k === 'q' ? term : params.get(k) || '')
   const offset = pageOffset(get('offset'))
@@ -202,7 +202,6 @@ function Directory({
     const restored = next.get('q') ?? ''
     next.delete('q')
     set(next, { state: { customerSearch: restored } })
-    type(restored)
     choose([])
   }
   return (
@@ -210,7 +209,7 @@ function Directory({
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          update('q', search.trim())
+          update('q', searchBox.current?.value.trim() ?? '')
         }}
         className="flex flex-wrap gap-2"
       >
@@ -219,8 +218,8 @@ function Directory({
           maxLength={100}
           aria-label="Search customers"
           className={field + ' flex-1 min-w-48'}
-          value={search}
-          onChange={(e) => type(e.target.value)}
+          ref={searchBox}
+          defaultValue={term}
           placeholder="Name, ID, tag, source or city"
         />
         <Button variant="secondary">Search</Button>
@@ -369,10 +368,7 @@ function Directory({
           key={k}
           size="sm"
           variant="outline"
-          onClick={() => {
-            update(k, '')
-            if (k === 'q') type('')
-          }}
+          onClick={() => update(k, '')}
         >
           {k} · {get(k)} ×
         </Button>

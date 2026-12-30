@@ -33,6 +33,32 @@ const allowedFilterValues = {
   status: ['', ...VISIT_STATUSES],
 }
 
+const renderCard = (visit: Visit) => (
+  <Card className="p-4 space-y-3">
+    <div className="flex items-start justify-between gap-2">
+      <div className="min-w-0">
+        <div className="font-medium truncate">
+          {visit.property?.title ?? `Property #${visit.property_id}`}
+        </div>
+        <div className="text-sm text-muted-foreground truncate">
+          {visitorName(visit)}
+        </div>
+      </div>
+      <Badge variant={getVisitStatusColor(visit.status)} className="shrink-0">
+        {visit.status ? getVisitStatusLabel(visit.status) : 'unknown'}
+      </Badge>
+    </div>
+    <div className="text-xs text-muted-foreground">
+      {visit.scheduled_date ? formatDateTime(visit.scheduled_date) : '—'}
+    </div>
+    <div className="flex justify-end">
+      <Button variant="outline" size="sm" asChild>
+        <Link to={`/visits/${visit.id}`}>View</Link>
+      </Button>
+    </div>
+  </Card>
+)
+
 const VisitList = () => {
   const { user: me, role } = useUserRole()
   const isMobile = useIsMobile()
@@ -128,32 +154,6 @@ const VisitList = () => {
       ),
     },
   ], [])
-
-  const renderCard = (visit: Visit) => (
-    <Card className="p-4 space-y-3">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <div className="font-medium truncate">
-            {visit.property?.title ?? `Property #${visit.property_id}`}
-          </div>
-          <div className="text-sm text-muted-foreground truncate">
-            {visitorName(visit)}
-          </div>
-        </div>
-        <Badge variant={getVisitStatusColor(visit.status)} className="shrink-0">
-          {visit.status ? getVisitStatusLabel(visit.status) : 'unknown'}
-        </Badge>
-      </div>
-      <div className="text-xs text-muted-foreground">
-        {visit.scheduled_date ? formatDateTime(visit.scheduled_date) : '—'}
-      </div>
-      <div className="flex justify-end">
-        <Button variant="outline" size="sm" asChild>
-          <Link to={`/visits/${visit.id}`}>View</Link>
-        </Button>
-      </div>
-    </Card>
-  )
 
   return (
     <Card className="p-4 md:p-6">

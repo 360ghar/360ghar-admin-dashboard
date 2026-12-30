@@ -190,7 +190,6 @@ const BookingList = () => {
             enableRowSelection
             rowSelection={rowSelection}
             onRowSelectionChange={setRowSelection}
-            getRowId={(booking) => String(booking.id)}
             mobileCardRender={renderBookingCard}
             viewStorageKey={accountId ? scopedStorageKey('bookings-table', accountId) : 'bookings-table-anonymous'}
           />
