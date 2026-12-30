@@ -298,6 +298,31 @@ describe('pmApi optimistic updates', () => {
     })
   })
 
+  it('makes a draft lease active and refreshes the lease that it retires', async () => {
+    let activated = false
+    fetchMock.mockImplementation((input: RequestInfo | URL) => {
+      const { path, method } = requestInfo(input)
+      if (path.endsWith('/pm/leases/2/activate') && method === 'POST') {
+        activated = true
+        return jsonResponse({ ...leaseItem, id: 2, status: 'active' })
+      }
+      if (path.endsWith('/pm/leases/1')) return jsonResponse({ ...leaseItem, status: activated ? 'renewed' : 'active' })
+      if (path.endsWith('/pm/leases/2')) return jsonResponse({ ...leaseItem, id: 2, status: activated ? 'active' : 'draft' })
+      return jsonResponse({ detail: 'not found' }, 404)
+    })
+
+    const store = makeStore()
+    await store.dispatch(pmApi.endpoints.getPmLease.initiate(1)).unwrap()
+    await store.dispatch(pmApi.endpoints.getPmLease.initiate(2)).unwrap()
+
+    await store.dispatch(pmApi.endpoints.activatePmLease.initiate(2)).unwrap()
+
+    await vi.waitFor(() => {
+      expect(pmApi.endpoints.getPmLease.select(2)(store.getState()).data?.status).toBe('active')
+      expect(pmApi.endpoints.getPmLease.select(1)(store.getState()).data?.status).toBe('renewed')
+    })
+  })
+
   it('undoes the optimistic termination patch when the mutation fails', async () => {
     fetchMock.mockImplementation((input: RequestInfo | URL) => {
       const { path, method } = requestInfo(input)

@@ -1,6 +1,7 @@
 import { Link, useParams } from "react-router-dom";
 import UploadSignedDialog from "@/features/pm/components/UploadSignedDialog";
 import RenewLeaseDialog from "@/features/pm/components/RenewLeaseDialog";
+import ActivateLeaseDialog from "@/features/pm/components/ActivateLeaseDialog";
 import TerminateLeaseDialog from "@/features/pm/components/TerminateLeaseDialog";
 import { LEASE_STATUSES, RENEWABLE_LEASE_STATUSES, TERMINATABLE_LEASE_STATUSES, getStatusLabel } from "@/features/pm/constants";
 import { useGetPmLeaseQuery } from "@/features/pm/api/pmApi";
@@ -94,7 +95,7 @@ export default function PmLeaseDetailPage() {
           { label: `Lease #${lease.currentData?.id ?? leaseIdNum}` },
         ]}
         actions={
-          <div className="flex items-center gap-2">
+          <>
             {lease.currentData ? <Badge variant="secondary">{getStatusLabel(LEASE_STATUSES, lease.currentData.status)}</Badge> : null}
             {lease.currentData ? (
               <UploadSignedDialog
@@ -106,24 +107,26 @@ export default function PmLeaseDetailPage() {
             {lease.currentData ? (
               <RenewLeaseDialog leaseId={lease.currentData.id} canRenew={canRenew} />
             ) : null}
+            {lease.currentData?.status === "draft" ? (
+              <ActivateLeaseDialog lease={lease.currentData} />
+            ) : null}
             <TerminateLeaseDialog
               leaseId={leaseIdNum}
               tenantName={lease.currentData?.tenant_name ?? undefined}
               canTerminate={canTerminate}
             />
-            {lease.currentData && !canTerminate && lease.currentData.status !== "terminated" ? (
-              <span className="text-xs text-muted-foreground">
-                Only active, expiring-soon, or pending-signature leases can be terminated.
-              </span>
-            ) : null}
-            {lease.currentData && !canRenew ? (
-              <span className="text-xs text-muted-foreground">
-                Only active or expiring-soon leases can be renewed.
-              </span>
-            ) : null}
-          </div>
+          </>
         }
       />
+      {lease.currentData && (!canRenew || !canTerminate) ? (
+        <p className="text-xs text-muted-foreground">
+          {[
+            !canRenew && "Only active or expiring-soon leases can be renewed.",
+            !canTerminate && lease.currentData.status !== "terminated" &&
+              "Only active, expiring-soon, or pending-signature leases can be terminated.",
+          ].filter(Boolean).join(" ")}
+        </p>
+      ) : null}
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">

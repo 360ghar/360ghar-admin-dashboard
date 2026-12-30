@@ -16,6 +16,7 @@ export const {
   useCreatePmLeaseMutation,
   useUploadSignedPmLeaseMutation,
   useRenewPmLeaseMutation,
+  useActivatePmLeaseMutation,
   useTerminatePmLeaseMutation,
   useGenerateRentChargesMutation,
   useListRentChargesQuery,

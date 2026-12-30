@@ -72,6 +72,19 @@ export const pmLeasesApi = pmPropertiesApi.injectEndpoints({
       ],
     }),
 
+    activatePmLease: builder.mutation<Lease, number>({
+      query: (lease_id) => ({ url: `/pm/leases/${lease_id}/activate`, method: 'POST' }),
+      invalidatesTags: (res) => [
+        // Every lease: the backend also retires the tenant's current lease, and does not say which one.
+        'PmLease',
+        { type: 'PmProperty', id: 'LIST' },
+        ...(res ? [{ type: 'PmProperty' as const, id: res.property_id }] : []),
+        { type: 'PmTenant', id: 'LIST' },
+        { type: 'PmDashboard', id: 'LIST' },
+        { type: 'PmDashboard', id: 'REPORTS' },
+      ],
+    }),
+
     terminatePmLease: builder.mutation<Lease, { lease_id: number; body?: LeaseTerminate }>({
       query: ({ lease_id, body }) => ({
         url: `/pm/leases/${lease_id}/terminate`,

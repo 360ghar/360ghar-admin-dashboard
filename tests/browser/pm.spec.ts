@@ -268,3 +268,49 @@ test('a pending tenant claim is settled from the Payments tab', async ({ page })
   expect(settles).toHaveLength(1)
   expect(settles[0].body).toBeNull()
 })
+
+for (const theme of ['dark', 'light'] as const) {
+  test(`a draft lease is made active, and a refusal shows the server's message (${theme})`, async ({ page }) => {
+    const refusal = 'The current lease still runs. The new lease can be made active from 2027-01-01.'
+    const draft = {
+      id: 7, property_id: 5, owner_id: 20, status: 'draft', tenant_name: 'Meera Shah', start_date: '2027-01-01', end_date: '2027-12-31',
+      monthly_rent: 27000, security_deposit: 50000, grace_period_days: 5, payment_due_day: 1, created_at: '2026-12-01T00:00:00Z',
+    }
+    let posts = 0
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await installPmFixture(page, [])
+    await page.addInitScript((value) => localStorage.setItem('theme', value), theme)
+    await page.route('**/api/v1/pm/leases/7**', async (route) => {
+      const post = route.request().method() === 'POST'
+      if (post) posts += 1
+      if (post && posts === 1) {
+        await route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: { code: 'BAD_REQUEST', message: refusal } }) })
+        return
+      }
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...draft, status: posts > 1 ? 'active' : 'draft' }) })
+    })
+
+    await page.goto('/pm/leases/7')
+    for (const width of [390, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 })
+      for (const name of ['Make active', 'Terminate']) {
+        await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 })
+      }
+      const title = await page.getByRole('heading', { level: 1 }).boundingBox()
+      expect(title?.height, `the title is on one line at ${width}px`).toBeLessThan(60)
+      await page.screenshot({ path: `${screenshotDir}/pm-lease-draft-${theme}-${width}.png` })
+    }
+    await page.getByRole('button', { name: 'Make active' }).click()
+    const confirm = page.getByRole('alertdialog', { name: 'Make lease active' })
+    await confirm.getByRole('button', { name: 'Make active' }).click()
+    await expect(page.getByText(refusal, { exact: true })).toBeVisible()
+    await page.screenshot({ path: `${screenshotDir}/pm-lease-activate-${theme}.png` })
+
+    await confirm.getByRole('button', { name: 'Make active' }).click()
+    await expect(confirm).toBeHidden()
+    await expect(page.getByText('Active', { exact: true }).first()).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Make active' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Terminate' })).toBeEnabled()
+    expect(posts).toBe(2)
+  })
+}
