@@ -25,7 +25,7 @@ const UsersPage = ({ mode }: { mode?: 'detail' }) => {
   const { data: activeUsersData, isFetching: activeUsersFetching, isError: activeUsersError } = useGetUsersQuery({ limit: 1, include_total: true, is_active: true }, { skip: skipStats })
   const { data: phoneVerifiedData, isFetching: phoneVerifiedFetching, isError: phoneVerifiedError } = useGetUsersQuery({ limit: 1, include_total: true, phone_verified: true }, { skip: skipStats })
   const { data: systemStats, isFetching: systemStatsFetching, isError: systemStatsError } = useGetSystemStatsQuery(undefined, {
-    skip: role !== 'admin',
+    skip: skipStats || role !== 'admin',
   })
 
   const totalUsers = totalUsersData?.total ?? 0

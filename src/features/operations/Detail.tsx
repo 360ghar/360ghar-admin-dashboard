@@ -6,6 +6,7 @@ import { Action } from './Action'
 export const actions = 'flex flex-wrap items-center gap-2 text-sm text-primary'
 export function Detail({ view, id, standalone = false }: { view: string; id: number; standalone?: boolean }) {
   const query = ops.useOperationsQuery({ section: view, params: { target: id } })
+  ops.useOperationsQuery({ section: 'access' }) // For the buttons below: asked beside the record, not after it.
   const data = query.currentData
   if (!data || query.isError) return <Pending query={query} />
   const { person: p, listing: l, work: w, items, access } = data

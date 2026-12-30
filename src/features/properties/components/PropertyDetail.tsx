@@ -21,6 +21,7 @@ import { getErrorMessage } from '@/lib/errors'
 import { purposePrice } from '@/features/properties/lib/price'
 import { useUserRole } from '@/hooks/useUserRole'
 import { Detail } from '@/features/operations/Detail'
+import { ops } from '@/features/operations/api'
 
 const Item = ({ label, value }: { label: string; value?: string | number | boolean | null }) => (
   <div className="text-sm"><span className="text-muted-foreground">{label}: </span>{String(value ?? '-')}</div>
@@ -32,6 +33,8 @@ const SectionTitle = ({ children }: { children: ReactNode }) => (
 
 const PropertyDetail = ({ id }: { id: number }) => {
   const { currentData: data, isLoading, isFetching, error, refetch } = useGetPropertyQuery(id)
+  ops.useOperationsQuery({ section: 'property', params: { target: id } }) // For Detail below: asked beside the property, not after it.
+  ops.useOperationsQuery({ section: 'access' })
   const [del, delState] = useDeletePropertyMutation()
   const navigate = useNavigate()
   const { toast } = useToast()
