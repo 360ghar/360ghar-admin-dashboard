@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react'
 import { Shield, ArrowLeft, Home, LogIn, LogOut } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from '@/hooks/redux'
 import { useUserRole } from '@/hooks/useUserRole'
 import { clearCredentials } from '@/features/auth/slices/authSlice'
@@ -14,7 +14,7 @@ type DeniedCondition =
   | 'unauthenticated' // no user, no token
   | 'expired' // user cached but no token
   | 'non_staff' // authenticated but role is 'user'
-  | 'forbidden' // staff (admin/agent) hitting a route their role can't access
+  | 'forbidden' // staff (admin/agent), sent here by a route their role can't access or by the address itself
 
 interface DeniedContent {
   title: string
@@ -26,11 +26,9 @@ interface DeniedContent {
 const useDeniedContent = (): DeniedContent => {
   const navigate = useNavigate()
   const dispatch = useAppDispatch()
-  const location = useLocation()
   const token = useAppSelector((s) => s.auth.token)
   const currentUser = useAppSelector((s) => s.auth.user)
   const { role } = useUserRole()
-  const reason = (location.state as { reason?: string } | null)?.reason
 
   const signOutAndGoToLogin = useCallback(async () => {
     if (supabase) {
@@ -51,9 +49,7 @@ const useDeniedContent = (): DeniedContent => {
         ? 'expired'
         : role === 'user'
           ? 'non_staff'
-          : reason === 'forbidden'
-            ? 'forbidden'
-            : 'unauthenticated'
+          : 'forbidden'
 
     const onSignInAgain = () => void signOutAndGoToLogin()
     const onSignOut = () => void signOutAndGoToLogin()
@@ -94,7 +90,7 @@ const useDeniedContent = (): DeniedContent => {
           primary: { label: 'Go to Login', icon: LogIn, action: onGoToLogin },
         }
     }
-  }, [currentUser, token, role, reason, navigate, signOutAndGoToLogin])
+  }, [currentUser, token, role, navigate, signOutAndGoToLogin])
 }
 
 const AccessDeniedPage = () => {
