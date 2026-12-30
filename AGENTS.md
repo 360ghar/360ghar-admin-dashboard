@@ -83,7 +83,7 @@ src/
 │   ├── errors.ts       # Error handling (400-504 status codes), getErrorMessage
 │   ├── formErrors.ts   # applyServerValidation: map FastAPI 422/400 errors onto RHF fields
 │   ├── format.ts       # formatCurrency/Number/Percent/Date(Time)/RelativeTime (en-IN/INR),
-│   │                   #   formatUsd (en-US, GPU cost), formatDurationSeconds
+│   │                   #   formatUsd (en-US, GPU cost), formatDurationSeconds, humanize (API code → text)
 │   ├── dateTime.ts     # server timestamp parsing + API input conversion
 │   ├── supabase.ts     # Supabase client
 │   └── utils.ts        # cn(), getInitials()

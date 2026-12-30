@@ -219,7 +219,7 @@ export function RecordView({ view, r, data }: { view: string; r: Row; data: Data
       </div>
       <h3 className="font-semibold">{humanize(r.label || r.kind)}</h3>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="rounded bg-muted px-2 py-1 text-xs">{r.status || 'Pending'}</span>
+        <span className="rounded bg-muted px-2 py-1 text-xs">{humanize(r.status, 'Pending')}</span>
         {[r.priority, r.agent, r.city].filter(Boolean).join(' · ')}
         {(r.attention || r.due) && (
           <span

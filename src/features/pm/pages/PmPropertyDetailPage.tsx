@@ -156,7 +156,7 @@ export default function PmPropertyDetailPage() {
                 <div className="flex items-center justify-between gap-4">
                   <span className="text-muted-foreground">Occupancy</span>
                   <Badge variant={prop.current_lease_id ? 'success' : 'outline'}>
-                    {prop.current_lease_id ? 'occupied' : 'vacant'}
+                    {prop.current_lease_id ? 'Occupied' : 'Vacant'}
                   </Badge>
                 </div>
                 <div className="flex items-center justify-between gap-4">

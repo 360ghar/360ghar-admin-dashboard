@@ -39,8 +39,8 @@ const PropertyFilters: React.FC<PropertyFiltersProps> = ({
   handleAmenityToggle, amenities, activeFilterCount, pageSize, onPageSizeChange, onExport, exportDisabled,
 }) => (
   <div className="space-y-4">
-    <div className="flex items-center gap-2 md:gap-3">
-      <div className="relative flex-1">
+    <div className="flex max-md:flex-wrap items-center gap-2 md:gap-3">
+      <div className="relative max-md:min-w-24 flex-1">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input placeholder="Search…" aria-label="Search properties" value={filters.q} onChange={(e) => setFilters({ q: e.target.value })} className="pl-10" />
       </div>
