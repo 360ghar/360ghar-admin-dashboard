@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { MapPin, Star, CreditCard } from 'lucide-react'
 import type { Booking, BookingReview, BookingStaff } from '@/types/api'
-import { bookingStatusLabel, paymentStatusLabel } from '@/features/bookings/constants'
+import { acceptsPayment, acceptsReview, bookingStatusLabel, paymentStatusLabel } from '@/features/bookings/constants'
 import { getBookingStatusColor, getBookingPaymentStatusColor } from '@/lib/statusColors'
 import { formatCurrency, formatDate } from '@/lib/format'
 import { BookingReviewForm } from './BookingReviewForm'
@@ -179,7 +179,7 @@ const BookingCard = ({ booking, onUpdate, onCancel, onReview, showActions = true
               {showDetails ? 'Hide Details' : 'View Details'}
             </Button>
 
-            {canRecordPayment && booking.booking_status === 'confirmed' && booking.payment_status !== 'paid' && (
+            {canRecordPayment && acceptsPayment(booking) && (
               <Button
                 size="sm"
                 onClick={() => onUpdate?.(booking)}
@@ -189,7 +189,7 @@ const BookingCard = ({ booking, onUpdate, onCancel, onReview, showActions = true
               </Button>
             )}
 
-            {showActions && canReview && booking.booking_status === 'completed' && !booking.guest_rating && (
+            {showActions && canReview && acceptsReview(booking) && (
                   <Dialog open={showReviewDialog} onOpenChange={setShowReviewDialog}>
                 <DialogTrigger asChild>
                   <Button size="sm" variant="outline">

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import { BOOKING_STATUSES, PAYMENT_STATUSES } from '@/features/bookings/constants'
 import BookingDetail from '../BookingDetail'
 
 const mocks = vi.hoisted(() => ({
@@ -64,6 +65,7 @@ beforeEach(() => {
   mocks.viewerId = 99
   mocks.booking.booking_status = 'confirmed'
   mocks.booking.payment_status = 'pending'
+  mocks.booking.guest_rating = null
   mocks.cancel.mockImplementation(() => ({ unwrap: () => Promise.resolve({}) }))
   mocks.pay.mockImplementation(() => ({ unwrap: () => Promise.resolve({}) }))
   mocks.update.mockImplementation(() => ({ unwrap: () => Promise.resolve({}) }))
@@ -109,27 +111,32 @@ describe('BookingDetail (staff view)', () => {
     expect(mocks.pay).not.toHaveBeenCalled()
   })
 
-  it.each([
-    ['pending', 'pending', true], ['pending', 'failed', true], ['confirmed', 'partial', true],
-    // Recording again would replace the method, date and transaction id of the first payment.
-    ['pending', 'paid', false], ['confirmed', 'paid', false], ['cancelled', 'refunded', false], ['completed', 'pending', false],
-  ])('for a %s booking with payment %s, offers to record a payment: %s', (status, payment, offered) => {
-    Object.assign(mocks.booking, { booking_status: status, payment_status: payment })
-    renderDetail()
-    expect(screen.queryByRole('button', { name: 'Record Payment' }) !== null).toBe(offered)
-  })
+  // The backend refuses a payment on a cancelled, completed or checked-out booking, and a second one on a paid booking.
+  it.each(BOOKING_STATUSES.flatMap((status) => PAYMENT_STATUSES.map((payment) => [status, payment] as const)))(
+    'for a %s booking with payment %s, offers to record a payment only when the backend accepts it',
+    (status, payment) => {
+      Object.assign(mocks.booking, { booking_status: status, payment_status: payment })
+      renderDetail()
+      const accepted = ['pending', 'confirmed', 'checked_in'].includes(status) && payment !== 'paid'
+      expect(screen.queryByRole('button', { name: 'Record Payment' }) !== null).toBe(accepted)
+    },
+  )
+
+  it.each(BOOKING_STATUSES.flatMap((status) => [null, 4].map((rating) => [status, rating] as const)))(
+    'for a %s booking rated %s, offers the guest a first review only after the stay',
+    (status, rating) => {
+      Object.assign(mocks.booking, { booking_status: status, guest_rating: rating })
+      mocks.viewerId = 5
+      renderDetail()
+      const accepted = ['completed', 'checked_out'].includes(status) && rating === null
+      expect(screen.queryByRole('button', { name: 'Add Review' }) !== null).toBe(accepted)
+    },
+  )
 
   it('offers a review only to the guest of the booking', () => {
     mocks.booking.booking_status = 'completed'
     renderDetail()
     expect(screen.queryByRole('button', { name: 'Add Review' })).not.toBeInTheDocument()
-  })
-
-  it('offers the review to the guest', () => {
-    mocks.booking.booking_status = 'completed'
-    mocks.viewerId = 5
-    renderDetail()
-    expect(screen.getByRole('button', { name: 'Add Review' })).toBeInTheDocument()
   })
 })
 

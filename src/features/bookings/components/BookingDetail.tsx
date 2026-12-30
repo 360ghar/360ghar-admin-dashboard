@@ -19,7 +19,7 @@ import { formatCurrency, formatDate } from '@/lib/format'
 import { getBookingStatusColor, getBookingPaymentStatusColor } from '@/lib/statusColors'
 import { Textarea } from '@/components/ui/textarea'
 import { useUserRole } from '@/hooks/useUserRole'
-import { MANUAL_PAYMENT_METHODS, bookingStatusLabel, paymentStatusLabel } from '@/features/bookings/constants'
+import { MANUAL_PAYMENT_METHODS, acceptsPayment, acceptsReview, bookingStatusLabel, paymentStatusLabel } from '@/features/bookings/constants'
 import { BookingReviewForm } from '@/features/bookings/components/BookingReviewForm'
 import type { BookingReviewFormValues } from '@/features/bookings/validations'
 import FadeContent from '@/components/reactbits/FadeContent'
@@ -149,12 +149,10 @@ const BookingDetail = ({ id }: { id: number }) => {
             </div>
             <div className="mt-4 flex gap-2">
               {(data?.booking_status === 'pending' || data?.booking_status === 'confirmed') && (
-                <>
-                  <Button onClick={() => setOpen('cancel')}>Cancel</Button>
-                  {isAdmin && data.payment_status !== 'paid' && <Button variant="outline" onClick={() => setOpen('payment')}>Record Payment</Button>}
-                </>
+                <Button onClick={() => setOpen('cancel')}>Cancel</Button>
               )}
-              {data?.booking_status === 'completed' && canReview && <Button onClick={() => setOpen('review')}>Add Review</Button>}
+              {isAdmin && acceptsPayment(data) && <Button variant="outline" onClick={() => setOpen('payment')}>Record Payment</Button>}
+              {canReview && acceptsReview(data) && <Button onClick={() => setOpen('review')}>Add Review</Button>}
             </div>
           </CardContent>
         </Card>
