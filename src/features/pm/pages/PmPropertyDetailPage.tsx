@@ -6,7 +6,7 @@ import { selectSelectedOwnerId } from '@/features/pm/slices/pmSlice'
 import { useAppSelector } from '@/hooks/redux'
 import { useUserRole } from '@/hooks/useUserRole'
 import { formatCurrency } from '@/lib/format'
-import { LEASE_STATUSES, getStatusLabel } from '@/features/pm/constants'
+import { LEASE_STATUSES, getStatusLabel, MANAGED_PROPERTY_STATUSES } from '@/features/pm/constants'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -119,7 +119,7 @@ export default function PmPropertyDetailPage() {
         actions={
           <div className="flex items-center gap-2">
             <Badge variant="outline">ID: {propertyIdNum}</Badge>
-            <Badge variant={statusVariant(prop?.management_status)}>{prop?.management_status || '—'}</Badge>
+            <Badge variant={statusVariant(prop?.management_status)}>{getStatusLabel(MANAGED_PROPERTY_STATUSES, prop?.management_status)}</Badge>
             <PropertyEditDialog property={prop} />
           </div>
         }

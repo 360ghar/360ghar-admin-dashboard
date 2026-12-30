@@ -1,4 +1,3 @@
-import { useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ClipboardCheck } from 'lucide-react'
 import { useGetPmInspectionQuery } from '@/features/pm/api/pmApi'
@@ -6,6 +5,8 @@ import { selectSelectedOwnerId } from '@/features/pm/slices/pmSlice'
 import { useAppSelector } from '@/hooks/redux'
 import { useUserRole } from '@/hooks/useUserRole'
 import { formatDateTime } from '@/lib/format'
+import { INSPECTION_TYPES, getStatusLabel } from '@/features/pm/constants'
+import { RecordValues } from '@/features/pm/components/RecordValues'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -21,15 +22,6 @@ export default function PmInspectionDetailPage() {
   const { role } = useUserRole()
 
   const inspection = useGetPmInspectionQuery(inspectionIdNum, { skip: !inspectionIdNum })
-
-  const roomsJson = useMemo(() => {
-    if (!inspection.currentData?.rooms_data) return null
-    try {
-      return JSON.stringify(inspection.currentData.rooms_data, null, 2)
-    } catch {
-      return null
-    }
-  }, [inspection.currentData?.rooms_data])
 
   if (!inspectionIdNum || Number.isNaN(inspectionIdNum)) {
     return <EmptyState title="Invalid inspection id" />
@@ -94,7 +86,7 @@ export default function PmInspectionDetailPage() {
         actions={
           <Badge variant="secondary" className="h-fit">
             <ClipboardCheck className="mr-1 h-3 w-3" />
-            {inspection.currentData?.inspection_type || '—'}
+            {getStatusLabel(INSPECTION_TYPES, inspection.currentData?.inspection_type)}
           </Badge>
         }
       />
@@ -102,13 +94,11 @@ export default function PmInspectionDetailPage() {
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle className="text-base">Rooms data</CardTitle>
+            <CardTitle className="text-base">Rooms</CardTitle>
           </CardHeader>
           <CardContent>
-            {roomsJson ? (
-              <pre className="max-h-[520px] overflow-auto rounded-cohere-md border border-cohere-card-border bg-card/40 p-4 text-xs backdrop-blur-md">
-                {roomsJson}
-              </pre>
+            {inspection.currentData?.rooms_data ? (
+              <RecordValues value={inspection.currentData.rooms_data} />
             ) : (
               <EmptyState title="No rooms data" />
             )}

@@ -10,6 +10,7 @@ import {
   formatPercent,
   formatRelativeTime,
   formatUsd,
+  humanize,
 } from '@/lib/format'
 
 describe('format', () => {
@@ -175,4 +176,17 @@ describe('format', () => {
     }
     expect(wrong).toEqual([])
   })
+})
+
+describe('humanize', () => {
+  it.each([
+    ['builder_floor', 'Builder floor'],
+    ['rent', 'Rent'],
+    ['phone_otp', 'Phone OTP'],
+    ['pg', 'PG'],
+    ['Google Ads', 'Google Ads'],
+    ['Fake profile, reported twice', 'Fake profile, reported twice'],
+    ['', '—'],
+    [null, '—'],
+  ])('shows %j as %j', (code, text) => expect(humanize(code)).toBe(text))
 })

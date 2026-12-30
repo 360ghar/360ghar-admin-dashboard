@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { formatCurrency as price, formatDateTime as time } from '@/lib/format'
+import { formatCurrency as price, formatDateTime as time, humanize } from '@/lib/format'
 import { Pending, panel } from '../customers/shared'
 import { ops, url } from './api'
 import { Action } from './Action'
@@ -66,7 +66,7 @@ export function Detail({ view, id, standalone = false }: { view: string; id: num
       {l && (
         <div className="grid gap-2 sm:grid-cols-2">
           <p>
-            {l.locality} · {l.city} · {price(l.base_price)} · {l.purpose} · {l.status}
+            {l.locality} · {l.city} · {price(l.base_price)} · {humanize(l.purpose)} · {humanize(l.status)}
           </p>
           <p>
             {data.peers} comparable listings · Median {price(data.median)}
@@ -88,7 +88,7 @@ export function Detail({ view, id, standalone = false }: { view: string; id: num
         <>
           <div className="grid gap-2 sm:grid-cols-2">
             <p>
-              {p.intent} · {p.city || 'City unknown'} · {price(p.budget_min)} – {price(p.budget_max)}
+              {humanize(p.intent)} · {p.city || 'City unknown'} · {price(p.budget_min)} – {price(p.budget_max)}
             </p>
             <p>
               {p.stage} · {p.score} points · {p.agent || 'Unassigned'}
@@ -158,7 +158,7 @@ export function Detail({ view, id, standalone = false }: { view: string; id: num
                         {r.full_name || 'User #' + r.id} ·{' '}
                       </Link>
                     )}
-                    {r.kind || r.action} {r.total ? '× ' + r.total : ''} {r.detail}{' '}
+                    {r.kind || r.action} {r.total ? '× ' + r.total : ''} {humanize(r.detail, '')}{' '}
                     {r.property_id && (
                       <Link className="text-primary" to={url('property', r.property_id)}>
                         Listing #{r.property_id}

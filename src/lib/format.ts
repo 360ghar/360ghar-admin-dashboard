@@ -174,3 +174,11 @@ export function formatRelativeTime(value: string | Date | null | undefined, fall
   }
   return fallback
 }
+
+/** An API code as text: `builder_floor` → `Builder floor`, `phone_otp` → `Phone OTP`. Other text stays as it is. */
+export function humanize(value: string | null | undefined, fallback = DEFAULT_FALLBACK): string {
+  if (!value) return fallback
+  if (!/^[a-z0-9]+(_[a-z0-9]+)*$/.test(value)) return value
+  const text = value.replaceAll('_', ' ').replace(/\b(ac|hvac|id|kyc|noc|otp|pg)\b/g, (word) => word.toUpperCase())
+  return text[0].toUpperCase() + text.slice(1)
+}

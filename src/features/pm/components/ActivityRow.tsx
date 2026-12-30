@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { formatCurrency } from '@/lib/format'
+import { formatCurrency, humanize } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { ActivityItem } from '@/types/pm'
 
@@ -18,7 +18,7 @@ export function ActivityRow({ activity, timestamp, extra, className }: ActivityR
     <div className={cn('flex items-center justify-between gap-4 text-sm', className)}>
       <div className="min-w-0">
         <span className="font-medium">{activity.title}</span>
-        {activity.status ? <span className="text-muted-foreground"> • {activity.status}</span> : null}
+        {activity.status ? <span className="text-muted-foreground"> • {humanize(activity.status)}</span> : null}
         {activity.amount ? <span className="text-muted-foreground"> • {formatCurrency(activity.amount)}</span> : null}
         {extra}
         {activity.description ? (

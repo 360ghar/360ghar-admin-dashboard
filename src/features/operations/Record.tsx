@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { formatDateTime, formatIndiaDateTime, formatCurrency as money, formatRelativeTime } from '@/lib/format'
+import { formatDateTime, formatIndiaDateTime, formatCurrency as money, formatRelativeTime, humanize } from '@/lib/format'
 import { Identity } from './Recent'
 import { Action } from './Action'
 import { actions } from './Detail'
@@ -25,7 +25,7 @@ export function RecordView({ view, r, data }: { view: string; r: Row; data: Data
           {home ? (
             <>
               <p>
-                {r.status} · {r.type} · {r.owner || 'Owner #' + r.owner_id} · {r.agent || 'Unassigned'}
+                {humanize(r.status)} · {humanize(r.type)} · {r.owner || 'Owner #' + r.owner_id} · {r.agent || 'Unassigned'}
               </p>
               <p>
                 {r.views} views · {r.likes} likes · {r.enquiries} enquiries · {r.visits} visits · {r.bookings}{' '}
@@ -53,7 +53,7 @@ export function RecordView({ view, r, data }: { view: string; r: Row; data: Data
               </p>
               <p className="text-muted-foreground">
                 First recorded login {time(r.first_recorded_login)} · Latest {time(r.last_auth_method_at)}
-                {r.last_auth_method && ' · ' + r.last_auth_method}
+                {r.last_auth_method && ' · ' + humanize(r.last_auth_method)}
               </p>
               {r.next_task && (
                 <p>
@@ -147,7 +147,7 @@ export function RecordView({ view, r, data }: { view: string; r: Row; data: Data
         <Link className="font-medium text-primary" to={'/bookings/' + r.id}>
           {r.booking_reference}
         </Link>{' '}
-        · {r.payment_status}
+        · {humanize(r.payment_status)}
         <p>
           {money(r.total_amount)} · Refund {money(r.refund_amount || 0)} · {time(r.created_at)}
         </p>
@@ -217,7 +217,7 @@ export function RecordView({ view, r, data }: { view: string; r: Row; data: Data
         </span>
         <time>{time(r.created_at)}</time>
       </div>
-      <h3 className="font-semibold">{r.label || r.kind}</h3>
+      <h3 className="font-semibold">{humanize(r.label || r.kind)}</h3>
       <div className="flex flex-wrap items-center gap-2">
         <span className="rounded bg-muted px-2 py-1 text-xs">{r.status || 'Pending'}</span>
         {[r.priority, r.agent, r.city].filter(Boolean).join(' · ')}

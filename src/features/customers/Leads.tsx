@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { useCursorPagination } from '@/hooks/useCursorPagination'
-import { formatDateTime, formatNumber } from '@/lib/format'
+import { formatDateTime, formatNumber, humanize } from '@/lib/format'
 import { customers } from './api'
 import { Pending, panel } from './shared'
 
@@ -23,7 +23,7 @@ export function Leads() {
           <li className="flex flex-wrap items-center justify-between gap-3 py-4 text-sm" key={l.id}>
             <div className="min-w-0">
               <p className="text-xs text-muted-foreground">
-                #{l.id} · {formatDateTime(l.created_at)} · {l.source}
+                #{l.id} · {formatDateTime(l.created_at)} · {humanize(l.source)}
               </p>
               <p className="font-medium">
                 {l.user_id ? (

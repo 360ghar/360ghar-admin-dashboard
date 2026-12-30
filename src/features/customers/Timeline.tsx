@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { formatDateTime } from '@/lib/format'
+import { formatDateTime, humanize } from '@/lib/format'
 import { customers } from './api'
 import { panel, Pending, Pager, Choice, kinds } from './shared'
 export function Timeline({
@@ -82,7 +82,7 @@ export function Timeline({
                       {r.title || '#' + r.property_id}
                     </Link>
                   )}
-                  <div className="text-muted-foreground break-words">{r.detail}</div>
+                  <div className="text-muted-foreground break-words">{humanize(r.detail, '')}</div>
                 </div>
                 <small>{r.product}</small>
               </li>

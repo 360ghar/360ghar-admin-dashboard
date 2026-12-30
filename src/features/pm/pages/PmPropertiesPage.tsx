@@ -24,6 +24,7 @@ import { LoadingState } from "@/components/ui/loading-state";
 import { ResponsiveDataTable } from "@/components/ui/responsive-data-table";
 import { useToast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/lib/format";
+import { MANAGED_PROPERTY_STATUSES, getStatusLabel } from "@/features/pm/constants";
 import { purposePrice } from "@/features/properties/lib/price";
 import { PageHeader } from "@/components/ui/page-header";
 
@@ -87,7 +88,7 @@ export default function PmPropertiesPage() {
           <Badge
             variant={row.original.current_lease_id ? "success" : "outline"}
           >
-            {row.original.current_lease_id ? "occupied" : "vacant"}
+            {row.original.current_lease_id ? "Occupied" : "Vacant"}
           </Badge>
         )},
       {
@@ -95,7 +96,7 @@ export default function PmPropertiesPage() {
         header: "Management",
         cell: ({ row }) => (
           <Badge variant={statusBadgeVariant(row.original.management_status)}>
-            {row.original.management_status || "—"}
+            {getStatusLabel(MANAGED_PROPERTY_STATUSES, row.original.management_status)}
           </Badge>
         )},
       {

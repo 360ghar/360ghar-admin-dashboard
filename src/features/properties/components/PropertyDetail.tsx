@@ -5,7 +5,7 @@ import { ErrorState } from '@/components/ui/error-state'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { PropertyStatusBadge } from './PropertyStatusBadge'
-import { formatCurrency, formatDate, formatDateTime } from '@/lib/format'
+import { formatCurrency, formatDate, formatDateTime, humanize } from '@/lib/format'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -115,8 +115,8 @@ const PropertyDetail = ({ id }: { id: number }) => {
             )}
           {/* Overview */}
           <div className="grid gap-3 md:grid-cols-3">
-            <Item label="Type" value={data?.property_type} />
-            <Item label="Purpose" value={data?.purpose} />
+            <Item label="Type" value={humanize(data?.property_type)} />
+            <Item label="Purpose" value={humanize(data?.purpose)} />
             <Item label="Price" value={price.amount != null ? `${formatCurrency(price.amount)}${price.unit}` : '-'} />
             <Item label="Created" value={data?.created_at ? formatDate(data.created_at) : '-'} />
             <Item label="Liked" value={data?.liked ? 'Yes' : 'No'} />
@@ -173,9 +173,9 @@ const PropertyDetail = ({ id }: { id: number }) => {
           <div>
             <SectionTitle>Listing Details</SectionTitle>
             <div className="grid gap-3 md:grid-cols-4">
-              <Item label="Kitchen Type" value={data?.kitchen_type ? data.kitchen_type.replaceAll('_', ' ') : '-'} />
-              <Item label="Ventilation" value={data?.ventilation_type ? data.ventilation_type.replaceAll('_', ' ') : '-'} />
-              <Item label="Furnishing" value={data?.furnishing_level ? data.furnishing_level.replaceAll('_', ' ') : '-'} />
+              <Item label="Kitchen Type" value={humanize(data?.kitchen_type, '-')} />
+              <Item label="Ventilation" value={humanize(data?.ventilation_type, '-')} />
+              <Item label="Furnishing" value={humanize(data?.furnishing_level, '-')} />
               <Item label="Windows" value={data?.windows_count} />
               <Item label="Ventilation Shafts" value={data?.ventilation_shafts} />
               <Item label="Setup Cost" value={data?.setup_cost != null ? formatCurrency(data.setup_cost) : '-'} />

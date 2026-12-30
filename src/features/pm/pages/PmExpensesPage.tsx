@@ -2,7 +2,7 @@ import { pmCursorKey } from '@/features/pm/hooks/pmCursorKey'
 import {useMemo, useState} from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Download, Receipt } from "lucide-react";
-import { EXPENSE_CATEGORIES, PAGE_SIZES } from "@/features/pm/constants";
+import { EXPENSE_CATEGORIES, PAGE_SIZES, getStatusLabel } from "@/features/pm/constants";
 import { csvFilename, downloadCsv } from "@/lib/csv";
 import { formatCurrency } from "@/lib/format"
 import { formatDate } from "@/lib/format";
@@ -72,7 +72,7 @@ export default function PmExpensesPage() {
         cell: ({ row }) => (
           <div className="min-w-0">
             {row.original.title ? <div className="truncate font-medium">{row.original.title}</div> : null}
-            <Badge variant="secondary">{row.original.category}</Badge>
+            <Badge variant="secondary">{getStatusLabel(EXPENSE_CATEGORIES, row.original.category)}</Badge>
           </div>
         )},
       {

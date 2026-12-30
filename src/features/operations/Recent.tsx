@@ -2,7 +2,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Building2, UsersRound, ChevronRight } from 'lucide-react'
 import { Pending, panel } from '../customers/shared'
-import { formatCurrency, formatRelativeTime, formatDateTime } from '@/lib/format'
+import { formatCurrency, formatRelativeTime, formatDateTime, humanize } from '@/lib/format'
 import { ops, url, type Row } from './api'
 export function Identity({ r, home }: { r: Row; home: boolean }) {
   const title = home ? r.title || 'Listing #' + r.id : r.full_name || 'Customer #' + r.id
@@ -34,7 +34,7 @@ export function Identity({ r, home }: { r: Row; home: boolean }) {
       <span className="min-w-0 flex-1">
         <strong className="block truncate font-semibold group-hover:text-primary">{title}</strong>
         <span className="block truncate text-xs text-muted-foreground">
-          {(home ? [r.locality, r.city, r.purpose] : [r.source, r.intent, r.city])
+          {(home ? [r.locality, r.city, r.purpose && humanize(r.purpose)] : [r.source, r.intent && humanize(r.intent), r.city])
             .filter(Boolean)
             .join(' · ') || 'Details pending'}
         </span>

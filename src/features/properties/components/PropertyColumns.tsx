@@ -15,7 +15,7 @@ import { Eye, Edit, Trash2, MapPin, Bed, Bath, Square, MoreHorizontal, Check } f
 import type { ColumnDef } from '@tanstack/react-table'
 import type { Property } from '@/features/properties/api/propertiesApi'
 import type { PropertyStatus } from '@/types/pm'
-import { formatCurrency } from '@/lib/format'
+import { formatCurrency, humanize } from '@/lib/format'
 import { purposePrice } from '@/features/properties/lib/price'
 import { PROPERTY_STATUS_OPTIONS, PropertyStatusBadge } from './PropertyStatusBadge'
 
@@ -78,14 +78,14 @@ const PropertyColumns = ({ setConfirmId, onSetStatus }: PropertyColumnsProps): C
   {
     accessorKey: 'property_type',
     header: 'Type',
-    cell: ({ row }) => <Badge variant="secondary" className="capitalize">{row.original.property_type}</Badge>,
+    cell: ({ row }) => <Badge variant="secondary" >{humanize(row.original.property_type)}</Badge>,
   },
   {
     accessorKey: 'purpose',
     header: 'Purpose',
     cell: ({ row }) => (
       <Badge variant={row.original.purpose === 'buy' ? 'secondary' : 'outline'} className="capitalize">
-        {row.original.purpose}
+        {humanize(row.original.purpose)}
       </Badge>
     ),
   },
@@ -199,7 +199,7 @@ const renderPropertyCard = (property: Property, options: {
             </span>
           )}
           <Badge variant={property.purpose === 'buy' ? 'secondary' : 'outline'} className="text-xs capitalize">
-            {property.purpose}
+            {humanize(property.purpose)}
           </Badge>
         </div>
 

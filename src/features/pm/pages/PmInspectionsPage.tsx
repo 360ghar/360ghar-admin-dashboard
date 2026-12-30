@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { ColumnDef } from '@tanstack/react-table'
 import { ClipboardCheck, Plus } from 'lucide-react'
-import { INSPECTION_TYPES, PAGE_SIZES } from '@/features/pm/constants'
+import { INSPECTION_TYPES, PAGE_SIZES, getStatusLabel } from '@/features/pm/constants'
 import OwnerScopeGate from '@/features/pm/components/OwnerScopeGate'
 import { useUserRole } from '@/hooks/useUserRole'
 import { useAppSelector } from '@/hooks/redux'
@@ -66,7 +66,7 @@ export default function PmInspectionsPage() {
           <div className="min-w-0">
             <div className="truncate font-medium">#{row.original.id}</div>
             <div className="truncate text-xs text-muted-foreground">
-              {row.original.inspection_type} • Lease #{row.original.lease_id} • Property #{row.original.property_id}
+              {getStatusLabel(INSPECTION_TYPES, row.original.inspection_type)} • Lease #{row.original.lease_id} • Property #{row.original.property_id}
             </div>
           </div>
         )},

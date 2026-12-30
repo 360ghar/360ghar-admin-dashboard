@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import { FileText, ShieldCheck, ShieldX } from "lucide-react";
 import { DecisionAlertDialog } from "@/features/pm/components/DecisionAlertDialog";
@@ -11,6 +10,7 @@ import { selectSelectedOwnerId } from "@/features/pm/slices/pmSlice";
 import { useAppSelector } from "@/hooks/redux";
 import { useUserRole } from "@/hooks/useUserRole";
 import { formatDateTime } from "@/lib/format";
+import { RecordValues } from "@/features/pm/components/RecordValues";
 import { APPLICATION_STATUSES, DOCUMENT_TYPES, getStatusLabel } from "@/features/pm/constants";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -38,15 +38,6 @@ export default function PmApplicationDetailPage() {
     },
     { skip: !application.currentData?.owner_id || Boolean(selectedOwnerId && application.currentData.owner_id !== selectedOwnerId) },
   );
-
-  const answersJson = useMemo(() => {
-    if (!application.currentData?.answers) return null;
-    try {
-      return JSON.stringify(application.currentData.answers, null, 2);
-    } catch {
-      return null;
-    }
-  }, [application.currentData?.answers]);
 
   if (!applicationIdNum || Number.isNaN(applicationIdNum)) {
     return <EmptyState title="Invalid application id" />;
@@ -232,13 +223,11 @@ export default function PmApplicationDetailPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Answers (JSON)</CardTitle>
+          <CardTitle className="text-base">Answers</CardTitle>
         </CardHeader>
         <CardContent>
-          {answersJson ? (
-            <pre className="max-h-[520px] overflow-auto rounded-cohere-md border border-cohere-card-border bg-card/40 p-4 text-xs backdrop-blur-md">
-              {answersJson}
-            </pre>
+          {application.currentData?.answers ? (
+            <RecordValues value={application.currentData.answers} />
           ) : (
             <EmptyState title="No answers" />
           )}

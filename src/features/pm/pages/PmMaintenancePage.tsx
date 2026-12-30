@@ -7,6 +7,7 @@ import {
   MAINTENANCE_URGENCIES,
   PAGE_SIZES,
   WORK_ORDER_STATUSES,
+  MAINTENANCE_CATEGORIES,
   getStatusLabel} from "@/features/pm/constants";
 import OwnerScopeGate from "@/features/pm/components/OwnerScopeGate";
 import CreateRequestDialog from "@/features/pm/components/CreateRequestDialog";
@@ -67,7 +68,7 @@ export default function PmMaintenancePage() {
           <div className="min-w-0 md:max-w-72">
             <div className="font-medium">{row.original.title}</div>
             <div className="text-xs text-muted-foreground">
-              #{row.original.id} &bull; {row.original.property_title || `Property #${row.original.property_id}`} &bull; {row.original.category}
+              #{row.original.id} &bull; {row.original.property_title || `Property #${row.original.property_id}`} &bull; {getStatusLabel(MAINTENANCE_CATEGORIES, row.original.category)}
               {row.original.tenant_name ? <> &bull; {row.original.tenant_name}</> : null}
             </div>
           </div>

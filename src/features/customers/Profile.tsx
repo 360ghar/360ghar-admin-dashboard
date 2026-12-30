@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
-import { formatDateTime, formatRelativeTime, formatNumber } from '@/lib/format'
+import { formatDateTime, formatRelativeTime, formatNumber, humanize } from '@/lib/format'
 import { customers } from './api'
 import { Actions } from './Actions'
 import { Timeline, Audit } from './Timeline'
@@ -30,7 +30,7 @@ export function Profile({ uid }: { uid: number }) {
     'Minimum bedrooms': p.bedrooms,
     'Move timeline': p.moving,
     Joined: formatDateTime(p.created_at),
-    'Last login method': p.last_auth_method,
+    'Last login method': p.last_auth_method && humanize(p.last_auth_method),
     'Method recorded': formatDateTime(p.last_auth_method_at),
     'Phone verified': p.phone_verified,
     'Email verified': p.email_verified,
@@ -44,7 +44,7 @@ export function Profile({ uid }: { uid: number }) {
         <h2 className="text-lg font-semibold">User 360°</h2>
         <span className="rounded-full px-3 py-1 text-xs text-foreground bg-cohere-coral/15">{p.stage}</span>
         <span className="text-sm text-muted-foreground mr-auto">
-          Last activity {formatRelativeTime(p.last_active)} · {p.source} · {p.intent}
+          Last activity {formatRelativeTime(p.last_active)} · {p.source} · {humanize(p.intent)}
         </span>
         <Link className="text-primary text-sm" to={'/visits/new?customer=' + uid}>
           Schedule visit

@@ -6,7 +6,7 @@ import { createContext, useContext, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
-import { formatDateTime, formatNumber, formatRelativeTime } from '@/lib/format'
+import { formatDateTime, formatNumber, formatRelativeTime, humanize } from '@/lib/format'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useFilterPersistence } from '@/hooks/useFilterPersistence'
 import { useUserRole } from '@/hooks/useUserRole'
@@ -19,7 +19,7 @@ const columns: Record<string, (p: Person) => string | null> = {
   Score: (p) => formatNumber(p.score),
   Stage: (p) => p.stage,
   Source: (p) => p.source,
-  Intent: (p) => p.intent,
+  Intent: (p) => p.intent && humanize(p.intent),
   Location: (p) => p.city,
   Budget: budget,
   'Last activity': (p) => formatRelativeTime(p.last_active),
@@ -57,7 +57,7 @@ function Pipeline({ rows }: { rows: Person[] }) {
                   {personName(p)}
                 </Link>
                 <p className="text-sm">
-                  {p.intent} · {p.score} pts
+                  {humanize(p.intent)} · {p.score} pts
                   <br />
                   {p.agent || 'Unassigned'}
                 </p>

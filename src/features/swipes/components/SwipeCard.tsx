@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { MapPin, Bed, Bath, Square, X, Heart, Info, ImageIcon, Loader2 } from 'lucide-react'
 import { Property } from '@/features/properties/api/propertiesApi'
 import { purposePrice } from '@/features/properties/lib/price'
-import { formatCurrency } from '@/lib/format'
+import { formatCurrency, humanize } from '@/lib/format'
 import { getPropertyStatusColor } from '@/lib/statusColors'
 import { Link } from 'react-router-dom'
 import { cn } from '@/lib/utils'
@@ -100,7 +100,7 @@ const SwipeCard = forwardRef<HTMLDivElement, SwipeCardProps>(function SwipeCard(
           </Badge>
         )}
         <Badge variant="secondary" className="capitalize bg-card/80 backdrop-blur-sm shadow-sm">
-          {[property.property_type, property.purpose].filter(Boolean).join(' · ')}
+          {[property.property_type, property.purpose].filter(Boolean).map((value) => humanize(value)).join(' · ')}
         </Badge>
       </div>
 
