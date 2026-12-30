@@ -1,6 +1,6 @@
-import { Suspense, lazy, useEffect } from 'react'
+import { Suspense, lazy, useEffect, type ComponentType } from 'react'
 import type { Session } from '@supabase/auth-js'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, matchPath } from 'react-router-dom'
 import PrivateRoute from '@/features/auth/components/PrivateRoute'
 import RoleBasedRoute from '@/features/auth/components/RoleBasedRoute'
 import DashboardLayout from '@/components/layout/DashboardLayout'
@@ -15,60 +15,71 @@ import { fetchUserProfileWithStatus } from '@/lib/auth'
 import { isLoginInProgress } from '@/lib/loginState'
 import { STAFF_PROFILE_RECHECK_EVENT } from '@/lib/sessionEvents'
 
-const LoginPage = lazy(() => import('@/features/auth/pages/LoginPage'))
-const SignupPage = lazy(() => import('@/features/auth/pages/SignupPage'))
-const AuthCallbackPage = lazy(() => import('@/features/auth/pages/AuthCallbackPage'))
-const ForgotPasswordPage = lazy(() => import('@/features/auth/pages/ForgotPasswordPage'))
-const Operations = lazy(() => import('@/features/operations/Workspace'))
-const DashboardPage = lazy(() => import('@/features/core/pages/DashboardPage'))
-const PropertiesPage = lazy(() => import('@/features/properties/pages/PropertiesPage'))
-const Workspace = lazy(() => import('@/features/customers/Workspace'))
-const UsersPage = lazy(() => import('@/features/users/pages/UsersPage'))
-const AgentsPage = lazy(() => import('@/features/agents/pages/AgentsPage'))
-const VisitsPage = lazy(() => import('@/features/visits/pages/VisitsPage'))
-const BookingsPage = lazy(() => import('@/features/bookings/pages/BookingsPage'))
-const AnalyticsPage = lazy(() => import('@/features/core/pages/AnalyticsPage'))
-const AccessDeniedPage = lazy(() => import('@/features/core/pages/AccessDeniedPage'))
-const ProfilePage = lazy(() => import('@/features/core/pages/ProfilePage'))
-const AgentProfilePage = lazy(() => import('@/features/agents/pages/AgentProfilePage'))
-const UserPreferencesPage = lazy(() => import('@/features/core/pages/UserPreferencesPage'))
-const UserProfilePage = lazy(() => import('@/features/users/pages/UserProfilePage'))
-const ModerationQueuePage = lazy(() => import('@/features/flatmates/pages/ModerationQueuePage'))
-const ReportsReviewPage = lazy(() => import('@/features/flatmates/pages/ReportsReviewPage'))
-const BugReportsPage = lazy(() => import('@/features/core/pages/BugReportsPage'))
-const PagesManagementPage = lazy(() => import('@/features/core/pages/PagesManagementPage'))
-const FaqsManagementPage = lazy(() => import('@/features/core/pages/FaqsManagementPage'))
-const AppUpdatesPage = lazy(() => import('@/features/core/pages/AppUpdatesPage'))
-const BlogsPage = lazy(() => import('@/features/blog/pages/BlogsPage'))
-const CategoriesPage = lazy(() => import('@/features/blog/pages/categories/CategoriesPage'))
-const TagsPage = lazy(() => import('@/features/blog/pages/tags/TagsPage'))
-const NotificationsPage = lazy(() => import('@/features/core/pages/NotificationsPage'))
-const SwipePage = lazy(() => import('@/features/swipes/pages/SwipePage'))
+const openedOn = window.location.pathname === '/' ? '/dashboard' : window.location.pathname
+
+/**
+ * A page in its own file. The page the portal is opened on starts to download at once,
+ * beside the account check. React.lazy alone would ask for it only after that check.
+ */
+function page<P>(path: string, load: () => Promise<{ default: ComponentType<P> }>) {
+  if (matchPath(path, openedOn)) load().catch(() => undefined) // Rendering it reports the error.
+  return lazy(load)
+}
+
+const LoginPage = page('/login', () => import('@/features/auth/pages/LoginPage'))
+const SignupPage = page('/signup', () => import('@/features/auth/pages/SignupPage'))
+const AuthCallbackPage = page('/auth/callback', () => import('@/features/auth/pages/AuthCallbackPage'))
+const ForgotPasswordPage = page('/forgot-password', () => import('@/features/auth/pages/ForgotPasswordPage'))
+const Operations = page('/operations', () => import('@/features/operations/Workspace'))
+const DashboardPage = page('/dashboard', () => import('@/features/core/pages/DashboardPage'))
+const PropertiesPage = page('/properties/*', () => import('@/features/properties/pages/PropertiesPage'))
+const Workspace = page('/crm', () => import('@/features/customers/Workspace'))
+const UsersPage = page('/users/*', () => import('@/features/users/pages/UsersPage'))
+const AgentsPage = page('/agents/*', () => import('@/features/agents/pages/AgentsPage'))
+const VisitsPage = page('/visits/*', () => import('@/features/visits/pages/VisitsPage'))
+const BookingsPage = page('/bookings/*', () => import('@/features/bookings/pages/BookingsPage'))
+const AnalyticsPage = page('/analytics', () => import('@/features/core/pages/AnalyticsPage'))
+const AccessDeniedPage = page('/access-denied', () => import('@/features/core/pages/AccessDeniedPage'))
+const ProfilePage = page('/profile', () => import('@/features/core/pages/ProfilePage'))
+const AgentProfilePage = page('/agents/me', () => import('@/features/agents/pages/AgentProfilePage'))
+const UserPreferencesPage = page('/users/preferences', () => import('@/features/core/pages/UserPreferencesPage'))
+const UserProfilePage = page('/users/profile', () => import('@/features/users/pages/UserProfilePage'))
+const ModerationQueuePage = page('/flatmates/moderation', () => import('@/features/flatmates/pages/ModerationQueuePage'))
+const ReportsReviewPage = page('/flatmates/reports', () => import('@/features/flatmates/pages/ReportsReviewPage'))
+const BugReportsPage = page('/bug-reports', () => import('@/features/core/pages/BugReportsPage'))
+const PagesManagementPage = page('/pages', () => import('@/features/core/pages/PagesManagementPage'))
+const FaqsManagementPage = page('/faqs', () => import('@/features/core/pages/FaqsManagementPage'))
+const AppUpdatesPage = page('/app-updates', () => import('@/features/core/pages/AppUpdatesPage'))
+const BlogsPage = page('/blogs/*', () => import('@/features/blog/pages/BlogsPage'))
+const CategoriesPage = page('/blogs/categories', () => import('@/features/blog/pages/categories/CategoriesPage'))
+const TagsPage = page('/blogs/tags', () => import('@/features/blog/pages/tags/TagsPage'))
+const NotificationsPage = page('/notifications', () => import('@/features/core/pages/NotificationsPage'))
+const SwipePage = page('/swipes', () => import('@/features/swipes/pages/SwipePage'))
 const NotFoundPage = lazy(() => import('@/features/core/pages/NotFoundPage'))
 
 // 360 Tours admin
-const TourJobsPage = lazy(() => import('@/features/tours/pages/TourJobsPage'))
-const TourCreditsPage = lazy(() => import('@/features/tours/pages/TourCreditsPage'))
-const TourModerationPage = lazy(() => import('@/features/tours/pages/TourModerationPage'))
+const TourJobsPage = page('/tours/jobs', () => import('@/features/tours/pages/TourJobsPage'))
+const TourCreditsPage = page('/tours/credits/*', () => import('@/features/tours/pages/TourCreditsPage'))
+const TourModerationPage = page('/tours/moderation', () => import('@/features/tours/pages/TourModerationPage'))
 
 // Property Management (PM)
-const PmDashboardPage = lazy(() => import('@/features/pm/pages/PmDashboardPage'))
-const PmOwnersPage = lazy(() => import('@/features/pm/pages/PmOwnersPage'))
-const PmOwnerDetailPage = lazy(() => import('@/features/pm/pages/PmOwnerDetailPage'))
-const PmPropertiesPage = lazy(() => import('@/features/pm/pages/PmPropertiesPage'))
-const PmPropertyDetailPage = lazy(() => import('@/features/pm/pages/PmPropertyDetailPage'))
-const PmApplicationsPage = lazy(() => import('@/features/pm/pages/PmApplicationsPage'))
-const PmApplicationDetailPage = lazy(() => import('@/features/pm/pages/PmApplicationDetailPage'))
-const PmLeasesPage = lazy(() => import('@/features/pm/pages/PmLeasesPage'))
-const PmLeaseDetailPage = lazy(() => import('@/features/pm/pages/PmLeaseDetailPage'))
-const PmRentLedgerPage = lazy(() => import('@/features/pm/pages/PmRentLedgerPage'))
-const PmExpensesPage = lazy(() => import('@/features/pm/pages/PmExpensesPage'))
-const PmMaintenancePage = lazy(() => import('@/features/pm/pages/PmMaintenancePage'))
-const PmDocumentsPage = lazy(() => import('@/features/pm/pages/PmDocumentsPage'))
-const PmInspectionsPage = lazy(() => import('@/features/pm/pages/PmInspectionsPage'))
-const PmInspectionDetailPage = lazy(() => import('@/features/pm/pages/PmInspectionDetailPage'))
-const PmReportsPage = lazy(() => import('@/features/pm/pages/PmReportsPage'))
-const PmAuditLogPage = lazy(() => import('@/features/pm/pages/PmAuditLogPage'))
+const PmDashboardPage = page('/pm/dashboard', () => import('@/features/pm/pages/PmDashboardPage'))
+const PmOwnersPage = page('/pm/owners', () => import('@/features/pm/pages/PmOwnersPage'))
+const PmOwnerDetailPage = page('/pm/owners/:ownerId', () => import('@/features/pm/pages/PmOwnerDetailPage'))
+const PmPropertiesPage = page('/pm/properties', () => import('@/features/pm/pages/PmPropertiesPage'))
+const PmPropertyDetailPage = page('/pm/properties/:propertyId', () => import('@/features/pm/pages/PmPropertyDetailPage'))
+const PmApplicationsPage = page('/pm/applications', () => import('@/features/pm/pages/PmApplicationsPage'))
+const PmApplicationDetailPage = page('/pm/applications/:applicationId', () => import('@/features/pm/pages/PmApplicationDetailPage'))
+const PmLeasesPage = page('/pm/leases', () => import('@/features/pm/pages/PmLeasesPage'))
+const PmLeaseDetailPage = page('/pm/leases/:leaseId', () => import('@/features/pm/pages/PmLeaseDetailPage'))
+const PmRentLedgerPage = page('/pm/rent-ledger', () => import('@/features/pm/pages/PmRentLedgerPage'))
+const PmExpensesPage = page('/pm/expenses', () => import('@/features/pm/pages/PmExpensesPage'))
+const PmMaintenancePage = page('/pm/maintenance', () => import('@/features/pm/pages/PmMaintenancePage'))
+const PmDocumentsPage = page('/pm/documents', () => import('@/features/pm/pages/PmDocumentsPage'))
+const PmInspectionsPage = page('/pm/inspections', () => import('@/features/pm/pages/PmInspectionsPage'))
+const PmInspectionDetailPage = page('/pm/inspections/:inspectionId', () => import('@/features/pm/pages/PmInspectionDetailPage'))
+const PmReportsPage = page('/pm/reports', () => import('@/features/pm/pages/PmReportsPage'))
+const PmAuditLogPage = page('/pm/audit', () => import('@/features/pm/pages/PmAuditLogPage'))
 
 function App() {
   const dispatch = useAppDispatch()
