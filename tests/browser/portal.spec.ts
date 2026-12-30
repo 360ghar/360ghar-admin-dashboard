@@ -121,7 +121,7 @@ async function installFixture(page: Page, role: Role, theme: Theme, state: Fixtu
   return state
 }
 
-for (const path of ['/agents']) {
+for (const path of ['/agents', '/blogs']) {
   for (const width of [768, 900, 1024, 1280]) {
     test(`${path} toolbar shows its texts in full at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })

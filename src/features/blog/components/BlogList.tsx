@@ -138,8 +138,8 @@ const BlogList = () => {
         </div>
 
         {/* Desktop filters */}
-        <div className="hidden items-center gap-3 md:flex">
-          <div className="grid flex-1 gap-3 md:grid-cols-4">
+        <div className="hidden flex-wrap items-center justify-end gap-3 md:flex">
+          <div className="grid basis-full grid-cols-2 gap-3 lg:grid-cols-4 xl:flex-1">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
