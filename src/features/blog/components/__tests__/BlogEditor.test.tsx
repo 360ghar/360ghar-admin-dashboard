@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { UseFormReturn } from 'react-hook-form'
+import { MemoryRouter } from 'react-router-dom'
 import type { BlogPostForm } from '@/lib/blogValidation'
 import BlogEditor from '../BlogEditor'
 
@@ -28,6 +29,8 @@ vi.mock('@/features/blog/components/BlogPostFormFields', () => ({
     </>
   ),
 }))
+vi.mock('@/hooks/useUserRole', () => ({ useUserRole: () => ({ role: 'admin' }) }))
+vi.mock('@/components/reactbits/SplitText', () => ({ default: ({ text }: { text: string }) => text }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: mocks.toast }) }))
 vi.mock('@/hooks/useUnsavedChanges', () => ({ useUnsavedChanges: () => vi.fn() }))
 
@@ -40,7 +43,7 @@ it('waits for image upload and locks the create form until the request settles',
   let resolveCreate: (value: { id: number; slug: string }) => void = () => {}
   mocks.create.mockImplementation(() => ({ unwrap: () => new Promise<{ id: number; slug: string }>((resolve) => { resolveCreate = resolve }) }))
   const onSuccess = vi.fn()
-  const view = render(<BlogEditor onSuccess={onSuccess} />)
+  const view = render(<BlogEditor onSuccess={onSuccess} />, { wrapper: MemoryRouter })
   fireEvent.change(screen.getByRole('textbox', { name: 'Title' }), { target: { value: 'New post' } })
   fireEvent.change(screen.getByRole('textbox', { name: 'Content' }), { target: { value: 'Long enough body text' } })
 

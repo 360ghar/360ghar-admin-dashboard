@@ -1,5 +1,6 @@
 import { useGetAgentQuery, useGetAgentStatsQuery } from '@/features/agents/api/agentsApi'
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
+import { BarChart3 } from 'lucide-react'
+import { PageHeader } from '@/components/ui/page-header'
 import { LoadingState } from '@/components/ui/loading-state'
 import { ErrorState } from '@/components/ui/error-state'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -52,20 +53,13 @@ const AgentStats = ({ id }: { id: number }) => {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold">Agent Stats</h1>
-      <Card>
-        <CardHeader>
-          <CardTitle>{agentData?.name || 'Agent'}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="Assigned Users" value={statsData?.stats?.total_users_assigned} />
-            <Stat label="Active Conversations" value={statsData?.stats?.active_conversations} />
-            <Stat label="Daily Interactions" value={statsData?.stats?.daily_interactions} />
-            <Stat label="Efficiency" value={statsData?.stats?.efficiency_score} />
-          </div>
-        </CardContent>
-      </Card>
+      <PageHeader title={agentData?.name || 'Agent'} description="Workload and performance of this agent." icon={BarChart3} />
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat label="Assigned Users" value={statsData?.stats?.total_users_assigned} />
+        <Stat label="Active Conversations" value={statsData?.stats?.active_conversations} />
+        <Stat label="Daily Interactions" value={statsData?.stats?.daily_interactions} />
+        <Stat label="Efficiency" value={statsData?.stats?.efficiency_score} />
+      </div>
     </div>
   )
 }

@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import type { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { FileText } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { PageHeader } from '@/components/ui/page-header'
 import { Form } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
 import { BlogPostContentForm, BlogPostMetaForm } from '@/features/blog/components/BlogPostFormFields'
@@ -104,7 +106,7 @@ const BlogEditor = ({ onSuccess }: { onSuccess?: (slug: string) => void }) => {
   return (
     <div className="space-y-4">
       {createState.isLoading && <p role="status" className="text-sm text-muted-foreground">Creating blog post…</p>}
-      <h1 className="text-xl font-semibold">Create Blog Post</h1>
+      <PageHeader title="Create Blog Post" description="Write a post, then save it as a draft or publish it." icon={FileText} />
       <Card>
         <CardHeader>
           <CardTitle>Post Details</CardTitle>
