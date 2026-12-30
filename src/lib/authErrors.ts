@@ -101,7 +101,7 @@ export function mapSupabaseAuthError(
   if (status === 429) return 'Too many attempts. Please try again later.'
   if (status && status >= 500) return 'Server error. Please try again later.'
 
-  return err.message || FALLBACK
+  return err.message?.trim() || FALLBACK
 }
 
 export const SIGN_IN_FAILED_MESSAGE = 'Sign-in could not be completed. Please try again.'

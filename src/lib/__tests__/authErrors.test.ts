@@ -25,6 +25,6 @@ describe('mapSupabaseAuthError', () => {
     )
     await fc.assert(fc.property(thrown, fc.constantFrom('login' as const, 'otp' as const, 'forgot_password' as const), (error, where) => {
       expect(mapSupabaseAuthError(error, where)).toEqual(expect.stringMatching(/\S/))
-    }))
+    }), { examples: [[{ message: ' ' }, 'login']] })
   })
 })
