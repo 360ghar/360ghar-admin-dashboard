@@ -122,7 +122,7 @@ export default function Workspace() {
             key={t}
             aria-current={t === view ? 'page' : undefined}
             className={
-              'rounded-lg px-3 py-2 text-sm font-medium ' +
+              'rounded-lg px-2 py-2 text-sm font-medium ' +
               (view === t ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground')
             }
             to={url(t)}
@@ -133,7 +133,13 @@ export default function Workspace() {
       </nav>
       <section className={panel}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xl font-semibold">{titles[view]}</h2>
+          {/* The selected tab already names the section on screen. */}
+          <h2 className="sr-only">{titles[view]}</h2>
+          <p className="flex-1 basis-40 text-sm text-muted-foreground">
+            {descriptions[view]}{' '}
+            {view === 'inbox' && 'Undated requests use a ' + meta.rules.sla_hours + 'h response window.'}{' '}
+            {data && 'Updated ' + formatRelativeTime(data.at)}
+          </p>
           <div className={actions}>
             {data?.items?.length &&
             ['people', 'properties', 'finance', 'market', 'activity'].includes(view) ? (
@@ -153,11 +159,6 @@ export default function Workspace() {
             </Button>
           </div>
         </div>
-        <p className="text-sm text-muted-foreground">
-          {descriptions[view]}{' '}
-          {view === 'inbox' && 'Undated requests use a ' + meta.rules.sla_hours + 'h response window.'}{' '}
-          {data && 'Updated ' + formatRelativeTime(data.at)}
-        </p>
         {!['health', 'campaigns', 'staff'].includes(view) && (
           <>
             <Button

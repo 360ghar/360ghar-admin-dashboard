@@ -45,14 +45,15 @@ export function RecordView({ view, r, data }: { view: string; r: Row; data: Data
               </p>
               <p>
                 {r.searches || 0} searches · {r.views || 0} views · {r.callbacks || 0} callbacks ·{' '}
-                {r.platform || 'Unknown platform'} {r.campaign}
+                {r.platform || 'Unknown platform'}
+                {r.campaign && ' · ' + r.campaign}
               </p>
               <p className="text-muted-foreground">
                 Created {time(r.created_at)} · Last active {formatRelativeTime(r.last_active)}
               </p>
               <p className="text-muted-foreground">
-                First recorded login {time(r.first_recorded_login)} · Latest {time(r.last_auth_method_at)}{' '}
-                {r.last_auth_method}
+                First recorded login {time(r.first_recorded_login)} · Latest {time(r.last_auth_method_at)}
+                {r.last_auth_method && ' · ' + r.last_auth_method}
               </p>
               {r.next_task && (
                 <p>
@@ -219,7 +220,7 @@ export function RecordView({ view, r, data }: { view: string; r: Row; data: Data
       <h3 className="font-semibold">{r.label || r.kind}</h3>
       <div className="flex flex-wrap items-center gap-2">
         <span className="rounded bg-muted px-2 py-1 text-xs">{r.status || 'Pending'}</span>
-        {r.priority} {r.agent} {r.city}
+        {[r.priority, r.agent, r.city].filter(Boolean).join(' · ')}
         {(r.attention || r.due) && (
           <span
             className={
