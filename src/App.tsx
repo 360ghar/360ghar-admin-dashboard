@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, type ComponentType } from 'react'
 import type { Session } from '@supabase/auth-js'
-import { Navigate, Route, Routes, matchPath } from 'react-router-dom'
+import { Navigate, Route, Routes, matchRoutes } from 'react-router-dom'
 import PrivateRoute from '@/features/auth/components/PrivateRoute'
 import RoleBasedRoute from '@/features/auth/components/RoleBasedRoute'
 import DashboardLayout from '@/components/layout/DashboardLayout'
@@ -15,14 +15,11 @@ import { fetchUserProfileWithStatus } from '@/lib/auth'
 import { isLoginInProgress } from '@/lib/loginState'
 import { STAFF_PROFILE_RECHECK_EVENT } from '@/lib/sessionEvents'
 
-const openedOn = window.location.pathname === '/' ? '/dashboard' : window.location.pathname
+const pages: { path: string; load: () => Promise<unknown> }[] = []
 
-/**
- * A page in its own file. The page the portal is opened on starts to download at once,
- * beside the account check. React.lazy alone would ask for it only after that check.
- */
+/** A page in its own file. */
 function page<P>(path: string, load: () => Promise<{ default: ComponentType<P> }>) {
-  if (matchPath(path, openedOn)) load().catch(() => undefined) // Rendering it reports the error.
+  pages.push({ path, load })
   return lazy(load)
 }
 
@@ -80,6 +77,12 @@ const PmInspectionsPage = page('/pm/inspections', () => import('@/features/pm/pa
 const PmInspectionDetailPage = page('/pm/inspections/:inspectionId', () => import('@/features/pm/pages/PmInspectionDetailPage'))
 const PmReportsPage = page('/pm/reports', () => import('@/features/pm/pages/PmReportsPage'))
 const PmAuditLogPage = page('/pm/audit', () => import('@/features/pm/pages/PmAuditLogPage'))
+
+// The page the portal is opened on starts to download at once, beside the account check.
+// React.lazy alone would ask for it only after that check.
+const { pathname } = window.location
+const opened = matchRoutes(pages, pathname === '/' ? '/dashboard' : pathname)?.[0].route
+opened?.load().catch(() => undefined) // Rendering it reports the error.
 
 function App() {
   const dispatch = useAppDispatch()

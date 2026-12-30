@@ -1,20 +1,45 @@
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-const loaded = vi.hoisted(() => [] as string[])
-vi.mock('@/features/pm/pages/PmLeasesPage', () => { loaded.push('leases'); return { default: () => null } })
-vi.mock('@/features/core/pages/DashboardPage', () => { loaded.push('dashboard'); return { default: () => null } })
-vi.mock('@/features/users/pages/UsersPage', () => { loaded.push('users'); return { default: () => null } })
+const PAGES = {
+  dashboard: '@/features/core/pages/DashboardPage',
+  leases: '@/features/pm/pages/PmLeasesPage',
+  users: '@/features/users/pages/UsersPage',
+  preferences: '@/features/core/pages/UserPreferencesPage',
+  'user profile': '@/features/users/pages/UserProfilePage',
+  agents: '@/features/agents/pages/AgentsPage',
+  'agent profile': '@/features/agents/pages/AgentProfilePage',
+  blogs: '@/features/blog/pages/BlogsPage',
+  categories: '@/features/blog/pages/categories/CategoriesPage',
+  tags: '@/features/blog/pages/tags/TagsPage',
+}
+let loaded: string[] = []
+
+beforeEach(() => {
+  loaded = []
+  vi.resetModules()
+  // Registered again for every test: a mock runs its factory once, and resetModules does not forget that.
+  for (const [name, path] of Object.entries(PAGES)) {
+    vi.doMock(path, () => { loaded.push(name); return { default: () => null } })
+  }
+})
 
 afterEach(() => {
-  loaded.length = 0
   window.history.replaceState(null, '', '/')
-  vi.resetModules()
 })
 
 // Nothing is rendered here: no account is checked yet when these downloads start.
-it.each([['/pm/leases', 'leases'], ['/', 'dashboard'], ['/users/42?tab=1', 'users']])(
-  'downloads only the page of %s before the account check is over', async (address, name) => {
-    window.history.replaceState(null, '', address)
-    await import('@/App')
-    await vi.waitFor(() => expect(loaded).toEqual([name]))
-  })
+const open = async (address: string) => {
+  window.history.replaceState(null, '', address)
+  await import('@/App')
+  await vi.dynamicImportSettled()
+}
+
+it.each([
+  ['/pm/leases', 'leases'], ['/', 'dashboard'], ['/users/42?tab=1', 'users'],
+  ['/users/preferences', 'preferences'], ['/users/profile', 'user profile'],
+  ['/agents/42', 'agents'], ['/agents/me', 'agent profile'],
+  ['/blogs/some-post', 'blogs'], ['/blogs/categories', 'categories'], ['/blogs/tags', 'tags'],
+])('downloads only the page of %s before the account check is over', async (address, name) => {
+  await open(address)
+  expect(loaded).toEqual([name])
+})
