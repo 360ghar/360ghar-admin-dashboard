@@ -1,7 +1,13 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { MaintenanceRequest, MaintenanceRequestUpdate } from "@/types/pm";
-import { MAINTENANCE_REQUEST_STATUSES, MAINTENANCE_URGENCIES, WORK_ORDER_STATUSES } from "@/features/pm/constants";
+import {
+  MAINTENANCE_REQUEST_STATUSES,
+  MAINTENANCE_REQUEST_TRANSITIONS,
+  MAINTENANCE_URGENCIES,
+  WORK_ORDER_STATUSES,
+  WORK_ORDER_TRANSITIONS,
+} from "@/features/pm/constants";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -54,6 +60,16 @@ export default function MaintenanceUpdateForm({
     },
   });
 
+  // Offer the current status and the ones the server accepts after it. A set work order cannot be emptied.
+  const requestStatus = request.request_status;
+  const requestStatuses = MAINTENANCE_REQUEST_STATUSES.filter(
+    (s) => s.value === requestStatus || MAINTENANCE_REQUEST_TRANSITIONS[requestStatus].includes(s.value),
+  );
+  const workOrderStatus = request.work_order_status;
+  const workOrderStatuses = workOrderStatus
+    ? WORK_ORDER_STATUSES.filter((s) => s.value === workOrderStatus || WORK_ORDER_TRANSITIONS[workOrderStatus].includes(s.value))
+    : WORK_ORDER_STATUSES;
+
   const handleSubmit = async (values: PmMaintenanceUpdateForm) => {
     // A field emptied in the form is sent as null to clear it. A field that was empty and stays empty is left out.
     const clearable = <T,>(next: T | undefined, previous: unknown): T | null | undefined =>
@@ -95,7 +111,7 @@ export default function MaintenanceUpdateForm({
                     <SelectTrigger><SelectValue /></SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {MAINTENANCE_REQUEST_STATUSES.map((s) => (
+                    {requestStatuses.map((s) => (
                       <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
                     ))}
                   </SelectContent>
@@ -115,8 +131,8 @@ export default function MaintenanceUpdateForm({
                     <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="none">—</SelectItem>
-                    {WORK_ORDER_STATUSES.map((s) => (
+                    {!workOrderStatus && <SelectItem value="none">—</SelectItem>}
+                    {workOrderStatuses.map((s) => (
                       <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
                     ))}
                   </SelectContent>

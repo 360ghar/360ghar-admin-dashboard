@@ -115,6 +115,27 @@ export const MAINTENANCE_REQUEST_STATUSES: { value: MaintenanceRequestStatus; la
   { value: 'closed', label: 'Closed' },
 ]
 
+/**
+ * The next statuses that PATCH /pm/maintenance/requests/{id} accepts; any other change is a 400.
+ * Same tables as REQUEST_TRANSITIONS and WORK_ORDER_TRANSITIONS in the backend.
+ */
+export const MAINTENANCE_REQUEST_TRANSITIONS: Record<MaintenanceRequestStatus, MaintenanceRequestStatus[]> = {
+  open: ['in_review', 'work_order_created', 'resolved', 'closed'],
+  in_review: ['open', 'work_order_created', 'resolved', 'closed'],
+  work_order_created: ['resolved', 'closed'],
+  resolved: ['open', 'closed'],
+  closed: [],
+}
+
+export const WORK_ORDER_TRANSITIONS: Record<WorkOrderStatus, WorkOrderStatus[]> = {
+  created: ['assigned', 'cancelled'],
+  assigned: ['in_progress', 'cancelled'],
+  in_progress: ['completed', 'cancelled'],
+  completed: ['closed'],
+  closed: [],
+  cancelled: [],
+}
+
 // ============================================================================
 // Work Order Status (aligned with backend WorkOrderStatus enum)
 // ============================================================================
