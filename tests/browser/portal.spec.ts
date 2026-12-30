@@ -121,6 +121,29 @@ async function installFixture(page: Page, role: Role, theme: Theme, state: Fixtu
   return state
 }
 
+for (const path of ['/agents']) {
+  for (const width of [768, 900, 1024, 1280]) {
+    test(`${path} toolbar shows its texts in full at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await installFixture(page, 'admin', 'dark')
+      await page.goto(path)
+      await expect(page.getByPlaceholder(/^Search /)).toBeVisible()
+      await page.evaluate(() => document.fonts.load('14px "Inter Variable"'))
+      const cut = await page.locator('main input, main button, main [role="combobox"] > span').evaluateAll((all) => all
+        .filter((e) => {
+          if (!(e instanceof HTMLInputElement)) return e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0
+          if (!e.clientWidth) return false
+          const style = getComputedStyle(e)
+          const pen = document.createElement('canvas').getContext('2d')!
+          pen.font = style.font
+          return pen.measureText(e.placeholder).width > e.getBoundingClientRect().width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+        })
+        .map((e) => (e as HTMLInputElement).placeholder || e.textContent))
+      expect(cut).toEqual([])
+    })
+  }
+}
+
 for (const role of ['admin', 'agent'] as const) {
   for (const theme of ['dark', 'light'] as const) {
     for (const width of [1280, 768, 390]) {

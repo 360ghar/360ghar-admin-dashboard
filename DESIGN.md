@@ -197,6 +197,7 @@ below rather than staying on Inter.
   mobile** — every list page must pass `mobileCardRender` (or the default card renderer
   handles all-but-actions cells) so action buttons survive the mobile breakpoint. Search,
   filters, page size and Export share one toolbar row; Columns and the view toggle share the next.
+  When the row is too narrow, it wraps to the next line. A field or button never cuts its text.
 - **Forms**: two-column rows on desktop, stacked single column on mobile; Zod + RHF
   validation with server-error mapping.
 
