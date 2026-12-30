@@ -221,6 +221,30 @@ test('lease dialog searches properties on the server and copies the late fee', a
   expect(creates[0].body).not.toHaveProperty('grace_period_days')
 })
 
+for (const width of [320, 360, 390]) {
+  test(`rent totals stay inside their cards at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await installPmFixture(page, [])
+    await page.route('**/api/v1/pm/rent/charges**', (route) => route.fulfill({ json: {
+      items: [{
+        charge: { id: 1, lease_id: 6, property_id: 5, owner_id: 20, tenant_user_id: 30, billing_month: '2026-12-01', due_date: '2026-12-05', status: 'partial', late_fee_assessed: 0 },
+        amount_due_total: 98888888, amount_paid_total: 48888888, outstanding: 50000000,
+      }], next_cursor: null, has_more: false, limit: 20,
+    } }))
+    await page.goto('/pm/rent-ledger')
+    const label = page.getByText('Total due', { exact: true })
+    await expect(label.locator('..')).toContainText('₹9,88,88,888')
+    const spill = await label.locator('../..').evaluate((grid) => [...grid.children].map((card) => {
+      const text = document.createRange()
+      text.selectNodeContents(card)
+      const style = getComputedStyle(card)
+      return Math.round(card.getBoundingClientRect().right - parseFloat(style.paddingRight) - text.getBoundingClientRect().right)
+    }).filter((room) => room < 0))
+    expect(spill).toEqual([])
+  })
+}
+
 test('a pending tenant claim is settled from the Payments tab', async ({ page }) => {
   const seen: Seen[] = []
   await page.setViewportSize({ width: 1280, height: 900 })

@@ -276,34 +276,34 @@ export default function PmRentLedgerPage() {
         </div>
 
         {tab === "charges" && chargesDisplayData?.length ? (
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
-            <div className="rounded-cohere-md border border-cohere-card-border bg-card/40 p-4 backdrop-blur-md">
+          <div className="grid gap-3 min-[360px]:grid-cols-2 md:grid-cols-3 md:gap-4">
+            <div className="rounded-cohere-md border border-cohere-card-border bg-card/40 p-3 backdrop-blur-md sm:p-4">
               <div className="text-xs font-medium text-muted-foreground">Total due</div>
               <CountUp
                 to={chargeTotals.due}
                 duration={1.2}
                 format={(n) => formatCurrency(n)}
-                className="text-2xl font-semibold tracking-tight tabular-nums"
+                className="text-lg font-semibold tracking-tight tabular-nums sm:text-2xl"
               />
               <div className="mt-0.5 text-xs text-muted-foreground">Current page</div>
             </div>
-            <div className="rounded-cohere-md border border-cohere-card-border bg-card/40 p-4 backdrop-blur-md">
+            <div className="rounded-cohere-md border border-cohere-card-border bg-card/40 p-3 backdrop-blur-md sm:p-4">
               <div className="text-xs font-medium text-muted-foreground">Total paid</div>
               <CountUp
                 to={chargeTotals.paid}
                 duration={1.2}
                 format={(n) => formatCurrency(n)}
-                className="text-2xl font-semibold tracking-tight tabular-nums"
+                className="text-lg font-semibold tracking-tight tabular-nums sm:text-2xl"
               />
               <div className="mt-0.5 text-xs text-muted-foreground">Current page</div>
             </div>
-            <div className="col-span-2 rounded-cohere-md border border-cohere-card-border bg-card/40 p-4 backdrop-blur-md md:col-span-1">
+            <div className="rounded-cohere-md border border-cohere-card-border bg-card/40 p-3 backdrop-blur-md min-[360px]:max-md:col-span-2 sm:p-4">
               <div className="text-xs font-medium text-muted-foreground">Outstanding</div>
               <CountUp
                 to={chargeTotals.outstanding}
                 duration={1.2}
                 format={(n) => formatCurrency(n)}
-                className="text-2xl font-semibold tracking-tight tabular-nums"
+                className="text-lg font-semibold tracking-tight tabular-nums sm:text-2xl"
               />
               <div className="mt-0.5 text-xs text-muted-foreground">Current page</div>
             </div>
