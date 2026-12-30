@@ -168,11 +168,11 @@ export default function PmExpensesPage() {
                 value={category || "all"}
                 onValueChange={(v) => setCategory(v === "all" ? "" : (v as ExpenseCategory))}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Category">
                   <SelectValue placeholder="Category" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All</SelectItem>
+                  <SelectItem value="all">All categories</SelectItem>
                   {EXPENSE_CATEGORIES.map((c) => (
                     <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
                   ))}
@@ -190,12 +190,12 @@ export default function PmExpensesPage() {
                 value={String(limit)}
                 onValueChange={(v) => setLimit(Number(v))}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Page size">
                   <SelectValue placeholder="Page size" />
                 </SelectTrigger>
                 <SelectContent>
                   {PAGE_SIZES.map((size) => (
-                    <SelectItem key={size} value={String(size)}>{size}</SelectItem>
+                    <SelectItem key={size} value={String(size)}>{size} / page</SelectItem>
                   ))}
                 </SelectContent>
               </Select>

@@ -135,11 +135,11 @@ export default function PmLeasesPage() {
                 value={status || "all"}
                 onValueChange={(v) => setStatus(v === "all" ? "" : (v as LeaseStatus))}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Lease status">
                   <SelectValue placeholder="Status" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All</SelectItem>
+                  <SelectItem value="all">All statuses</SelectItem>
                   {LEASE_STATUSES.map((s) => (
                     <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
                   ))}
@@ -149,12 +149,12 @@ export default function PmLeasesPage() {
                 value={String(limit)}
                 onValueChange={(v) => setLimit(Number(v))}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Page size">
                   <SelectValue placeholder="Page size" />
                 </SelectTrigger>
                 <SelectContent>
                   {PAGE_SIZES.map((size) => (
-                    <SelectItem key={size} value={String(size)}>{size}</SelectItem>
+                    <SelectItem key={size} value={String(size)}>{size} / page</SelectItem>
                   ))}
                 </SelectContent>
               </Select>

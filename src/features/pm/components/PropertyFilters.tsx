@@ -43,7 +43,7 @@ export default function PropertyFilters({
           <SelectValue placeholder="Occupancy" />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">All</SelectItem>
+          <SelectItem value="all">Occupied and vacant</SelectItem>
           <SelectItem value="occupied">Occupied</SelectItem>
           <SelectItem value="vacant">Vacant</SelectItem>
         </SelectContent>
@@ -58,7 +58,7 @@ export default function PropertyFilters({
         <SelectContent>
           {PAGE_SIZES.map((size) => (
             <SelectItem key={size} value={String(size)}>
-              {size}
+              {size} / page
             </SelectItem>
           ))}
         </SelectContent>

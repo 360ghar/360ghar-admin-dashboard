@@ -182,7 +182,7 @@ export function ResponsiveDataTable<TData, TValue>({
         <div className="space-y-2">
           {tableRow.getVisibleCells().map((cell) => {
             const header = cell.column.columnDef.header
-            const headerText = typeof header === 'string'
+            const headerText = header && typeof header === 'string'
               ? header
               : cell.column.id === 'actions' ? 'Actions'
                 : cell.column.id === 'select' ? 'Select'

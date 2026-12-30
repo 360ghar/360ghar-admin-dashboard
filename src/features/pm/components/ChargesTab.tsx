@@ -78,11 +78,11 @@ export default function ChargesTab({
             onChargeStatusChange(v === 'all' ? '' : v as RentChargeStatus);
           }}
         >
-          <SelectTrigger>
+          <SelectTrigger aria-label="Charge status">
             <SelectValue placeholder="Status" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All</SelectItem>
+            <SelectItem value="all">All statuses</SelectItem>
             {RENT_CHARGE_STATUSES.map((s) => (
               <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
             ))}
@@ -92,12 +92,12 @@ export default function ChargesTab({
           value={String(limit)}
           onValueChange={(v) => onLimitChange(Number(v))}
         >
-          <SelectTrigger>
+          <SelectTrigger aria-label="Page size">
             <SelectValue placeholder="Page size" />
           </SelectTrigger>
           <SelectContent>
             {PAGE_SIZES.map((size) => (
-              <SelectItem key={size} value={String(size)}>{size}</SelectItem>
+              <SelectItem key={size} value={String(size)}>{size} / page</SelectItem>
             ))}
           </SelectContent>
         </Select>

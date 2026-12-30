@@ -73,3 +73,15 @@ it('keeps actions visible even if a saved column setting hides them', () => {
   expect(screen.queryByRole('columnheader', { name: 'City' })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Remove record' })).toBeInTheDocument()
 })
+
+it('names the actions row of a card when the table header of that column is empty', () => {
+  localStorage.clear()
+  const columns: ColumnDef<RecordRow>[] = [
+    { accessorKey: 'name', header: 'Name' },
+    { id: 'actions', header: '', cell: () => <button>Remove record</button> },
+  ]
+  render(<ResponsiveDataTable columns={columns} data={rows} />)
+  fireEvent.click(screen.getByRole('button', { name: /card/i }))
+  expect(screen.getByText('Actions:')).toBeInTheDocument()
+  expect(screen.queryByText(':')).not.toBeInTheDocument()
+})

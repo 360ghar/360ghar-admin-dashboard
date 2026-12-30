@@ -21,6 +21,7 @@ import {
   useListRentPaymentsQuery,
   useRejectRentPaymentMutation,
   useSettleRentPaymentMutation} from "@/features/pm/api/pmApi";
+import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -98,6 +99,17 @@ export default function PmRentLedgerPage() {
             </div>
             <div className="text-xs text-muted-foreground">
               Due {formatDate(row.original.charge.due_date)}
+            </div>
+          </div>
+        )},
+      {
+        id: "lease",
+        header: "Lease",
+        cell: ({ row: { original: { charge } } }) => (
+          <div className="min-w-0">
+            <Link className="font-medium hover:underline" to={`/pm/leases/${charge.lease_id}`}>Lease #{charge.lease_id}</Link>
+            <div className="text-xs text-muted-foreground">
+              Property #{charge.property_id}{charge.tenant_user_id ? ` • Tenant #${charge.tenant_user_id}` : ""}
             </div>
           </div>
         )},

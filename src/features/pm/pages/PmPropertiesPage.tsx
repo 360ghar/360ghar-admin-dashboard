@@ -70,8 +70,8 @@ export default function PmPropertiesPage() {
         accessorKey: "title",
         header: "Property",
         cell: ({ row }) => (
-          <div className="min-w-0">
-            <div className="truncate font-medium">{row.original.title}</div>
+          <div className="min-w-0 md:max-w-80">
+            <div className="font-medium">{row.original.title}</div>
             <div className="truncate text-xs text-muted-foreground">
               {row.original.locality ||
                 row.original.city ||
@@ -177,6 +177,12 @@ export default function PmPropertiesPage() {
             </div>
           }
         />
+
+        {role === "admin" && !ownerId ? (
+          <div className="text-sm text-muted-foreground">
+            Select an owner from the top bar to create a managed property in the correct portfolio.
+          </div>
+        ) : null}
 
         <Card>
           <CardHeader>

@@ -153,12 +153,12 @@ export default function FormsTab({
             value={String(formsLimitValue)}
             onValueChange={(v) => onFormsLimitChange(Number(v))}
           >
-            <SelectTrigger>
+            <SelectTrigger aria-label="Page size">
               <SelectValue placeholder="Page size" />
             </SelectTrigger>
             <SelectContent>
               {PAGE_SIZES.map((size) => (
-                <SelectItem key={size} value={String(size)}>{size}</SelectItem>
+                <SelectItem key={size} value={String(size)}>{size} / page</SelectItem>
               ))}
             </SelectContent>
           </Select>

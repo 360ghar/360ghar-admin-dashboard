@@ -182,6 +182,7 @@ export default function InboxTab({
             </Button>
             <Button
               size="sm"
+              variant="outline"
               disabled={decideIsLoading || row.original.status === "approved"}
               onClick={() => onApprove(row.original)}
             >
@@ -189,7 +190,7 @@ export default function InboxTab({
             </Button>
             <Button
               size="sm"
-              variant="destructive"
+              variant="outline"
               disabled={decideIsLoading || row.original.status === "rejected"}
               onClick={() => onReject(row.original)}
             >
@@ -215,11 +216,11 @@ export default function InboxTab({
             value={status || "all"}
             onValueChange={(v) => onStatusChange(v === "all" ? "" : (v as RentalApplicationStatus))}
           >
-            <SelectTrigger>
+            <SelectTrigger aria-label="Application status">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All</SelectItem>
+              <SelectItem value="all">All statuses</SelectItem>
               {APPLICATION_STATUSES.map((s) => (
                 <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
               ))}
@@ -229,12 +230,12 @@ export default function InboxTab({
             value={String(appsLimitValue)}
             onValueChange={(v) => onAppsLimitChange(Number(v))}
           >
-            <SelectTrigger>
+            <SelectTrigger aria-label="Page size">
               <SelectValue placeholder="Page size" />
             </SelectTrigger>
             <SelectContent>
               {PAGE_SIZES.map((size) => (
-                <SelectItem key={size} value={String(size)}>{size}</SelectItem>
+                <SelectItem key={size} value={String(size)}>{size} / page</SelectItem>
               ))}
             </SelectContent>
           </Select>

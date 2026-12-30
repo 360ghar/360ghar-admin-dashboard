@@ -64,9 +64,9 @@ export default function PmMaintenancePage() {
         accessorKey: "title",
         header: "Request",
         cell: ({ row }) => (
-          <div className="min-w-0">
-            <div className="truncate font-medium">{row.original.title}</div>
-            <div className="truncate text-xs text-muted-foreground">
+          <div className="min-w-0 md:max-w-72">
+            <div className="font-medium">{row.original.title}</div>
+            <div className="text-xs text-muted-foreground">
               #{row.original.id} &bull; {row.original.property_title || `Property #${row.original.property_id}`} &bull; {row.original.category}
               {row.original.tenant_name ? <> &bull; {row.original.tenant_name}</> : null}
             </div>
@@ -146,11 +146,11 @@ export default function PmMaintenancePage() {
                 value={requestStatus || "all"}
                 onValueChange={(v) => setRequestStatus(v === "all" ? "" : (v as MaintenanceRequestStatus))}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Request status">
                   <SelectValue placeholder="Request status" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All</SelectItem>
+                  <SelectItem value="all">All request statuses</SelectItem>
                   {MAINTENANCE_REQUEST_STATUSES.map((s) => (
                     <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
                   ))}
@@ -160,11 +160,11 @@ export default function PmMaintenancePage() {
                 value={workOrderStatus || "all"}
                 onValueChange={(v) => setWorkOrderStatus(v === "all" ? "" : (v as WorkOrderStatus))}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Work order status">
                   <SelectValue placeholder="Work order" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All</SelectItem>
+                  <SelectItem value="all">All work orders</SelectItem>
                   {WORK_ORDER_STATUSES.map((s) => (
                     <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
                   ))}
@@ -174,12 +174,12 @@ export default function PmMaintenancePage() {
                 value={String(limit)}
                 onValueChange={(v) => setLimit(Number(v))}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Page size">
                   <SelectValue placeholder="Page size" />
                 </SelectTrigger>
                 <SelectContent>
                   {PAGE_SIZES.map((size) => (
-                    <SelectItem key={size} value={String(size)}>{size}</SelectItem>
+                    <SelectItem key={size} value={String(size)}>{size} / page</SelectItem>
                   ))}
                 </SelectContent>
               </Select>

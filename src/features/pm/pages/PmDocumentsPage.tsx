@@ -110,23 +110,23 @@ export default function PmDocumentsPage() {
           <CardContent className="space-y-4">
             <div className="grid gap-3 md:grid-cols-3">
               <Select value={docTypeFilter || 'all'} onValueChange={(v) => setDocTypeFilter(v === 'all' ? '' : v as DocumentType)}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Document type">
                   <SelectValue placeholder="Document type" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All</SelectItem>
+                  <SelectItem value="all">All document types</SelectItem>
                   {DOCUMENT_TYPES.map((dt) => (
                     <SelectItem key={dt.value} value={dt.value}>{dt.label}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
               <Select value={String(limit)} onValueChange={(v) => setLimit(Number(v))}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Page size">
                   <SelectValue placeholder="Page size" />
                 </SelectTrigger>
                 <SelectContent>
                   {PAGE_SIZES.map((size) => (
-                    <SelectItem key={size} value={String(size)}>{size}</SelectItem>
+                    <SelectItem key={size} value={String(size)}>{size} / page</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
