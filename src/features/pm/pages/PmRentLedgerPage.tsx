@@ -107,7 +107,7 @@ export default function PmRentLedgerPage() {
         header: "Lease",
         cell: ({ row: { original: { charge } } }) => (
           <div className="min-w-0">
-            <Link className="font-medium hover:underline" to={`/pm/leases/${charge.lease_id}`}>Lease #{charge.lease_id}</Link>
+            <Link className="inline-flex min-h-11 items-center font-medium hover:underline md:min-h-0" to={`/pm/leases/${charge.lease_id}`}>Lease #{charge.lease_id}</Link>
             <div className="text-xs text-muted-foreground">
               Property #{charge.property_id}{charge.tenant_user_id ? ` • Tenant #${charge.tenant_user_id}` : ""}
             </div>
