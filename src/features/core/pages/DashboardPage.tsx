@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react'
 import { Recent, Summary } from '@/features/operations/Recent'
 import { NeedsAttention, Overview } from '@/features/customers/Insights'
 import { useUserRole } from '@/hooks/useUserRole'
@@ -5,12 +6,17 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { AdminKpis, AgentKpis } from '@/features/core/components/dashboard/DashboardKpis'
 import { BusinessMetrics } from '@/features/core/components/dashboard/BusinessMetrics'
-import { ActivityTrendCard, PropertyStatusCard } from '@/features/core/components/dashboard/DashboardCharts'
 import { RecentActivityCard } from '@/features/core/components/dashboard/RecentActivityCard'
 import { QuickActions } from '@/features/core/components/dashboard/QuickActions'
 import { useDashboardData } from '@/features/core/hooks/useDashboardData'
 import ErrorBoundary from '@/components/common/ErrorBoundary'
 import SplitText from '@/components/reactbits/SplitText'
+import { Skeleton } from '@/components/ui/skeleton'
+
+// The chart library is a quarter of this page's download and sits below the fold: the numbers do not wait for it.
+const charts = () => import('@/features/core/components/dashboard/DashboardCharts')
+const ActivityTrendCard = lazy(() => charts().then((m) => ({ default: m.ActivityTrendCard })))
+const PropertyStatusCard = lazy(() => charts().then((m) => ({ default: m.PropertyStatusCard })))
 
 const DashboardPage = () => {
   const { user, role } = useUserRole()
@@ -55,23 +61,32 @@ const DashboardPage = () => {
           <BusinessMetrics metrics={metrics} isLoading={isMetricsLoading} isError={isMetricsError} onRetry={refetchMetrics} />
         )}
 
-        <div className="grid gap-6 lg:grid-cols-3">
-          <ActivityTrendCard
-            className="lg:col-span-2"
-            trend={trend}
-            isLoading={isTrendLoading}
-            isError={isTrendError}
-            isPartialError={isTrendPartialError}
-            onRetry={refetchTrend}
-          />
-          <PropertyStatusCard
-            data={statusBreakdown.data}
-            total={statusBreakdown.total}
-            isLoading={statusBreakdown.isLoading}
-            isError={statusBreakdown.isError}
-            onRetry={statusBreakdown.refetch}
-          />
-        </div>
+        <ErrorBoundary>
+          <Suspense fallback={(
+            <div className="grid gap-6 lg:grid-cols-3">
+              <Skeleton className="h-[28rem] rounded-cohere-md lg:col-span-2" />
+              <Skeleton className="h-[28rem] rounded-cohere-md" />
+            </div>
+          )}>
+            <div className="grid gap-6 lg:grid-cols-3">
+              <ActivityTrendCard
+                className="lg:col-span-2"
+                trend={trend}
+                isLoading={isTrendLoading}
+                isError={isTrendError}
+                isPartialError={isTrendPartialError}
+                onRetry={refetchTrend}
+              />
+              <PropertyStatusCard
+                data={statusBreakdown.data}
+                total={statusBreakdown.total}
+                isLoading={statusBreakdown.isLoading}
+                isError={statusBreakdown.isError}
+                onRetry={statusBreakdown.refetch}
+              />
+            </div>
+          </Suspense>
+        </ErrorBoundary>
 
         <RecentActivityCard feed={feed} isLoading={isLoading} isError={isError} isPartialError={isPartialError} onRetry={refetchActivity} />
       </div>
