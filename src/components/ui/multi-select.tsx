@@ -64,22 +64,17 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
                   className="mr-1 mb-1"
                 >
                   {options.find((option) => option.value === item)?.label || item}
-                  <button
-                    disabled={disabled}
-                    className="ml-1 ring-offset-background rounded-full outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        handleUnselect(item)
-                      }
-                    }}
-                    onMouseDown={(e) => {
-                      e.preventDefault()
+                  {/* A mouse shortcut: a button cannot sit inside the trigger button. The keyboard removes a choice in the list. */}
+                  <span
+                    aria-hidden
+                    className="ml-1"
+                    onClick={(e) => {
                       e.stopPropagation()
+                      handleUnselect(item)
                     }}
-                    onClick={() => handleUnselect(item)}
                   >
                     <X className="h-3 w-3 text-muted-foreground hover:text-foreground" />
-                  </button>
+                  </span>
                 </Badge>
               ))
             ) : (

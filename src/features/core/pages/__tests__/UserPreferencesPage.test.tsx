@@ -77,4 +77,13 @@ describe('UserPreferencesPage', () => {
     await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Error' })))
     expect(mocks.updateLocation).not.toHaveBeenCalled()
   })
+
+  it('does not switch the purpose list from uncontrolled to controlled when the profile arrives', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const warnings = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    render(<UserPreferencesPage />)
+    expect([...errors.mock.calls, ...warnings.mock.calls].flat().join(' ')).not.toMatch(/uncontrolled/)
+    errors.mockRestore()
+    warnings.mockRestore()
+  })
 })

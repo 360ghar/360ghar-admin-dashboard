@@ -60,9 +60,6 @@ const TopBar = () => {
       <div className="flex min-w-0 flex-1 items-center gap-3">
         {/* Full nav on mobile is BottomNav "More" — avoid a second identical sheet here. */}
         {showOwnerSelector && <OwnerSelector />}
-        <span className="hidden sm:block text-sm font-medium text-muted-foreground truncate">
-          {user?.full_name ? user.full_name : '360 Ghar'}
-        </span>
       </div>
 
       <div className="flex shrink-0 items-center gap-1 sm:gap-2 md:gap-3">

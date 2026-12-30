@@ -10,6 +10,9 @@ import path from 'node:path'
  * works without 'unsafe-inline'. `style-src 'unsafe-inline'` is required by
  * React inline styles / Radix; `connect-src https:` covers the API, Supabase,
  * SSE and map/geocoding hosts.
+ *
+ * Browsers ignore `frame-ancestors` in a meta tag and log an error on every page, so it is not
+ * here: only a response header from the host can stop other sites from framing the portal.
  */
 function cspPlugin(): Plugin {
   const CSP = [
@@ -23,7 +26,6 @@ function cspPlugin(): Plugin {
     "font-src 'self' data:",
     // Three fetches embedded GLB buffers and images through data URLs.
     "connect-src 'self' https: wss: blob: data:",
-    "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",
   ].join('; ')
