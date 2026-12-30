@@ -21,7 +21,7 @@ const PagePreviewDialog: React.FC<PagePreviewDialogProps> = ({ open, onOpenChang
           <DialogDescription>This is how your page will appear to users</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <div className="prose max-w-none">
+          <div className="prose max-w-none dark:prose-invert">
             <h1>{title}</h1>
             {format === 'json'
               ? <pre className="whitespace-pre-wrap text-sm">{content}</pre>

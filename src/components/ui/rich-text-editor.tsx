@@ -56,7 +56,7 @@ const RichTextEditor = ({ value, onChange, disabled }: RichTextEditorProps) => {
     editable: !disabled,
     editorProps: {
       attributes: {
-        class: 'prose prose-sm max-w-none p-4 border rounded-md min-h-[300px]',
+        class: 'prose prose-sm max-w-none dark:prose-invert p-4 border rounded-md min-h-[300px]',
       },
     },
   })

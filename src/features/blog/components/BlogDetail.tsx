@@ -287,9 +287,9 @@ const BlogDetail = ({ identifier }: { identifier: string }) => {
             ))}
           </div>
           {contentIsHtml ? (
-            <SanitizedHtml html={post.content} className="prose max-w-none" />
+            <SanitizedHtml html={post.content} className="prose max-w-none dark:prose-invert" />
           ) : (
-            <div className="prose max-w-none">
+            <div className="prose max-w-none dark:prose-invert">
               <ReactMarkdown>{post.content}</ReactMarkdown>
             </div>
           )}
