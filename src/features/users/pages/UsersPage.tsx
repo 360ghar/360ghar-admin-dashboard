@@ -55,9 +55,9 @@ const UsersPage = ({ mode }: { mode?: 'detail' }) => {
 
           {/* Exact counts — each card reads a server-computed total. */}
           <FadeContent container="#main-content" threshold={0} duration={600}>
-            <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
               <div className="flex items-center gap-3 p-4 rounded-cohere-md border border-cohere-card-border bg-card/40 backdrop-blur-md">
-                <div className="p-2 bg-primary/10 rounded-full">
+                <div className="hidden p-2 sm:block bg-primary/10 rounded-full">
                   <Users className="h-4 w-4 text-primary" />
                 </div>
                 <div className="min-w-0">
@@ -78,7 +78,7 @@ const UsersPage = ({ mode }: { mode?: 'detail' }) => {
               </div>
 
               <div className="flex items-center gap-3 p-4 rounded-cohere-md border border-cohere-card-border bg-card/40 backdrop-blur-md">
-                <div className="p-2 bg-cohere-coral/10 rounded-full">
+                <div className="hidden p-2 sm:block bg-cohere-coral/10 rounded-full">
                   <TrendingUp className="h-4 w-4 text-cohere-coral" />
                 </div>
                 <div className="min-w-0">
@@ -99,7 +99,7 @@ const UsersPage = ({ mode }: { mode?: 'detail' }) => {
               </div>
 
               <div className="flex items-center gap-3 p-4 rounded-cohere-md border border-cohere-card-border bg-card/40 backdrop-blur-md">
-                <div className="p-2 bg-cohere-action-blue/10 rounded-full">
+                <div className="hidden p-2 sm:block bg-cohere-action-blue/10 rounded-full">
                   <Phone className="h-4 w-4 text-cohere-action-blue" />
                 </div>
                 <div className="min-w-0">
@@ -121,7 +121,7 @@ const UsersPage = ({ mode }: { mode?: 'detail' }) => {
 
               {role === 'admin' && (
                 <div className="flex items-center gap-3 p-4 rounded-cohere-md border border-cohere-card-border bg-card/40 backdrop-blur-md">
-                  <div className="p-2 bg-secondary rounded-full">
+                  <div className="hidden p-2 sm:block bg-secondary rounded-full">
                     <Shield className="h-4 w-4 text-foreground/70" />
                   </div>
                   <div className="min-w-0">

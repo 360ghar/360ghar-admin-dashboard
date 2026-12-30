@@ -24,7 +24,7 @@ export function PropertyQuickStats() {
   ]
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
       {tiles.map((tile) => {
         const Icon = tile.icon
         return (
@@ -32,7 +32,7 @@ export function PropertyQuickStats() {
             key={tile.label}
             className="flex items-center gap-3 rounded-cohere-md border border-cohere-card-border bg-card/50 p-4 backdrop-blur-md"
           >
-            <div className="rounded-full bg-primary/10 p-2">
+            <div className="hidden rounded-full bg-primary/10 p-2 sm:block">
               <Icon className="h-4 w-4 text-primary/80" />
             </div>
             <div>
@@ -53,7 +53,7 @@ export function PropertyQuickStats() {
           </div>
         )
       })}
-      {isError && <div role="status" className="text-sm text-destructive md:col-span-2 lg:col-span-4">Some property counts could not load. <Button variant="link" size="sm" onClick={refetch}>Retry</Button></div>}
+      {isError && <div role="status" className="text-sm text-destructive col-span-2 lg:col-span-4">Some property counts could not load. <Button variant="link" size="sm" onClick={refetch}>Retry</Button></div>}
     </div>
   )
 }

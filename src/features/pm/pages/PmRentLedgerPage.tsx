@@ -263,7 +263,7 @@ export default function PmRentLedgerPage() {
         </div>
 
         {tab === "charges" && chargesDisplayData?.length ? (
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
             <div className="rounded-cohere-md border border-cohere-card-border bg-card/40 p-4 backdrop-blur-md">
               <div className="text-xs font-medium text-muted-foreground">Total due</div>
               <CountUp
@@ -284,7 +284,7 @@ export default function PmRentLedgerPage() {
               />
               <div className="mt-0.5 text-xs text-muted-foreground">Current page</div>
             </div>
-            <div className="rounded-cohere-md border border-cohere-card-border bg-card/40 p-4 backdrop-blur-md">
+            <div className="col-span-2 rounded-cohere-md border border-cohere-card-border bg-card/40 p-4 backdrop-blur-md md:col-span-1">
               <div className="text-xs font-medium text-muted-foreground">Outstanding</div>
               <CountUp
                 to={chargeTotals.outstanding}

@@ -105,14 +105,14 @@ const BlogList = () => {
             </FilterSection>
             <FilterSection label="Categories">
               <Input
-                placeholder="Filter by categories (comma separated)"
+                placeholder="Categories (a, b)"
                 value={categoriesText}
                 onChange={(e) => setFilters({ categoriesText: e.target.value })}
               />
             </FilterSection>
             <FilterSection label="Tags">
               <Input
-                placeholder="Filter by tags (comma separated)"
+                placeholder="Tags (a, b)"
                 value={tagsText}
                 onChange={(e) => setFilters({ tagsText: e.target.value })}
               />
@@ -138,8 +138,8 @@ const BlogList = () => {
         </div>
 
         {/* Desktop filters */}
-        <div className="hidden md:block">
-          <div className="grid gap-3 md:grid-cols-4">
+        <div className="hidden items-center gap-3 md:flex">
+          <div className="grid flex-1 gap-3 md:grid-cols-4">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
@@ -150,12 +150,12 @@ const BlogList = () => {
               />
             </div>
             <Input
-              placeholder="Filter by categories (comma separated)"
+              placeholder="Categories (a, b)"
               value={categoriesText}
               onChange={(e) => setFilters({ categoriesText: e.target.value })}
             />
             <Input
-              placeholder="Filter by tags (comma separated)"
+              placeholder="Tags (a, b)"
               value={tagsText}
               onChange={(e) => setFilters({ tagsText: e.target.value })}
             />
@@ -172,11 +172,9 @@ const BlogList = () => {
               </SelectContent>
             </Select>
           </div>
-          <div className="mt-3 flex justify-end">
-            <Button variant="outline" size="sm" onClick={handleExport} disabled={isFetching || !data?.items?.length} className="gap-2">
-              <Download className="h-4 w-4" />Export current page
-            </Button>
-          </div>
+          <Button variant="outline" size="sm" onClick={handleExport} disabled={isFetching || !data?.items?.length} className="gap-2">
+            <Download className="h-4 w-4" />Export current page
+          </Button>
         </div>
       </Card>
 

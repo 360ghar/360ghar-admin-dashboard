@@ -4,7 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { MobileFilters } from '@/components/ui/mobile-filters'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Filter, X, Search } from 'lucide-react'
+import { Download, Filter, X, Search } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { motion } from 'motion/react'
 import { PAGE_SIZE_OPTIONS } from '@/hooks/usePageSizePreference'
@@ -30,17 +30,19 @@ export interface PropertyFiltersProps {
   activeFilterCount: number
   pageSize: number
   onPageSizeChange: (size: number) => void
+  onExport: () => void
+  exportDisabled: boolean
 }
 
 const PropertyFilters: React.FC<PropertyFiltersProps> = ({
   filters, setFilters, clearFilters, hasActiveFilters, selectedAmenities,
-  handleAmenityToggle, amenities, activeFilterCount, pageSize, onPageSizeChange,
+  handleAmenityToggle, amenities, activeFilterCount, pageSize, onPageSizeChange, onExport, exportDisabled,
 }) => (
   <div className="space-y-4">
     <div className="flex items-center gap-2 md:gap-3">
       <div className="relative flex-1">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input placeholder="Search properties..." value={filters.q} onChange={(e) => setFilters({ q: e.target.value })} className="pl-10" />
+        <Input placeholder="Search…" aria-label="Search properties" value={filters.q} onChange={(e) => setFilters({ q: e.target.value })} className="pl-10" />
       </div>
       <div className="md:hidden">
         <MobileFilters activeCount={activeFilterCount} onClear={clearFilters} title="Property Filters">
@@ -64,6 +66,9 @@ const PropertyFilters: React.FC<PropertyFiltersProps> = ({
           <SelectContent>{PAGE_SIZE_OPTIONS.map(n => <SelectItem key={n} value={String(n)}>{n} / page</SelectItem>)}</SelectContent>
         </Select>
       </div>
+      <Button variant="outline" onClick={onExport} disabled={exportDisabled} aria-label="Export current page" className="max-md:h-11 max-md:w-11">
+        <Download className="h-4 w-4" /><span className="hidden md:inline">Export current page</span>
+      </Button>
     </div>
     {filters.showFilters && (
       <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} transition={{ duration: 0.3 }} className="hidden md:block overflow-hidden">

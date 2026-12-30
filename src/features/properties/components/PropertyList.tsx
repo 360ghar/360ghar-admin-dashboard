@@ -18,7 +18,6 @@ import { getErrorMessage } from '@/lib/errors'
 import { PropertyColumns, renderPropertyCard } from '@/features/properties/components/PropertyColumns'
 import { PropertyFilters, type PropertyFiltersState } from '@/features/properties/components/PropertyFilters'
 import { Button } from '@/components/ui/button'
-import { Download } from 'lucide-react'
 import { downloadCsv, csvFilename } from '@/lib/csv'
 import { scopedStorageKey } from '@/lib/storage'
 import { usePropertyListQuery } from '@/features/properties/hooks/usePropertyListQuery'
@@ -131,25 +130,20 @@ const PropertyList = () => {
     <div className="space-y-6">
       {/* Search and Filters */}
       <Card className="p-4 md:p-6">
-        <div className="space-y-4">
-          <PropertyFilters
-            filters={filters satisfies PropertyFiltersState}
-            setFilters={setFilters}
-            clearFilters={clearFilters}
-            hasActiveFilters={hasActiveFilters}
-            selectedAmenities={selectedAmenities}
-            handleAmenityToggle={handleAmenityToggle}
-            amenities={amenities}
-            activeFilterCount={activeFilterCount}
-            pageSize={pageSize}
-            onPageSizeChange={(size) => { setPageSize(size) }}
-          />
-          <div className="flex justify-end">
-            <Button variant="outline" size="sm" onClick={handleExport} disabled={!data?.items?.length} className="gap-2">
-              <Download className="h-4 w-4" />Export current page
-            </Button>
-          </div>
-        </div>
+        <PropertyFilters
+          filters={filters satisfies PropertyFiltersState}
+          setFilters={setFilters}
+          clearFilters={clearFilters}
+          hasActiveFilters={hasActiveFilters}
+          selectedAmenities={selectedAmenities}
+          handleAmenityToggle={handleAmenityToggle}
+          amenities={amenities}
+          activeFilterCount={activeFilterCount}
+          pageSize={pageSize}
+          onPageSizeChange={(size) => { setPageSize(size) }}
+          onExport={handleExport}
+          exportDisabled={!data?.items?.length}
+        />
       </Card>
 
       {/* Results */}

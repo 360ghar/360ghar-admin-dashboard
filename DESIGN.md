@@ -191,10 +191,12 @@ below rather than staying on Inter.
   container for scroll-triggered animations** (SplitText/FadeContent resolve it).
 - **Grid**: 8px spacing rhythm (`xs 6 / sm 8 / md 12 / lg 16 / xl 24 / xxl 32`), content
   container `max-width: 1400px` centered with 2rem padding. KPI rows use responsive grids
-  (`grid gap-4 sm:grid-cols-2 lg:grid-cols-4`).
+  (`grid gap-4 sm:grid-cols-2 lg:grid-cols-4`); above a list they are two per row on phones
+  (`grid grid-cols-2 gap-3`, icon hidden below `sm`) so the first row stays on screen.
 - **Lists**: `<ResponsiveDataTable>` renders a real table on desktop and **card view on
   mobile** — every list page must pass `mobileCardRender` (or the default card renderer
-  handles all-but-actions cells) so action buttons survive the mobile breakpoint.
+  handles all-but-actions cells) so action buttons survive the mobile breakpoint. Search,
+  filters, page size and Export share one toolbar row; Columns and the view toggle share the next.
 - **Forms**: two-column rows on desktop, stacked single column on mobile; Zod + RHF
   validation with server-error mapping.
 

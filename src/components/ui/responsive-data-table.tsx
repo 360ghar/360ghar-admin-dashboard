@@ -251,11 +251,11 @@ export function ResponsiveDataTable<TData, TValue>({
               )}
             </div>
           )}
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-2">
             {enableColumnVisibility && currentView === 'table' && !isMobile && hideableColumns.length > 0 && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" aria-label="Choose visible columns" className="mr-2 gap-2">
+                  <Button variant="outline" size="sm" aria-label="Choose visible columns" className="gap-2">
                     <Settings2 className="h-4 w-4" />Columns
                   </Button>
                 </DropdownMenuTrigger>

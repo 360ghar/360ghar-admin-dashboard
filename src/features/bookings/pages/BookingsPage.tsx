@@ -12,7 +12,7 @@ import FadeContent from '@/components/reactbits/FadeContent'
 
 const StatCard = ({ icon, label, value, tone }: { icon: React.ReactNode; label: string; value: number | string; tone: string }) => (
   <div className="flex items-center gap-3 rounded-cohere-md border border-cohere-card-border bg-card/40 p-4 backdrop-blur-md">
-    <div className={`p-2 rounded-full ${tone}`}>{icon}</div>
+    <div className={`hidden p-2 rounded-full sm:block ${tone}`}>{icon}</div>
     <div>
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className="text-2xl font-semibold tracking-tight">{value}</p>
@@ -96,7 +96,7 @@ const BookingsPage = ({ mode }: { mode?: 'detail' }) => {
 
         {view === 'list' && (
           <>
-            <FadeContent container="#main-content" threshold={0} duration={600} className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <FadeContent container="#main-content" threshold={0} duration={600} className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
               <StatCard
                 icon={<CalendarCheck className="h-4 w-4 text-primary" />}
                 label="Total Bookings"

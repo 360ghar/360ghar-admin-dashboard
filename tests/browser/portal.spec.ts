@@ -138,6 +138,11 @@ for (const role of ['admin', 'agent'] as const) {
           await expect(page.getByRole('button', { name: 'Delete property' })).toBeVisible()
           await expect(page.getByRole('checkbox', { name: 'Select property' })).toBeVisible()
         }
+        // The toolbars stay on one line each, so the list starts on the first screen.
+        const top = async (name: string) => (await page.getByRole('button', { name, exact: true }).boundingBox())?.y ?? NaN
+        expect(Math.abs(await top('Export current page') - await top(width === 390 ? 'Filters' : 'Open filters'))).toBeLessThan(8)
+        if (width !== 390) expect(Math.abs(await top('Choose visible columns') - await top('Table view'))).toBeLessThan(8)
+        expect((await page.getByText('Test Apartment').first().boundingBox())?.y).toBeLessThan(800)
         if ((role === 'admin' && theme === 'dark' && width === 1280) ||
             (role === 'agent' && theme === 'light' && width === 390)) {
           mkdirSync(screenshotDir, { recursive: true })

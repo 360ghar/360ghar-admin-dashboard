@@ -50,7 +50,7 @@ export function AgentListFilters({
 
   return (
     <>
-      <div className="mb-4 flex items-center gap-2 md:hidden">
+      <div className="flex w-full items-center gap-2 md:hidden">
         <MobileFilters activeCount={activeCount} onClear={onClear} title="Agent filters">
           <FilterSection label="Search">{search}</FilterSection>
           <FilterSection label="Status">{statusSelect}</FilterSection>
@@ -58,7 +58,7 @@ export function AgentListFilters({
         </MobileFilters>
         <Button variant="outline" size="sm" onClick={onExport} disabled={exportDisabled} className="ml-auto gap-2"><Download className="h-4 w-4" aria-hidden />Export</Button>
       </div>
-      <div className="mb-4 hidden gap-3 md:grid md:grid-cols-5">
+      <div className="hidden flex-1 items-center gap-3 md:grid md:grid-cols-5">
         <div className="md:col-span-2">{search}</div>
         {statusSelect}
         {pageSizeSelect}

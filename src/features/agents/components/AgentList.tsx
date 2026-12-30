@@ -113,18 +113,18 @@ const AgentList = () => {
 
   return (
     <Card className="p-4 md:p-6">
-      <AgentListFilters
-        query={q}
-        status={status}
-        pageSize={pageSize}
-        onQueryChange={(value) => setFilters({ q: value })}
-        onStatusChange={(value) => setFilters({ status: value })}
-        onPageSizeChange={setPageSize}
-        onClear={clearFilters}
-        onExport={handleExport}
-        exportDisabled={isFetching || isLoading || !currentData}
-      />
-      <div className="mb-4 flex justify-end">
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <AgentListFilters
+          query={q}
+          status={status}
+          pageSize={pageSize}
+          onQueryChange={(value) => setFilters({ q: value })}
+          onStatusChange={(value) => setFilters({ status: value })}
+          onPageSizeChange={setPageSize}
+          onClear={clearFilters}
+          onExport={handleExport}
+          exportDisabled={isFetching || isLoading || !currentData}
+        />
         <AgentAutoAssignDialog target={leastLoadedAgent} workloadByAgent={workloadByAgent} />
       </div>
       {hasActiveAgents && workloadError && (
