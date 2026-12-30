@@ -94,7 +94,7 @@ export function Detail({ view, id, standalone = false }: { view: string; id: num
               {p.stage} · {p.score} points · {p.agent || 'Unassigned'}
             </p>
             <p>
-              {p.source} · {p.campaign || 'No campaign'} · {p.platform || 'Unknown platform'}
+              {p.source} · {p.campaign || 'No campaign'} · {humanize(p.platform, 'Unknown platform')}
             </p>
             <p>
               Joined {time(p.created_at)} · Active {time(p.last_active)}

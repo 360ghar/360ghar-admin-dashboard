@@ -179,7 +179,7 @@ export function Profile({ uid }: { uid: number }) {
                   <div key={k} className="flex gap-3 justify-between py-1">
                     <dt className="text-muted-foreground capitalize">{k.replace('_', ' ')}</dt>
                     <dd className="break-all">
-                      {k === 'created_at' ? formatDateTime(String(t[k] ?? '')) : t[k] || '—'}
+                      {k === 'created_at' ? formatDateTime(String(t[k] ?? '')) : k === 'platform' ? humanize(String(t[k] ?? '')) : t[k] || '—'}
                     </dd>
                   </div>
                 ))}

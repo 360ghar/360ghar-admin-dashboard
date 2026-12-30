@@ -28,7 +28,7 @@ const columns: Record<string, (p: Person) => string | null> = {
   Tags: (p) => p.labels,
   Campaign: (p) => p.campaign,
   Joined: (p) => formatDateTime(p.created_at),
-  Platform: (p) => p.platform,
+  Platform: (p) => p.platform && humanize(p.platform),
   Phone: (p) => (p.phone_verified ? 'Verified' : 'Unverified'),
   Status: (p) => (p.is_active ? 'Active' : 'Suspended'),
 }

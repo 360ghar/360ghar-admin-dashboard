@@ -175,10 +175,16 @@ export function formatRelativeTime(value: string | Date | null | undefined, fall
   return fallback
 }
 
+/** Words with their own spelling. */
+const WORDS = new Map([
+  ...['ac', 'hvac', 'id', 'kyc', 'noc', 'otp', 'pg'].map((word) => [word, word.toUpperCase()] as const),
+  ['ios', 'iOS'],
+  ['whatsapp', 'WhatsApp'],
+])
+
 /** An API code as text: `builder_floor` → `Builder floor`, `phone_otp` → `Phone OTP`. Other text stays as it is. */
 export function humanize(value: string | null | undefined, fallback = DEFAULT_FALLBACK): string {
   if (!value) return fallback
   if (!/^[a-z0-9]+(_[a-z0-9]+)*$/.test(value)) return value
-  const text = value.replaceAll('_', ' ').replace(/\b(ac|hvac|id|kyc|noc|otp|pg)\b/g, (word) => word.toUpperCase())
-  return text[0].toUpperCase() + text.slice(1)
+  return value.split('_').map((word, i) => WORDS.get(word) ?? (i ? word : word[0].toUpperCase() + word.slice(1))).join(' ')
 }

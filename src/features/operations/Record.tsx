@@ -45,7 +45,7 @@ export function RecordView({ view, r, data }: { view: string; r: Row; data: Data
               </p>
               <p>
                 {r.searches || 0} searches · {r.views || 0} views · {r.callbacks || 0} callbacks ·{' '}
-                {r.platform || 'Unknown platform'}
+                {humanize(r.platform, 'Unknown platform')}
                 {r.campaign && ' · ' + r.campaign}
               </p>
               <p className="text-muted-foreground">

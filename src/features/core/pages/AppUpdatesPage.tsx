@@ -110,7 +110,7 @@ const AppUpdatesPage: React.FC = () => {
                   {update.is_mandatory && <Badge variant="destructive">Mandatory</Badge>}
                 </div>
                 <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                  <span className="flex items-center gap-1">{getPlatformIcon(update.platform)}<span className="capitalize">{update.platform}</span></span>
+                  <span className="flex items-center gap-1">{getPlatformIcon(update.platform)}{DEVICE_PLATFORM_LABELS[update.platform]}</span>
                   {update.min_supported_version && <span>Min Version: {update.min_supported_version}</span>}
                   <span>Created: {formatDate(update.created_at)}</span>
                 </div>
