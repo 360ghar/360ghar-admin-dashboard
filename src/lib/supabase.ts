@@ -1,4 +1,4 @@
-import { createClient, SupabaseClient } from '@supabase/supabase-js'
+import { AuthClient, type GoTrueClient } from '@supabase/auth-js'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const supabasePublishableKey =
@@ -13,14 +13,21 @@ if (!isTestMode && (!supabaseUrl || !supabasePublishableKey)) {
   )
 }
 
-export const supabase: SupabaseClient | null =
+/**
+ * Sign-in only. `createClient` of `@supabase/supabase-js` also brings the database, storage, functions and
+ * realtime clients, which the portal never uses. The address, key and storage key are the ones it gives.
+ */
+export const supabase: { auth: GoTrueClient } | null =
   supabaseUrl && supabasePublishableKey
-    ? createClient(supabaseUrl, supabasePublishableKey, {
-        auth: {
+    ? {
+        auth: new AuthClient({
+          url: new URL('auth/v1', supabaseUrl.trim().replace(/\/*$/, '/')).href,
+          headers: { Authorization: `Bearer ${supabasePublishableKey}`, apikey: supabasePublishableKey },
+          storageKey: `sb-${new URL(supabaseUrl).hostname.split('.')[0]}-auth-token`,
           flowType: 'pkce',
           detectSessionInUrl: false,
           persistSession: true,
           autoRefreshToken: true,
-        },
-      })
+        }),
+      }
     : null

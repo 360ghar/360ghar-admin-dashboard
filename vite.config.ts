@@ -45,7 +45,7 @@ function cspPlugin(): Plugin {
 const VENDOR_GROUPS: Record<string, string[]> = {
   'vendor-react': ['react', 'react-dom', 'react-router', 'react-router-dom'],
   'vendor-redux': ['@reduxjs/toolkit', 'react-redux'],
-  'vendor-supabase': ['@supabase/supabase-js', '@supabase/auth-js', '@supabase/functions-js', '@supabase/postgrest-js', '@supabase/realtime-js', '@supabase/storage-js', '@supabase/phoenix'],
+  'vendor-supabase': ['@supabase/auth-js'],
 }
 const VENDOR_CHUNKS: Record<string, string> = Object.fromEntries(
   Object.entries(VENDOR_GROUPS).flatMap(([chunk, pkgs]) => pkgs.map((pkg) => [pkg, chunk])),

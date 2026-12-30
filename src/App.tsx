@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect } from 'react'
-import type { Session } from '@supabase/supabase-js'
+import type { Session } from '@supabase/auth-js'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import PrivateRoute from '@/features/auth/components/PrivateRoute'
 import RoleBasedRoute from '@/features/auth/components/RoleBasedRoute'

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 
-const LIMIT_KB = 355
+const LIMIT_KB = 320
 const html = readFileSync('dist/index.html', 'utf8')
 const files = [...html.matchAll(/(?:src|href)="\/(assets\/[^"]+\.js)"/g)].map((match) => match[1])
 assert(files.length, 'No scripts found in dist/index.html')

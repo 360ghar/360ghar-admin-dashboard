@@ -1,5 +1,5 @@
 import * as fc from 'fast-check'
-import { AuthApiError, AuthRetryableFetchError } from '@supabase/supabase-js'
+import { AuthApiError, AuthRetryableFetchError } from '@supabase/auth-js'
 import { describe, expect, it } from 'vitest'
 import { mapSupabaseAuthError } from '@/lib/authErrors'
 
