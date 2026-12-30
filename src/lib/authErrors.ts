@@ -104,6 +104,20 @@ export function mapSupabaseAuthError(
   return err.message || FALLBACK
 }
 
+export const SIGN_IN_FAILED_MESSAGE = 'Sign-in could not be completed. Please try again.'
+
+/** The sentence for an error code from the address. Anyone can write a link, so its text is never shown. */
+export function loginErrorFromCode(code: string): string {
+  switch (code) {
+    case 'session-timeout':
+      return 'We could not restore your session in time. Please sign in again.'
+    case 'access_denied':
+      return 'Google sign-in was cancelled or refused. Please try again.'
+    default:
+      return SIGN_IN_FAILED_MESSAGE
+  }
+}
+
 export const UNVERIFIED_ACCOUNT_MESSAGE =
   "Your account isn't verified yet. We've sent a code — enter it below or resend."
 

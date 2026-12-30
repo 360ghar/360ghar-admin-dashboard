@@ -11,6 +11,7 @@ import { useNavigate, useSearchParams, useLocation } from 'react-router-dom'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   IDENTIFIER_STATUS_UNAVAILABLE_MESSAGE,
+  loginErrorFromCode,
   mapSupabaseAuthError,
   UNVERIFIED_ACCOUNT_MESSAGE,
 } from '@/lib/authErrors'
@@ -44,14 +45,6 @@ import {
 } from '@/features/auth/validations'
 
 type Step = 'identifier' | 'password' | 'otp' | 'set-password'
-
-/** Map well-known `?error=` codes from PrivateRoute / deep links to human text. */
-function mapLoginQueryError(raw: string): string {
-  if (raw === 'session-timeout') {
-    return 'We could not restore your session in time. Please sign in again.'
-  }
-  return raw
-}
 
 export function useLoginFlow() {
   const navigate = useNavigate()
@@ -116,11 +109,14 @@ export function useLoginFlow() {
     }
   }, [authInitialized, isAuthenticated, navigate, step])
 
-  // Surface auth-callback errors (e.g. unauthorized Google account) on the login screen.
+  // Show why a redirect ended here: a sentence from our own callback page (navigate state, which a
+  // link cannot set), or a code in the address.
   useEffect(() => {
+    const stateError = (location.state as { error?: string } | null)?.error
     const queryError = searchParams.get('error')
-    if (queryError) setErrorMessage(mapLoginQueryError(queryError))
-  }, [searchParams])
+    if (stateError) setErrorMessage(stateError)
+    else if (queryError) setErrorMessage(loginErrorFromCode(queryError))
+  }, [location.state, searchParams])
 
   // Optional success/info flash from signup / forgot-password (via navigate state).
   useEffect(() => {

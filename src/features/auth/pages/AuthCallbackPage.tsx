@@ -10,7 +10,7 @@ import {
 } from '@/lib/auth'
 import { isLoginInProgress } from '@/lib/loginState'
 import { setLastAuthMethod } from '@/lib/lastAuthMethod'
-import { mapSupabaseAuthError } from '@/lib/authErrors'
+import { loginErrorFromCode, mapSupabaseAuthError, SIGN_IN_FAILED_MESSAGE } from '@/lib/authErrors'
 import { LoadingState } from '@/components/ui/loading-state'
 import { consumePostLoginDestination } from '../lib/postLoginDestination'
 
@@ -39,7 +39,7 @@ export default function AuthCallbackPage() {
 
     const failTo = (message: string) => {
       isLoginInProgress.current = false
-      void navigate(`/login?error=${encodeURIComponent(message)}`, { replace: true })
+      void navigate('/login', { replace: true, state: { error: message } })
     }
 
     const run = async () => {
@@ -54,14 +54,14 @@ export default function AuthCallbackPage() {
 
       const client = supabase
       const code = searchParams.get('code')
-      const oauthError = searchParams.get('error_description') || searchParams.get('error')
+      const oauthError = searchParams.get('error')
 
       if (oauthError) {
-        failTo(oauthError)
+        failTo(loginErrorFromCode(oauthError))
         return
       }
       if (!code) {
-        failTo('Sign-in could not be completed. Please try again.')
+        failTo(SIGN_IN_FAILED_MESSAGE)
         return
       }
 
@@ -79,7 +79,7 @@ export default function AuthCallbackPage() {
           timeoutPromise,
         ])
         if (error || !data.session) {
-          throw error ?? new Error('Sign-in could not be completed. Please try again.')
+          throw error ?? new Error(SIGN_IN_FAILED_MESSAGE)
         }
 
         const session = data.session
