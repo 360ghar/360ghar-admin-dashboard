@@ -20,6 +20,7 @@ import { useToast } from '@/hooks/use-toast'
 import { getErrorMessage } from '@/lib/errors'
 import { purposePrice } from '@/features/properties/lib/price'
 import { useUserRole } from '@/hooks/useUserRole'
+import { Detail } from '@/features/operations/Detail'
 
 const Item = ({ label, value }: { label: string; value?: string | number | boolean | null }) => (
   <div className="text-sm"><span className="text-muted-foreground">{label}: </span>{String(value ?? '-')}</div>
@@ -84,6 +85,7 @@ const PropertyDetail = ({ id }: { id: number }) => {
           </div>
         }
       />
+      <Detail view="property" id={id} />
 
       <FadeContent container="#main-content" threshold={0} duration={600}>
         <Card>

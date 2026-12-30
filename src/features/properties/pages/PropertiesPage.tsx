@@ -1,4 +1,3 @@
-import { Detail } from '@/features/operations/Detail'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import PropertyList from '../components/PropertyList'
 import PropertyForm from '../components/PropertyForm'
@@ -34,7 +33,7 @@ const PropertiesPage = ({ mode }: Props) => {
   if (mode === 'view') {
     const id = parseRouteId(params.id)
     if (id == null) return <Navigate to="/properties" replace />
-    return <div className="space-y-5"><PropertyDetail id={id} /><Detail view="property" id={id} /></div>
+    return <PropertyDetail id={id} />
   }
 
   return (
