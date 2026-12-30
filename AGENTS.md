@@ -16,7 +16,7 @@ This is the **360Ghar Admin + Agent Portal**: a React-based admin dashboard for 
 ## Build, Test, and Development Commands
 - `npm install` – install dependencies.
 - `npm run dev` – start Vite dev server (default `http://localhost:5173`).
-- `npm run build` – TypeScript project build (`tsc -b && vite build`).
+- `npm run build` – TypeScript project build (`tsc -b && vite build`), then `scripts/check-bundle.mjs` fails when the JavaScript before the first page is over its limit.
 - `npm run preview` – preview the production build locally.
 - `npm run typecheck` – project-wide TypeScript type checking.
 - `npm run typecheck:tests` – type-check the Vitest suite (`tsconfig.test.json`).

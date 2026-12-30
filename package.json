@@ -5,7 +5,7 @@
 	"private": true,
 	"scripts": {
 		"dev": "vite",
-		"build": "tsc -b && vite build",
+		"build": "tsc -b && vite build && node scripts/check-bundle.mjs",
 		"preview": "vite preview",
 		"api:sync": "cp \"${BACKEND_DIR:-../360ghar-backend}/docs/openapi.json\" openapi/openapi.json",
 		"api:types": "openapi-typescript openapi/openapi.json --default-non-nullable false -o src/lib/api/schema.gen.ts",
