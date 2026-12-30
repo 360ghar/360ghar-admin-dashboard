@@ -184,4 +184,57 @@ describe('App session verification', () => {
     expect(store.getState().auth.profileStatus).toBe('pending')
     view.unmount()
   })
+
+  // Another tab entered the code. This tab gets its session through the shared storage, and the stored marker
+  // may arrive only while the profile request already runs.
+  it.each([
+    ['nobody', 'before', 200], ['nobody', 'before', 403], ['nobody', 'during', 200], ['nobody', 'during', 403],
+    ['account-b', 'before', 200], ['account-b', 'before', 403], ['account-b', 'during', 200], ['account-b', 'during', 403],
+  ])('with %s signed in and the marker set %s the check (answer %i), stays closed until the other tab saved the password', async (signedIn, marker, status) => {
+    const otherTab = renderHook(() => useOtpAccount()).result.current
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+    auth.fetchProfile.mockImplementation(async () => {
+      otherTab.current = 'account-a'
+      await settle()
+      return { user: status === 200 ? user : null, status }
+    })
+    if (signedIn !== 'nobody') store.dispatch(setCredentials({ token: 'token-other', user: { ...user, supabase_user_id: signedIn } }))
+    if (marker === 'before') otherTab.current = 'account-a'
+    const view = mountApp()
+
+    await act(async () => {
+      emit('SIGNED_IN')
+      await settle()
+      await settle()
+      window.dispatchEvent(new Event('focus'))
+      window.dispatchEvent(new Event('online'))
+      emit('TOKEN_REFRESHED', { ...session, access_token: 'token-b' })
+      await settle()
+      await settle()
+    })
+    expect(store.getState().auth.profileStatus).toBe('pending')
+    // A sign-out here would also end the password step of the other tab.
+    expect(auth.signOut).not.toHaveBeenCalled()
+
+    otherTab.current = null
+    auth.fetchProfile.mockResolvedValue({ user, status: 200 })
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'))
+      await settle()
+      await settle()
+    })
+    expect(store.getState().auth.profileStatus).toBe('verified')
+    view.unmount()
+  })
+
+  it('still rechecks an account that was already signed in here while another tab resets its password', async () => {
+    store.dispatch(setCredentials({ token: session.access_token, user }))
+    renderHook(() => useOtpAccount()).result.current.current = 'account-a'
+    auth.fetchProfile.mockResolvedValue({ user: null, status: 403 })
+    const view = mountApp()
+
+    act(() => emit('SIGNED_IN'))
+    await waitFor(() => expect(store.getState().auth.profileStatus).toBe('none'))
+    view.unmount()
+  })
 })

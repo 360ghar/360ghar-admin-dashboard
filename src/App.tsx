@@ -86,10 +86,16 @@ function App() {
     let activeVerification: { key: string; promise: Promise<void> } | null = null
     const client = supabase
 
+    // Another tab may show the new-password step for this session: its code alone must not log in here either.
+    // An account that was already signed in here stays, and its rechecks go on.
+    const waitsForPassword = (accountId: string) =>
+      store.getState().auth.profileStatus !== 'verified' && readOtpAccount() === accountId
+
     const verifySession = async (session: Session, epoch: number) => {
       const accountId = session.user.id
       const { user, status } = await fetchUserProfileWithStatus(session.access_token, accountId)
-      if (!isMounted || epoch !== authEpoch) return
+      // The other tab stores its marker just after Supabase shares the session, so look again after the request.
+      if (!isMounted || epoch !== authEpoch || waitsForPassword(accountId)) return
       const auth = store.getState().auth
       if (auth.accountId !== accountId || auth.token !== session.access_token) return
 
@@ -129,7 +135,7 @@ function App() {
 
     const runVerification = (session: Session) => {
       // The login, signup and password pages verify the profile themselves, after the password step.
-      if (isLoginInProgress.current) return
+      if (isLoginInProgress.current || waitsForPassword(session.user.id)) return
       const key = `${session.user.id}:${session.access_token}`
       if (activeVerification?.key === key) return
       const promise = verifySession(session, ++authEpoch)
