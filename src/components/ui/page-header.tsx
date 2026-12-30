@@ -94,6 +94,7 @@ export function PageHeader({
                 duration={0.8}
                 threshold={0}
                 rootMargin="0px"
+                textAlign="left"
                 className={TITLE_CLASSES}
               />
             )}
