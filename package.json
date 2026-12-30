@@ -101,5 +101,11 @@
 		"typescript-eslint": "8.76.0",
 		"vite": "^8.4.4",
 		"vitest": "^5.1.2"
+	},
+	"//overrides": "@tailwindcss/typography pins postcss-selector-parser 6.0.10 exactly (GHSA-rj75-hqrm-r3gf, GHSA-67xj-gfww-g738). Remove the override once typography asks for 6.1.6 or later.",
+	"overrides": {
+		"@tailwindcss/typography": {
+			"postcss-selector-parser": "^6.1.6"
+		}
 	}
 }
