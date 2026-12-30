@@ -1,6 +1,6 @@
 import { customerActionSchema, type CustomerActionForm } from './validations'
 import { useState } from 'react'
-import { Button } from '@/components/ui/button'
+import { Button, type ButtonProps } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -60,7 +60,12 @@ function download(people: Person[]) {
   }))
   downloadBlob('customers.json', new Blob([JSON.stringify(content, null, 2)], { type: 'application/json' }))
 }
-export function Actions({ people, task, done }: { people: Person[]; task?: number; done?: () => void }) {
+export function Actions({ people, task, done, variant = task ? 'outline' : 'default' }: {
+  people: Person[]
+  task?: number
+  done?: () => void
+  variant?: ButtonProps['variant']
+}) {
   const [open, setOpen] = useState(false)
   const [kind, select] = useState<Action['kind']>(task ? 'Complete' : 'Note')
   const [run, status] = customers.useActMutation()
@@ -108,7 +113,7 @@ export function Actions({ people, task, done }: { people: Person[]; task?: numbe
       }}
     >
       <DialogTrigger asChild>
-        <Button disabled={!people.length} size="sm" variant={task ? 'outline' : 'default'}>
+        <Button disabled={!people.length} size="sm" variant={variant}>
           {task ? 'Complete' : people.length > 1 ? 'Actions (' + people.length + ')' : 'Actions'}
         </Button>
       </DialogTrigger>

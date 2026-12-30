@@ -61,7 +61,7 @@ function Pipeline({ rows }: { rows: Person[] }) {
                   <br />
                   {p.agent || 'Unassigned'}
                 </p>
-                <Actions people={[p]} />
+                <Actions people={[p]} variant="outline" />
               </div>
             ))}
         </div>
