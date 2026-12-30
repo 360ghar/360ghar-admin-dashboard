@@ -99,35 +99,35 @@ const counters = [
   ['accounts', 'Accounts · past 24h', url('people') + '&state=Created+in+24h'],
 ] as const
 
-export function Recent({ assigned }: { assigned: boolean }) {
+export function Summary() {
   const query = ops.useOperationsQuery({ section: 'summary' }, { pollingInterval: 120000 })
   const totals = query.currentData?.totals
+  if (query.isError || !totals) return <Pending query={query} />
+  return (
+    <nav
+      aria-label="Operations overview"
+      className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-3 xl:grid-cols-6"
+    >
+      {counters.map(([key, label, to]) => (
+        <Link key={key} to={to} className="grid gap-1 bg-card p-3 transition-colors hover:bg-muted">
+          <span className="text-xs font-medium text-muted-foreground">{label}</span>
+          <span
+            className={
+              'text-2xl font-semibold tabular-nums ' +
+              (key === 'overdue' && totals[key] > 0 ? 'text-destructive' : '')
+            }
+          >
+            {totals[key] ?? '—'}
+          </span>
+        </Link>
+      ))}
+    </nav>
+  )
+}
+
+export function Recent({ assigned }: { assigned: boolean }) {
   return (
     <div className="grid gap-4 xl:grid-cols-2">
-      {query.isError || !totals ? (
-        <Pending query={query} />
-      ) : (
-        totals && (
-          <nav
-            aria-label="Operations overview"
-            className="col-span-full grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-3 xl:grid-cols-6"
-          >
-            {counters.map(([key, label, to]) => (
-              <Link key={key} to={to} className="grid gap-1 bg-card p-3 transition-colors hover:bg-muted">
-                <span className="text-xs font-medium text-muted-foreground">{label}</span>
-                <span
-                  className={
-                    'text-2xl font-semibold tabular-nums ' +
-                    (key === 'overdue' && totals[key] > 0 ? 'text-destructive' : '')
-                  }
-                >
-                  {totals[key] ?? '—'}
-                </span>
-              </Link>
-            ))}
-          </nav>
-        )
-      )}
       <List home assigned={assigned} />
       <List home={false} assigned={assigned} />
     </div>

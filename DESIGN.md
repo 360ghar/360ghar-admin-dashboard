@@ -280,7 +280,7 @@ imports: vendor a new one from reactbits.dev when a page needs it, and keep the 
 |---|---|
 | Auth (login/signup/forgot) | Glass panels + ambient background + SplitText/ShinyText branding |
 | Shell (TopBar/Sidebar/BottomNav) | Glass TopBar, GradientText wordmark, ⌘K palette |
-| Dashboard | Compact one-row header (SplitText title + quick actions) + CountUp KPIs (`StatCard`) |
+| Dashboard | Compact one-row header (SplitText title + quick actions) + summary strip; for admins the *Needs attention* queues come next, then the recent lists; CountUp KPIs (`StatCard`) and charts follow |
 | Agents, Users, Blog, Bookings, Visits, Properties, Flatmates, Swipes | FadeContent page reveals; CountUp stats; TiltedCard list cards; BlurText swipe cards; SplitText detail titles |
 | PM portal | FadeContent on dashboards; CountUp on money/stats pages (currency-formatted) |
 | 360 Tours (jobs, credits, moderation; admin only) | FadeContent page reveals; status Badges (job status, moderation status, tier); CountUp on the credit summary (`CreditSummaryCard`) |

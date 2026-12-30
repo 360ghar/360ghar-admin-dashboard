@@ -1,5 +1,5 @@
-import { Recent } from '@/features/operations/Recent'
-import { Overview } from '@/features/customers/Insights'
+import { Recent, Summary } from '@/features/operations/Recent'
+import { NeedsAttention, Overview } from '@/features/customers/Insights'
 import { useUserRole } from '@/hooks/useUserRole'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
@@ -45,6 +45,8 @@ const DashboardPage = () => {
           <QuickActions role={role} />
         </div>
 
+        <Summary />
+        {role === 'admin' && <NeedsAttention />}
         <Recent assigned={role === 'agent'} />
         {role === 'admin' && <Overview />}
         {role === 'agent' ? <AgentKpis agentId={user?.agent_id} /> : <AdminKpis />}

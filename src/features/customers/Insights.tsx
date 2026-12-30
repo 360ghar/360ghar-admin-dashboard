@@ -23,6 +23,62 @@ const events: Record<string, string> = {
   callbacks: 'Callback',
   bookings: 'Booking',
 }
+
+/** The live queues do not depend on the period of the Customer pulse section. */
+export function NeedsAttention() {
+  const query = customers.useCustomerOverviewQuery(30, {
+    pollingInterval: 120000,
+    skipPollingIfUnfocused: true,
+  })
+  const data = query.currentData
+  if (!data || query.isError) return <Pending query={query} />
+  return (
+    <section className={panel}>
+      <div className="flex items-center gap-2">
+        <Inbox className="size-5 text-cohere-coral" />
+        <h2 className="font-semibold">Needs attention</h2>
+        <Link className="ml-auto text-sm text-primary" to="/crm">
+          Open CRM →
+        </Link>
+      </div>
+      <div className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
+        {Object.entries(data.queues).map(([label, n]) => (
+          <Link
+            key={label}
+            className="flex items-center justify-between border-b py-2 hover:text-cohere-action-blue text-sm"
+            to={'/crm?queue=' + encodeURIComponent(label)}
+          >
+            {label === 'Priority'
+              ? 'High intent · unassigned'
+              : label === 'Missed'
+                ? 'Past due visits'
+                : label}
+            <strong className="text-base tabular-nums ml-2">{formatNumber(n)}</strong>
+          </Link>
+        ))}
+        {data.open_reports != null && (
+          <Link
+            className="flex items-center justify-between border-b py-2 text-sm"
+            to="/flatmates/reports"
+          >
+            Open reports <strong>{data.open_reports}</strong>
+          </Link>
+        )}
+        <Link
+          to="/crm?view=Leads"
+          className="flex items-center justify-between border-b py-2 text-sm"
+        >
+          Callback inbox <ArrowUpRight className="size-4" />
+        </Link>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Live queues · upcoming visits and unsuccessful searches cover seven days. Past due visits
+        await a status update.
+      </p>
+    </section>
+  )
+}
+
 export function Overview() {
   const [days, set] = useState(30)
   const { user } = useUserRole()
@@ -103,90 +159,45 @@ export function Overview() {
                 )
               })}
           </div>
-          <div className="grid gap-4 xl:grid-cols-3">
-            {data.series && (
-              <section className={panel + ' flex flex-col'}>
-                <h2 className="font-semibold">Customer activity</h2>
-                <div className="flex gap-4 text-xs text-muted-foreground">
-                  <span className="border-l-4 border-cohere-action-blue pl-2">Active</span>
-                  <span className="border-l-4 border-cohere-coral pl-2">New</span>
-                </div>
-                <div className="flex gap-1 min-h-28 flex-1 items-end">
-                  {data.series.map((r) => (
+          {data.series && (
+            <section className={panel}>
+              <h2 className="font-semibold">Customer activity</h2>
+              <div className="flex gap-4 text-xs text-muted-foreground">
+                <span className="border-l-4 border-cohere-action-blue pl-2">Active</span>
+                <span className="border-l-4 border-cohere-coral pl-2">New</span>
+              </div>
+              <div className="flex gap-1 h-40 items-end">
+                {data.series.map((r) => (
+                  <div
+                    tabIndex={0}
+                    key={r.start_at}
+                    className="group relative flex-1 h-full flex items-end"
+                    aria-label={
+                      formatDateTime(r.start_at) + ' · ' + r.customers + ' active, ' + r.signups + ' new'
+                    }
+                  >
                     <div
-                      tabIndex={0}
-                      key={r.start_at}
-                      className="group relative flex-1 h-full flex items-end"
-                      aria-label={
-                        formatDateTime(r.start_at) + ' · ' + r.customers + ' active, ' + r.signups + ' new'
-                      }
-                    >
-                      <div
-                        className="bg-cohere-action-blue/70 w-full rounded-t-sm group-hover:bg-cohere-action-blue"
-                        style={{ height: (100 * r.customers) / peak + '%' }}
-                      />
-                      <div
-                        className="absolute bottom-0 w-full bg-cohere-coral rounded-t-sm"
-                        style={{ height: (100 * r.signups) / peak + '%' }}
-                      />
-                      <div className="hidden group-hover:block group-focus:block absolute left-1/2 -translate-x-1/2 bottom-full z-10 p-2 bg-popover text-popover-foreground rounded-md border text-xs w-36">
-                        {formatDateTime(r.start_at)}
-                        <br />
-                        {r.customers} active · {r.signups} new
-                      </div>
+                      className="bg-cohere-action-blue/70 w-full rounded-t-sm group-hover:bg-cohere-action-blue"
+                      style={{ height: (100 * r.customers) / peak + '%' }}
+                    />
+                    <div
+                      className="absolute bottom-0 w-full bg-cohere-coral rounded-t-sm"
+                      style={{ height: (100 * r.signups) / peak + '%' }}
+                    />
+                    <div className="hidden group-hover:block group-focus:block absolute left-1/2 -translate-x-1/2 bottom-full z-10 p-2 bg-popover text-popover-foreground rounded-md border text-xs w-36">
+                      {formatDateTime(r.start_at)}
+                      <br />
+                      {r.customers} active · {r.signups} new
                     </div>
-                  ))}
-                </div>
-                <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>{days} days ago</span>
-                  <span>Now</span>
-                </div>
-              </section>
-            )}
-            <div className={panel + (data.series ? ' xl:col-span-2' : ' xl:col-span-3')}>
-              <div className="flex items-center gap-2">
-                <Inbox className="size-5 text-cohere-coral" />
-                <h2 className="font-semibold">Needs attention</h2>
-                <Link className="ml-auto text-sm text-primary" to="/crm">
-                  Open CRM →
-                </Link>
-              </div>
-              <div className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
-                {Object.entries(data.queues).map(([label, n]) => (
-                  <Link
-                    key={label}
-                    className="flex items-center justify-between border-b py-2 hover:text-cohere-action-blue text-sm"
-                    to={'/crm?queue=' + encodeURIComponent(label)}
-                  >
-                    {label === 'Priority'
-                      ? 'High intent · unassigned'
-                      : label === 'Missed'
-                        ? 'Past due visits'
-                        : label}
-                    <strong className="text-base tabular-nums ml-2">{formatNumber(n)}</strong>
-                  </Link>
+                  </div>
                 ))}
-                {data.open_reports != null && (
-                  <Link
-                    className="flex items-center justify-between border-b py-2 text-sm"
-                    to="/flatmates/reports"
-                  >
-                    Open reports <strong>{data.open_reports}</strong>
-                  </Link>
-                )}
-                <Link
-                  to="/crm?view=Leads"
-                  className="flex items-center justify-between border-b py-2 text-sm"
-                >
-                  Callback inbox <ArrowUpRight className="size-4" />
-                </Link>
               </div>
-              <p className="text-xs text-muted-foreground">
-                Live queues · upcoming visits and unsuccessful searches cover seven days. Past due visits
-                await a status update.
-              </p>
-            </div>
-          </div>
+              <div className="flex justify-between text-xs text-muted-foreground">
+                <span>{days} days ago</span>
+                <span>Now</span>
+              </div>
+            </section>
+          )}
         </>
       )}
     </section>
