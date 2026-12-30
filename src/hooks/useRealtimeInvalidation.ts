@@ -40,15 +40,15 @@ export function useRealtimeInvalidation() {
           const raw: string = typeof ev.data === 'string' ? ev.data : String(ev.data)
           const parsed: unknown = JSON.parse(raw)
           const payload = parsed as {
-            tags?: Array<string | { type: string; id?: string | number }>
+            tags?: Array<string | { type: string; id?: string | number | null }>
             tag?: string
           }
           const rawTags = payload.tags ?? (payload.tag ? [payload.tag] : [])
           // Cast to the tag union type expected by RTK Query. The realtime
           // service is trusted to emit valid tag names; unknown tags are a
-          // no-op on the cache side.
+          // no-op on the cache side. A tag without an id matches the list and every record of that type.
           const tagObjects = rawTags.map((t) =>
-            typeof t === 'string' ? { type: t, id: 'LIST' } : { type: t.type, id: t.id ?? 'LIST' },
+            typeof t === 'string' ? t : { type: t.type, id: t.id ?? undefined },
           ) as Parameters<typeof api.util.invalidateTags>[0]
           if (tagObjects.length) {
             store.dispatch(api.util.invalidateTags(tagObjects))
