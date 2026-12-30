@@ -41,6 +41,15 @@ export function removeStored(key: string): void {
   }
 }
 
+/** Whether the auth client left a session here. A hint only: the account check decides about access. */
+export function hasSavedSession(): boolean {
+  try {
+    return Object.keys(localStorage).some((key) => /^sb-.+-auth-token$/.test(key))
+  } catch {
+    return false
+  }
+}
+
 /** Keep personal preferences separate between accounts and owner scopes. */
 export function scopedStorageKey(
   key: string,

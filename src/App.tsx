@@ -14,6 +14,7 @@ import { store } from '@/store'
 import { fetchUserProfileWithStatus } from '@/lib/auth'
 import { isLoginInProgress } from '@/lib/loginState'
 import { STAFF_PROFILE_RECHECK_EVENT } from '@/lib/sessionEvents'
+import { hasSavedSession } from '@/lib/storage'
 
 const pages: { path: string; load: () => Promise<unknown> }[] = []
 
@@ -79,10 +80,11 @@ const PmReportsPage = page('/pm/reports', () => import('@/features/pm/pages/PmRe
 const PmAuditLogPage = page('/pm/audit', () => import('@/features/pm/pages/PmAuditLogPage'))
 
 // The page the portal is opened on starts to download at once, beside the account check.
-// React.lazy alone would ask for it only after that check.
+// React.lazy alone would ask for it only after that check. Without a saved session the check
+// ends on the sign-in page, and another page would only slow that one down.
 const { pathname } = window.location
 const opened = matchRoutes(pages, pathname === '/' ? '/dashboard' : pathname)?.[0].route
-opened?.load().catch(() => undefined) // Rendering it reports the error.
+if (hasSavedSession()) opened?.load().catch(() => undefined) // Rendering it reports the error.
 
 function App() {
   const dispatch = useAppDispatch()

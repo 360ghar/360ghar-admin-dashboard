@@ -24,6 +24,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  localStorage.clear()
   window.history.replaceState(null, '', '/')
 })
 
@@ -40,6 +41,13 @@ it.each([
   ['/agents/42', 'agents'], ['/agents/me', 'agent profile'],
   ['/blogs/some-post', 'blogs'], ['/blogs/categories', 'categories'], ['/blogs/tags', 'tags'],
 ])('downloads only the page of %s before the account check is over', async (address, name) => {
+  localStorage.setItem('sb-test-auth-token', '{}')
   await open(address)
   expect(loaded).toEqual([name])
+})
+
+it.each(['/', '/users/42', '/pm/leases'])('downloads no staff page for a signed-out visitor of %s', async (address) => {
+  localStorage.setItem('sb-test-auth-token-code-verifier', '"left by a sign-in that was not finished"')
+  await open(address)
+  expect(loaded).toEqual([])
 })
