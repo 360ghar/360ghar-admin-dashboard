@@ -106,7 +106,7 @@ const AppUpdatesPage: React.FC = () => {
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
                   <Badge variant="outline">{APP_KEY_LABELS[update.app]}</Badge><Badge variant="outline">v{update.version}</Badge>{update.build_number != null && <Badge variant="outline">Build {update.build_number}</Badge>}
-                  {update.is_active ? <Badge variant="default"><CheckCircle className="h-3 w-3 mr-1" />Active</Badge> : <Badge variant="secondary">Inactive</Badge>}
+                  {update.is_active ? <Badge variant="success"><CheckCircle className="h-3 w-3 mr-1" />Active</Badge> : <Badge variant="secondary">Inactive</Badge>}
                   {update.is_mandatory && <Badge variant="destructive">Mandatory</Badge>}
                 </div>
                 <div className="flex items-center gap-4 text-sm text-muted-foreground">
