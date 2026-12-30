@@ -20,7 +20,7 @@ colors:
   glass-border: "#2e2e38"
   coral: "#ff7a52"
   action-blue: "#538ae9"
-  deep-green: "#145245"
+  deep-green: "#47c2a9"
   dark-navy: "#102841"
   form-focus: "#af77c5"
   light-background: "#ffffff"
@@ -154,7 +154,7 @@ blue links, deep green/navy reserved for brand moments).
 | `--glass-border` | `hsl(240 10% 20%)` `#2e2e38` | Glass panel edge |
 
 Cohere semantic accents (dark): `--cohere-coral` `#ff7a52`, `--cohere-action-blue` `#538ae9`,
-`--cohere-deep-green` `#145245`, `--cohere-dark-navy` `#102841`, `--cohere-form-focus` `#af77c5`,
+`--cohere-deep-green` `#47c2a9`, `--cohere-dark-navy` `#102841`, `--cohere-form-focus` `#af77c5`,
 `--cohere-hairline` `hsl(240 8% 20%)`.
 
 ### Light (retained variant)
@@ -293,6 +293,10 @@ imports: vendor a new one from reactbits.dev when a page needs it, and keep the 
   `SplitText` for page titles — that is the house motion vocabulary.
 - Do keep surfaces flat: 1px hairlines and `.card-glow` instead of heavy shadows.
 - Do use coral and action blue sparingly (accents), never as broad surface fills.
+- Do keep the solid pill for the main action of a page, card or dialog. Row actions, row
+  deletes included, are `outline`; red stays in the confirm dialog. Statuses use the tinted
+  Badge variants: `success` done or live, `info` under way, `warning` waiting for someone,
+  `destructive` failed or cancelled, `secondary`/`outline` over or neutral.
 - Do pass `mobileCardRender` to `<ResponsiveDataTable>` so mobile card views keep actions.
 - Don't import `framer-motion` (migrate to `motion/react`).
 - Don't strip MIT headers from `src/components/reactbits/*`.

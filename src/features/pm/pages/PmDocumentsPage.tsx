@@ -71,8 +71,8 @@ export default function PmDocumentsPage() {
         header: "Sharing",
         cell: ({ row }) => (
           <div className="flex items-center gap-2">
-            <Badge variant={row.original.shared_with_agent ? "default" : "outline"}>agent</Badge>
-            <Badge variant={row.original.shared_with_tenant ? "default" : "outline"}>tenant</Badge>
+            <Badge variant={row.original.shared_with_agent ? "success" : "outline"}>agent</Badge>
+            <Badge variant={row.original.shared_with_tenant ? "success" : "outline"}>tenant</Badge>
           </div>
         )},
       {

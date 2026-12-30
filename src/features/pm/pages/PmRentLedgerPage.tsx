@@ -4,6 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Download, IndianRupee } from "lucide-react";
 import { csvFilename, downloadCsv } from "@/lib/csv";
 import { PAYMENT_METHODS, RENT_CHARGE_STATUSES, RENT_PAYMENT_STATUSES, getStatusLabel } from "@/features/pm/constants";
+import { getRentChargeStatusColor } from "@/lib/statusColors";
 import { formatCurrency } from "@/lib/format"
 import { formatDate, formatDateTime } from "@/lib/format";
 import OwnerScopeGate from "@/features/pm/components/OwnerScopeGate";
@@ -104,7 +105,7 @@ export default function PmRentLedgerPage() {
         id: "status",
         header: "Status",
         cell: ({ row }) => (
-          <Badge variant="secondary">{getStatusLabel(RENT_CHARGE_STATUSES, row.original.charge.status)}</Badge>
+          <Badge variant={getRentChargeStatusColor(row.original.charge.status)}>{getStatusLabel(RENT_CHARGE_STATUSES, row.original.charge.status)}</Badge>
         )},
       {
         id: "due",
@@ -152,7 +153,7 @@ export default function PmRentLedgerPage() {
         header: "Status",
         // A tenant claim is pending until the owner settles it. Only settled payments count as income.
         cell: ({ row }) => (
-          <Badge variant={row.original.status === "settled" ? "default" : "secondary"}>{getStatusLabel(RENT_PAYMENT_STATUSES, row.original.status)}</Badge>
+          <Badge variant={row.original.status === "settled" ? "success" : "warning"}>{getStatusLabel(RENT_PAYMENT_STATUSES, row.original.status)}</Badge>
         )},
       {
         accessorKey: "payment_method",
@@ -196,7 +197,7 @@ export default function PmRentLedgerPage() {
                 }}
               >
                 {(openDialog) => (
-                  <Button size="sm" onClick={openDialog}>
+                  <Button size="sm" variant="outline" onClick={openDialog}>
                     Settle
                   </Button>
                 )}
@@ -212,7 +213,7 @@ export default function PmRentLedgerPage() {
                 }}
               >
                 {(openDialog) => (
-                  <Button size="sm" variant="destructive" onClick={openDialog}>
+                  <Button size="sm" variant="outline" onClick={openDialog}>
                     Reject
                   </Button>
                 )}

@@ -58,11 +58,11 @@ const LocationTab: React.FC<LocationTabProps> = ({ profile, updatingLocation, ha
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-sm text-muted-foreground">Account Status</span>
-                <Badge variant={profile?.is_active ? "default" : "secondary"}>{profile?.is_active ? "Active" : "Inactive"}</Badge>
+                <Badge variant={profile?.is_active ? "success" : "secondary"}>{profile?.is_active ? "Active" : "Inactive"}</Badge>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-sm text-muted-foreground">Verified</span>
-                <Badge variant={profile?.is_verified ? "default" : "outline"}>{profile?.is_verified ? "Verified" : "Not Verified"}</Badge>
+                <Badge variant={profile?.is_verified ? "success" : "outline"}>{profile?.is_verified ? "Verified" : "Not Verified"}</Badge>
               </div>
             </CardContent>
           </Card>

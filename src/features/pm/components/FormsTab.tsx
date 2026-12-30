@@ -98,7 +98,7 @@ export default function FormsTab({
         accessorKey: "is_active",
         header: "Active",
         cell: ({ row }) => (
-          <Badge variant={row.original.is_active ? "default" : "outline"}>
+          <Badge variant={row.original.is_active ? "success" : "outline"}>
             {row.original.is_active ? "yes" : "no"}
           </Badge>
         ),

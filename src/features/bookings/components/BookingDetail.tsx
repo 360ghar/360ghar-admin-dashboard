@@ -115,7 +115,7 @@ const BookingDetail = ({ id }: { id: number }) => {
       <PageHeader
         title="Booking Details"
         icon={CalendarCheck}
-        badge={data?.booking_status}
+        badge={bookingStatusLabel(data.booking_status)}
         actions={
           <Button variant="ghost" size="sm" onClick={() => void navigate(-1)} aria-label="Go back">
             <ArrowLeft className="h-4 w-4" /> Back
@@ -149,9 +149,9 @@ const BookingDetail = ({ id }: { id: number }) => {
             </div>
             <div className="mt-4 flex gap-2">
               {(data?.booking_status === 'pending' || data?.booking_status === 'confirmed') && (
-                <Button onClick={() => setOpen('cancel')}>Cancel</Button>
+                <Button variant="outline" onClick={() => setOpen('cancel')}>Cancel</Button>
               )}
-              {isAdmin && acceptsPayment(data) && <Button variant="outline" onClick={() => setOpen('payment')}>Record Payment</Button>}
+              {isAdmin && acceptsPayment(data) && <Button onClick={() => setOpen('payment')}>Record Payment</Button>}
               {canReview && acceptsReview(data) && <Button onClick={() => setOpen('review')}>Add Review</Button>}
             </div>
           </CardContent>

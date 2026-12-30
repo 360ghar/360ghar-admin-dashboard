@@ -79,8 +79,8 @@ export default function PmInspectionsPage() {
         header: 'Signed',
         cell: ({ row }) => (
           <div className="flex items-center gap-2">
-            <Badge variant={row.original.signed_by_owner_at ? 'default' : 'outline'}>owner</Badge>
-            <Badge variant={row.original.signed_by_tenant_at ? 'default' : 'outline'}>tenant</Badge>
+            <Badge variant={row.original.signed_by_owner_at ? 'success' : 'outline'}>owner</Badge>
+            <Badge variant={row.original.signed_by_tenant_at ? 'success' : 'outline'}>tenant</Badge>
           </div>
         )},
       {

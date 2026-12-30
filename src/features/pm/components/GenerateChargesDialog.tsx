@@ -103,7 +103,7 @@ export default function GenerateChargesDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button variant="outline">
+        <Button>
           <Plus className="mr-2 h-4 w-4" />
           Generate charges
         </Button>

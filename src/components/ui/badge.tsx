@@ -12,8 +12,11 @@ const badgeVariants = cva(
           "border-transparent bg-primary/90 text-primary-foreground shadow-sm hover:bg-primary/80",
         secondary:
           "border-border/50 bg-secondary/60 text-secondary-foreground backdrop-blur-sm hover:bg-secondary/80",
-        destructive:
-          "border-transparent bg-destructive/90 text-destructive-foreground shadow-sm hover:bg-destructive/80",
+        // Statuses are tinted, so they never look like a button.
+        success: "border-transparent bg-cohere-deep-green/10 text-cohere-deep-green",
+        info: "border-transparent bg-cohere-action-blue/10 text-cohere-action-blue",
+        warning: "border-transparent bg-cohere-coral/20 text-foreground",
+        destructive: "border-transparent bg-destructive/15 text-destructive",
         outline:
           "border-border/60 bg-card/40 text-foreground backdrop-blur-sm",
       },

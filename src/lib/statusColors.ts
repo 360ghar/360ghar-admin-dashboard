@@ -12,27 +12,27 @@ type VisitStatus = components['schemas']['VisitStatus']
 
 // Every map is typed over the generated union: a value the backend adds fails the type check until it is placed here.
 const BOOKING_STATUS_COLORS: Record<BookingStatus, BadgeProps['variant']> = {
-  pending: 'secondary',
-  confirmed: 'default',
-  checked_in: 'default',
-  checked_out: 'default',
+  pending: 'warning',
+  confirmed: 'info',
+  checked_in: 'info',
+  checked_out: 'secondary',
   cancelled: 'destructive',
-  completed: 'default',
+  completed: 'success',
 }
 
 const BOOKING_PAYMENT_STATUS_COLORS: Record<BookingPaymentStatus, BadgeProps['variant']> = {
-  pending: 'secondary',
-  partial: 'secondary',
-  paid: 'default',
+  pending: 'warning',
+  partial: 'warning',
+  paid: 'success',
   refunded: 'outline',
   failed: 'destructive',
 }
 
 const VISIT_STATUS_COLORS: Record<VisitStatus, BadgeProps['variant']> = {
-  requested: 'default',
-  confirmed: 'default',
-  reschedule_suggested: 'secondary',
-  completed: 'default',
+  requested: 'warning',
+  confirmed: 'info',
+  reschedule_suggested: 'warning',
+  completed: 'success',
   cancelled: 'destructive',
 }
 
@@ -53,11 +53,25 @@ export function getVisitStatusColor(status: string | null | undefined): BadgePro
   return lookup(VISIT_STATUS_COLORS, status) ?? 'outline'
 }
 
+type RentChargeStatus = components['schemas']['RentChargeStatus']
+
+const RENT_CHARGE_STATUS_COLORS: Record<RentChargeStatus, BadgeProps['variant']> = {
+  pending: 'warning',
+  partial: 'warning',
+  paid: 'success',
+  overdue: 'destructive',
+  waived: 'outline',
+}
+
+export function getRentChargeStatusColor(status: string | null | undefined): BadgeProps['variant'] {
+  return lookup(RENT_CHARGE_STATUS_COLORS, status) ?? 'outline'
+}
+
 type PropertyStatus = components['schemas']['PropertyStatus']
 type ListingModerationStatus = components['schemas']['ListingModerationStatus']
 
 const PROPERTY_STATUS_COLORS: Record<PropertyStatus, BadgeProps['variant']> = {
-  available: 'default',
+  available: 'success',
   sold: 'secondary',
   rented: 'secondary',
   under_offer: 'outline',
@@ -65,8 +79,8 @@ const PROPERTY_STATUS_COLORS: Record<PropertyStatus, BadgeProps['variant']> = {
 }
 
 const LISTING_MODERATION_STATUS_COLORS: Record<ListingModerationStatus, BadgeProps['variant']> = {
-  pending_review: 'secondary',
-  live: 'default',
+  pending_review: 'warning',
+  live: 'success',
   paused: 'outline',
   rejected: 'destructive',
 }
@@ -85,16 +99,16 @@ type TourModerationStatus = components['schemas']['TourModerationStatus']
 
 const TOUR_JOB_STATUS_COLORS: Record<AIJobStatus, BadgeProps['variant']> = {
   pending: 'outline',
-  processing: 'secondary',
-  completed: 'default',
+  processing: 'info',
+  completed: 'success',
   failed: 'destructive',
   cancelled: 'outline',
 }
 
 const TOUR_MODERATION_STATUS_COLORS: Record<TourModerationStatus, BadgeProps['variant']> = {
   none: 'outline',
-  flagged: 'secondary',
-  approved: 'default',
+  flagged: 'warning',
+  approved: 'success',
   rejected: 'destructive',
 }
 

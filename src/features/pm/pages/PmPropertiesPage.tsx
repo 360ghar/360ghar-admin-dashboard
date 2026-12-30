@@ -28,7 +28,7 @@ import { purposePrice } from "@/features/properties/lib/price";
 import { PageHeader } from "@/components/ui/page-header";
 
 const statusBadgeVariant = (status?: ManagedPropertyStatus | null) => {
-  if (status === "active") return "default";
+  if (status === "active") return "success";
   if (status === "draft") return "secondary";
   if (status === "archived") return "outline";
   return "outline";
@@ -85,7 +85,7 @@ export default function PmPropertiesPage() {
         header: "Occupancy",
         cell: ({ row }) => (
           <Badge
-            variant={row.original.current_lease_id ? "default" : "outline"}
+            variant={row.original.current_lease_id ? "success" : "outline"}
           >
             {row.original.current_lease_id ? "occupied" : "vacant"}
           </Badge>

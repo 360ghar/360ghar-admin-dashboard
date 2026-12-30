@@ -70,7 +70,7 @@ export function BlogListResults({ posts, viewStorageKey }: BlogListResultsProps)
           <Link to={`/blogs/${post.slug}/edit`}><Edit2 className="h-4 w-4" /></Link>
         </Button>
         <Button
-          variant={isPublished ? 'outline' : 'default'}
+          variant="outline"
           size="sm"
           onClick={() => { void handleToggleStatus(post) }}
           disabled={isTogglingStatus}

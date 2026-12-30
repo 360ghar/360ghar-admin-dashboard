@@ -39,7 +39,7 @@ export function AgentRowActions({ agent }: { agent: Agent }) {
         }}
       >
         {(openDialog) => (
-          <Button variant="destructive" size="sm" onClick={openDialog} disabled={removeState.isLoading} aria-label={`Delete ${name}`}>
+          <Button variant="outline" size="sm" onClick={openDialog} disabled={removeState.isLoading} aria-label={`Delete ${name}`}>
             <Trash2 className="h-4 w-4" aria-hidden />
           </Button>
         )}

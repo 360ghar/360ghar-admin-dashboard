@@ -158,7 +158,7 @@ export default function PmOwnerDetailPage() {
               ) : kycDocs.isError ? (
                 <div className="text-xs text-muted-foreground">Could not load KYC documents.</div>
               ) : (
-                <Badge variant={kycOnFile ? "default" : "outline"}>{kycOnFile ? "On file" : "None uploaded"}</Badge>
+                <Badge variant={kycOnFile ? "success" : "outline"}>{kycOnFile ? "On file" : "None uploaded"}</Badge>
               )}
               <div className="text-xs text-muted-foreground">
                 The user API stores no KYC status. Upload ID, address or income proof below.

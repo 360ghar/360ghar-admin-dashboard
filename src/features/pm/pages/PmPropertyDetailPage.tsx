@@ -18,7 +18,7 @@ import { PropertyEditDialog } from '@/features/pm/components/PropertyEditDialog'
 import CountUp from '@/components/reactbits/CountUp'
 
 const statusVariant = (status?: ManagedPropertyStatus | null) => {
-  if (status === 'active') return 'default'
+  if (status === 'active') return 'success'
   if (status === 'draft') return 'secondary'
   return 'outline'
 }
@@ -155,7 +155,7 @@ export default function PmPropertyDetailPage() {
                 </div>
                 <div className="flex items-center justify-between gap-4">
                   <span className="text-muted-foreground">Occupancy</span>
-                  <Badge variant={prop.current_lease_id ? 'default' : 'outline'}>
+                  <Badge variant={prop.current_lease_id ? 'success' : 'outline'}>
                     {prop.current_lease_id ? 'occupied' : 'vacant'}
                   </Badge>
                 </div>

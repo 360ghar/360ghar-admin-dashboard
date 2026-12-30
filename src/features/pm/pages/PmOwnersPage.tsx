@@ -74,6 +74,7 @@ export default function PmOwnersPage() {
             </Button>
             {role === 'agent' ? (
               <Button
+                variant="outline"
                 size="sm"
                 onClick={() => {
                   dispatch(setSelectedOwner({ id: row.original.id, label: getOwnerLabel(row.original) }))
@@ -85,7 +86,7 @@ export default function PmOwnersPage() {
             ) : role === 'admin' ? (
               <Dialog>
                 <DialogTrigger asChild>
-                  <Button size="sm">Assign RM</Button>
+                  <Button variant="outline" size="sm">Assign RM</Button>
                 </DialogTrigger>
                 <DialogContent className="max-w-xl">
                   <DialogHeader>

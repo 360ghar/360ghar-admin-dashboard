@@ -108,7 +108,7 @@ const UserList = () => {
       id: 'status',
       header: 'Status',
       cell: ({ row }) => (
-        <Badge variant={row.original.is_active ? 'default' : 'secondary'}>
+        <Badge variant={row.original.is_active ? 'success' : 'secondary'}>
           {row.original.is_active ? 'Active' : 'Inactive'}
         </Badge>
       ),
@@ -157,7 +157,7 @@ const UserList = () => {
           <div className="font-medium truncate">{user.full_name || `User #${user.id}`}</div>
           <div className="text-sm text-muted-foreground truncate">{user.phone || user.email || '—'}</div>
         </div>
-        <Badge variant={user.is_active ? 'default' : 'secondary'} className="shrink-0">
+        <Badge variant={user.is_active ? 'success' : 'secondary'} className="shrink-0">
           {user.is_active ? 'Active' : 'Inactive'}
         </Badge>
       </div>

@@ -127,13 +127,13 @@ export default function PmInspectionDetailPage() {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Signed (owner)</span>
-                  <Badge variant={inspection.currentData.signed_by_owner_at ? 'default' : 'outline'}>
+                  <Badge variant={inspection.currentData.signed_by_owner_at ? 'success' : 'outline'}>
                     {inspection.currentData.signed_by_owner_at ? 'yes' : 'no'}
                   </Badge>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Signed (tenant)</span>
-                  <Badge variant={inspection.currentData.signed_by_tenant_at ? 'default' : 'outline'}>
+                  <Badge variant={inspection.currentData.signed_by_tenant_at ? 'success' : 'outline'}>
                     {inspection.currentData.signed_by_tenant_at ? 'yes' : 'no'}
                   </Badge>
                 </div>

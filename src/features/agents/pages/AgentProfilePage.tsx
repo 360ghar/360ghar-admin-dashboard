@@ -73,7 +73,7 @@ const AgentProfilePage = () => {
               <div>
                 <h3 className="text-lg font-semibold">{agentProfile.name || '—'}</h3>
                 <p className="text-muted-foreground capitalize">{agentProfile.agent_type || '—'}</p>
-                <Badge variant={agentProfile.is_available ? 'default' : 'secondary'}>
+                <Badge variant={agentProfile.is_available ? 'success' : 'secondary'}>
                   {agentProfile.is_available ? 'Available' : 'Unavailable'}
                 </Badge>
               </div>

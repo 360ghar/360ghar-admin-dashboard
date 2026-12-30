@@ -177,7 +177,7 @@ const UserDetail = ({ id }: { id: number }) => {
         ]}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={data.is_active ? 'default' : 'secondary'}>
+            <Badge variant={data.is_active ? 'success' : 'secondary'}>
               {data.is_active ? 'Active' : 'Inactive'}
             </Badge>
             {data.agent?.name ? (

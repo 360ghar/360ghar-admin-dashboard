@@ -84,7 +84,7 @@ const PropertyColumns = ({ setConfirmId, onSetStatus }: PropertyColumnsProps): C
     accessorKey: 'purpose',
     header: 'Purpose',
     cell: ({ row }) => (
-      <Badge variant={row.original.purpose === 'buy' ? 'default' : 'outline'} className="capitalize">
+      <Badge variant={row.original.purpose === 'buy' ? 'secondary' : 'outline'} className="capitalize">
         {row.original.purpose}
       </Badge>
     ),
@@ -198,7 +198,7 @@ const renderPropertyCard = (property: Property, options: {
               <Bath className="h-3 w-3" /> {property.bathrooms}
             </span>
           )}
-          <Badge variant={property.purpose === 'buy' ? 'default' : 'outline'} className="text-xs capitalize">
+          <Badge variant={property.purpose === 'buy' ? 'secondary' : 'outline'} className="text-xs capitalize">
             {property.purpose}
           </Badge>
         </div>

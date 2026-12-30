@@ -5,6 +5,7 @@ import {
   getListingModerationStatusColor,
   getBookingStatusColor,
   getBookingPaymentStatusColor,
+  getRentChargeStatusColor,
   getTourJobStatusColor,
   getTourModerationStatusColor,
 } from '../statusColors'
@@ -24,8 +25,10 @@ describe('visit status wire labels', () => {
   })
 
   it('returns badge variants for wire statuses', () => {
-    expect(getVisitStatusColor('requested')).toBe('default')
-    expect(getVisitStatusColor('reschedule_suggested')).toBe('secondary')
+    expect(getVisitStatusColor('requested')).toBe('warning')
+    expect(getVisitStatusColor('reschedule_suggested')).toBe('warning')
+    expect(getVisitStatusColor('confirmed')).toBe('info')
+    expect(getVisitStatusColor('completed')).toBe('success')
     expect(getVisitStatusColor('cancelled')).toBe('destructive')
     expect(getVisitStatusColor('scheduled')).toBe('outline')
   })
@@ -33,8 +36,8 @@ describe('visit status wire labels', () => {
 
 describe('extended status colors', () => {
   it('maps property and moderation statuses', () => {
-    expect(getPropertyStatusColor('available')).toBe('default')
-    expect(getListingModerationStatusColor('pending_review')).toBe('secondary')
+    expect(getPropertyStatusColor('available')).toBe('success')
+    expect(getListingModerationStatusColor('pending_review')).toBe('warning')
     expect(getListingModerationStatusColor('paused')).toBe('outline')
     // The old made-up labels are not backend values.
     expect(getListingModerationStatusColor('approved')).toBe('outline')
@@ -43,28 +46,37 @@ describe('extended status colors', () => {
 
 describe('booking colour maps follow the backend vocabulary', () => {
   it('covers checked_in, checked_out and every payment status', () => {
-    expect(getBookingStatusColor('checked_in')).toBe('default')
-    expect(getBookingStatusColor('checked_out')).toBe('default')
+    expect(getBookingStatusColor('checked_in')).toBe('info')
+    expect(getBookingStatusColor('checked_out')).toBe('secondary')
     expect(getBookingStatusColor('refunded')).toBe('outline')
-    expect(getBookingPaymentStatusColor('pending')).toBe('secondary')
+    expect(getBookingPaymentStatusColor('pending')).toBe('warning')
     expect(getBookingPaymentStatusColor('failed')).toBe('destructive')
     expect(getBookingPaymentStatusColor('unpaid')).toBe('outline')
+  })
+})
+
+describe('rent charge colours', () => {
+  it('marks what is overdue apart from what is still open or paid', () => {
+    expect(getRentChargeStatusColor('overdue')).toBe('destructive')
+    expect(getRentChargeStatusColor('partial')).toBe('warning')
+    expect(getRentChargeStatusColor('paid')).toBe('success')
+    expect(getRentChargeStatusColor('unknown')).toBe('outline')
   })
 })
 
 describe('tour job and tour moderation colours', () => {
   it('maps every AI job status', () => {
     expect(getTourJobStatusColor('pending')).toBe('outline')
-    expect(getTourJobStatusColor('processing')).toBe('secondary')
-    expect(getTourJobStatusColor('completed')).toBe('default')
+    expect(getTourJobStatusColor('processing')).toBe('info')
+    expect(getTourJobStatusColor('completed')).toBe('success')
     expect(getTourJobStatusColor('failed')).toBe('destructive')
     expect(getTourJobStatusColor('cancelled')).toBe('outline')
   })
 
   it('maps every tour moderation status', () => {
     expect(getTourModerationStatusColor('none')).toBe('outline')
-    expect(getTourModerationStatusColor('flagged')).toBe('secondary')
-    expect(getTourModerationStatusColor('approved')).toBe('default')
+    expect(getTourModerationStatusColor('flagged')).toBe('warning')
+    expect(getTourModerationStatusColor('approved')).toBe('success')
     expect(getTourModerationStatusColor('rejected')).toBe('destructive')
   })
 

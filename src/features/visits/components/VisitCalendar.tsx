@@ -6,6 +6,7 @@ import { format } from 'date-fns'
 import type { Visit } from '@/types/api'
 import { parseServerTimestamp } from '@/lib/dateTime'
 import { getVisitStatusLabel } from '@/features/visits/constants'
+import { getVisitStatusColor } from '@/lib/statusColors'
 
 interface VisitCalendarProps {
   visits: Visit[]
@@ -70,7 +71,7 @@ const VisitCalendar: React.FC<VisitCalendarProps> = ({ visits = [], onDateSelect
                         })()}
                       </p>
                     </div>
-                    <Badge variant={visit.status === 'requested' || visit.status === 'confirmed' ? 'default' : 'secondary'}>
+                    <Badge variant={getVisitStatusColor(visit.status)}>
                       {getVisitStatusLabel(visit.status)}
                     </Badge>
                   </div>

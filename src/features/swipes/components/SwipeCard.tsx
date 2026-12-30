@@ -94,7 +94,7 @@ const SwipeCard = forwardRef<HTMLDivElement, SwipeCardProps>(function SwipeCard(
         {property.status && (
           <Badge
             variant={getPropertyStatusColor(property.status)}
-            className="capitalize shadow-sm backdrop-blur-sm"
+            className="capitalize bg-card/80 shadow-sm backdrop-blur-sm"
           >
             {property.status.replace(/_/g, ' ')}
           </Badge>

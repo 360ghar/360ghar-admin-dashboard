@@ -19,7 +19,7 @@ import type {
   MaintenanceRequestStatus,
   WorkOrderStatus} from "@/types/pm";
 import { useListMaintenanceRequestsQuery } from "@/features/pm/api/pmApi";
-import { Badge } from "@/components/ui/badge";
+import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -77,9 +77,9 @@ export default function PmMaintenancePage() {
         header: "Urgency",
         cell: ({ row }) => {
           // Backend urgency: emergency | high | medium | low
-          const urgencyMap: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
+          const urgencyMap: Record<string, BadgeProps["variant"]> = {
             emergency: "destructive",
-            high: "default",
+            high: "warning",
             medium: "secondary",
             low: "outline"};
           return (

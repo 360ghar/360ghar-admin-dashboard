@@ -66,7 +66,7 @@ export default function ExpenseRowActions({ expense }: { expense: Expense }) {
         }}
       >
         {(openDialog) => (
-          <Button variant="destructive" size="sm" onClick={openDialog} disabled={deleteState.isLoading} aria-label="Delete">
+          <Button variant="outline" size="sm" onClick={openDialog} disabled={deleteState.isLoading} aria-label="Delete">
             <Trash2 className="h-4 w-4" />
           </Button>
         )}

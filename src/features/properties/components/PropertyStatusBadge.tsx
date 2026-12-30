@@ -15,7 +15,7 @@ const STATUS_CLASS: Record<PropertyStatus, string> = {
   available: 'bg-cohere-deep-green/10 text-cohere-deep-green',
   rented: 'bg-cohere-action-blue/10 text-cohere-action-blue',
   sold: 'bg-primary/10 text-primary',
-  under_offer: 'bg-cohere-coral/15 text-cohere-coral',
+  under_offer: 'bg-cohere-coral/20 text-foreground',
   maintenance: 'bg-muted text-muted-foreground',
 }
 

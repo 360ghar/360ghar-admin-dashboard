@@ -46,7 +46,7 @@ export function AgentTable({ agents, workloadByAgent, viewStorageKey }: AgentTab
       header: 'Status',
       cell: ({ row }) => {
         const active = row.getValue('is_active')
-        return <Badge variant={active ? 'default' : 'secondary'}>{active ? 'Active' : 'Inactive'}</Badge>
+        return <Badge variant={active ? 'success' : 'secondary'}>{active ? 'Active' : 'Inactive'}</Badge>
       },
     },
     {
@@ -99,7 +99,7 @@ export function AgentTable({ agents, workloadByAgent, viewStorageKey }: AgentTab
             <div className="truncate font-medium">{agent.name ?? `Agent #${agent.id}`}</div>
             <div className="truncate text-sm text-muted-foreground">{agent.contact_number ?? '—'}</div>
           </div>
-          <Badge variant={agent.is_active ? 'default' : 'secondary'} className="shrink-0">{agent.is_active ? 'Active' : 'Inactive'}</Badge>
+          <Badge variant={agent.is_active ? 'success' : 'secondary'} className="shrink-0">{agent.is_active ? 'Active' : 'Inactive'}</Badge>
         </div>
         <div className="flex items-center justify-between gap-2 text-sm">
           <span className="text-muted-foreground">{agent.total_users_assigned ?? 0} users assigned</span>

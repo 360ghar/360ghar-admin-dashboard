@@ -31,7 +31,7 @@ import { PageHeader } from "@/components/ui/page-header";
 
 const leaseBadgeVariant = (status: LeaseStatus) => {
   // An expiring-soon lease still occupies its property, so it reads like an active one.
-  if (status === "active" || status === "expiring_soon") return "default";
+  if (status === "active" || status === "expiring_soon") return "success";
   if (status === "terminated" || status === "expired" || status === "renewed") return "outline";
   return "secondary";
 };
