@@ -10,8 +10,14 @@ const isAccountId = (value: unknown): value is string => typeof value === 'strin
 /** The account whose code session was still waiting for a new password when the app was last open. */
 export const readOtpAccount = () => readVersionedJSON(OTP_ACCOUNT_KEY, 1, isAccountId)
 
+/** One tab at a time: a tab holds this lock during its password step, and the browser frees it when the tab reloads or closes. */
+const withOtpLock = async (task: () => Promise<void>): Promise<void> => {
+  if ('locks' in navigator) await navigator.locks.request(OTP_ACCOUNT_KEY, task)
+  else await task()
+}
+
 /** Sign out a code session that never got its new password. The stored marker stays if that fails, so the next start tries again. */
-export async function endOtpSession(accountId: string): Promise<void> {
+async function endOtpSession(accountId: string): Promise<void> {
   if (!supabase) return
   try {
     const { data, error } = await supabase.auth.getSession()
@@ -27,6 +33,11 @@ export async function endOtpSession(accountId: string): Promise<void> {
   }
 }
 
+/** For the start of the app: end a code session that was left behind, but wait while another tab is on its password step. */
+export const endLeftOtpSession = (accountId: string) => withOtpLock(async () => {
+  if (readOtpAccount() === accountId) await endOtpSession(accountId)
+})
+
 /**
  * Holds the account whose one-time-code session still waits for a new password.
  * Set it when the code is accepted; set it back to null when the flow ends. If the page
@@ -36,17 +47,31 @@ export async function endOtpSession(accountId: string): Promise<void> {
 export function useOtpAccount() {
   const [account] = useState(() => {
     let current: string | null = null
+    let unlock: (() => void) | null = null
+    const lock = () => {
+      if (unlock) return
+      const flowEnded = new Promise<void>((resolve) => { unlock = resolve })
+      void withOtpLock(() => flowEnded)
+    }
     return {
       get current() { return current },
       set current(accountId: string | null) {
         current = accountId
-        if (accountId) writeVersionedJSON(OTP_ACCOUNT_KEY, 1, accountId)
-        else removeStored(OTP_ACCOUNT_KEY)
+        if (accountId) {
+          writeVersionedJSON(OTP_ACCOUNT_KEY, 1, accountId)
+          lock()
+        } else {
+          removeStored(OTP_ACCOUNT_KEY)
+          unlock?.()
+          unlock = null
+        }
       },
       /** Give up the code session. The stored marker stays until its sign-out succeeded. */
       abandon() {
-        if (current) void endOtpSession(current)
+        // The lock goes with the old session, so a new code meanwhile takes its own.
+        if (current) void endOtpSession(current).finally(unlock)
         current = null
+        unlock = null
       },
     }
   })

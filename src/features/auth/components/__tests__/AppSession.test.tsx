@@ -170,6 +170,33 @@ describe('App session verification', () => {
     view.unmount()
   })
 
+  it('leaves the code session to another tab that is still on its password step', async () => {
+    // jsdom has no Web Locks. This one is held until its callback settles, as in a browser.
+    let last: Promise<unknown> = Promise.resolve()
+    const request = (_name: string, callback: () => Promise<void>) => (last = last.then(callback))
+    Object.defineProperty(navigator, 'locks', { configurable: true, value: { request } })
+    try {
+      const otherTab = renderHook(() => useOtpAccount()).result.current
+      otherTab.current = 'account-a'
+      const view = mountApp()
+
+      await act(async () => {
+        emit('INITIAL_SESSION')
+        await new Promise((resolve) => setTimeout(resolve, 0))
+      })
+      expect(store.getState().auth.profileStatus).toBe('none')
+      expect(auth.signOut).not.toHaveBeenCalled()
+
+      // The password is saved: nothing is left to sign out.
+      otherTab.current = null
+      await last
+      expect(auth.signOut).not.toHaveBeenCalled()
+      view.unmount()
+    } finally {
+      Reflect.deleteProperty(navigator, 'locks')
+    }
+  })
+
   it('does not verify a code session on focus while its password step is open', async () => {
     auth.fetchProfile.mockResolvedValue({ user, status: 200 })
     const view = mountApp()
