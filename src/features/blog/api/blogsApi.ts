@@ -17,11 +17,11 @@ import type {
   BlogGenerationResult,
 } from '@/types/blog'
 
-/**
- * The server writes the posts one after another: up to 45 s for the topics, then up to 3 minutes for each post.
- * No request lasts longer than 15 minutes at the host.
- */
-const generationTimeoutMs = (posts: number) => Math.min(1 + posts * 3, 15) * 60_000
+/** The server writes the posts one after another: up to 45 s for the topics, then up to 3 minutes for each post. */
+export const generationMaxMs = (posts: number) => (1 + posts * 3) * 60_000
+
+/** No request lasts longer than 15 minutes at the host. The server can go on after that. */
+const generationTimeoutMs = (posts: number) => Math.min(generationMaxMs(posts), 15 * 60_000)
 
 export const blogsApi = api.injectEndpoints({
   endpoints: (builder) => ({

@@ -1,12 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { useToast } from '@/hooks/use-toast'
 import {
+  generationMaxMs,
   useGenerateBlogFromTopicMutation,
   useGenerateBulkBlogsMutation,
 } from '@/features/blog/api/blogsApi'
@@ -14,6 +16,25 @@ import type { BlogGenerationResult } from '@/types/blog'
 import { Sparkles, ListOrdered } from 'lucide-react'
 import { getErrorCode, getErrorMessage } from '@/lib/errors'
 import { formatDateTime } from '@/lib/format'
+
+// Until when an unanswered generation can still be running. Kept for the tab, so a reload does not allow a second one.
+const WAIT_KEY = 'blog-generation-wait-until'
+const readWaitUntil = () => {
+  try {
+    const until = Number(sessionStorage.getItem(WAIT_KEY))
+    return until > Date.now() ? until : 0
+  } catch { return 0 }
+}
+const saveWaitUntil = (until: number) => {
+  try {
+    if (until) sessionStorage.setItem(WAIT_KEY, String(until))
+    else sessionStorage.removeItem(WAIT_KEY)
+  } catch { /* best effort: the open dialog still waits */ }
+}
+
+/** The server saves all drafts together at the end, so until then the list shows none of them. */
+const waitText = (until: number) =>
+  `The server can still be working until ${formatDateTime(new Date(until))}. Drafts appear only when the whole generation is finished, so an empty list does not mean that it failed. After that time, reload the page and check the list before you generate again.`
 
 interface BlogGenerateDialogProps {
   open: boolean
@@ -27,6 +48,21 @@ const BlogGenerateDialog = ({ open, onOpenChange }: BlogGenerateDialogProps) => 
   const [topic, setTopic] = useState('')
   const [count, setCount] = useState(3)
   const [results, setResults] = useState<BlogGenerationResult[]>([])
+
+  const [waitUntil, setWaitUntilState] = useState(readWaitUntil)
+  const setWaitUntil = (until: number) => {
+    saveWaitUntil(until)
+    setWaitUntilState(until)
+  }
+
+  useEffect(() => {
+    if (!waitUntil) return
+    const timer = setTimeout(() => {
+      saveWaitUntil(0)
+      setWaitUntilState(0)
+    }, waitUntil - Date.now())
+    return () => clearTimeout(timer)
+  }, [waitUntil])
 
   const [generateFromTopic, { isLoading: isGeneratingSingle }] = useGenerateBlogFromTopicMutation()
   const [generateBulk, { isLoading: isGeneratingBulk }] = useGenerateBulkBlogsMutation()
@@ -43,6 +79,9 @@ const BlogGenerateDialog = ({ open, onOpenChange }: BlogGenerateDialogProps) => 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
+    const safeCount = Math.min(Math.max(count || 1, 1), 20)
+    // One spare minute, so that some of the wait is left when the request itself runs out of time.
+    const until = Date.now() + generationMaxMs(mode === 'single' ? 1 : safeCount) + 60_000
     try {
       if (mode === 'single') {
         if (!topic.trim()) {
@@ -53,16 +92,19 @@ const BlogGenerateDialog = ({ open, onOpenChange }: BlogGenerateDialogProps) => 
           })
           return
         }
+        setWaitUntil(until)
         const res = await generateFromTopic({ topic: topic.trim() }).unwrap()
+        setWaitUntil(0)
         setResults([res])
         toast({
           title: 'Draft generated',
           description: 'A new draft blog post has been created.',
         })
       } else {
-        const safeCount = Math.min(Math.max(count || 1, 1), 20)
+        setWaitUntil(until)
         // The bulk route returns a CursorPage: the drafts are in `items`.
         const res = await generateBulk({ count: safeCount }).unwrap()
+        setWaitUntil(0)
         setResults(res.items)
         toast({
           title: 'Drafts generated',
@@ -70,16 +112,16 @@ const BlogGenerateDialog = ({ open, onOpenChange }: BlogGenerateDialogProps) => 
         })
       }
     } catch (error: unknown) {
-      // No answer from our server (a timeout, a lost connection, a proxy page): it can still be writing the drafts.
+      // No answer from our server (a timeout, a lost connection, a proxy page): it can still be working.
       if (!getErrorCode(error)) {
         toast({
           title: 'No answer yet',
-          description:
-            'Drafts may already have been made, and more can follow. Check the list of posts before you generate again.',
+          description: waitText(until),
           duration: Infinity,
         })
         return
       }
+      setWaitUntil(0)
       toast({
         title: 'Generation failed',
         description: getErrorMessage(error, 'Unable to generate blog content. Please try again.'),
@@ -184,8 +226,20 @@ const BlogGenerateDialog = ({ open, onOpenChange }: BlogGenerateDialogProps) => 
             </div>
           )}
 
+          {waitUntil > 0 && !isGenerating && (
+            <Alert role="status">
+              <AlertTitle>A generation may still be running</AlertTitle>
+              <AlertDescription className="space-y-3">
+                <p>{waitText(waitUntil)}</p>
+                <Button type="button" variant="outline" size="sm" onClick={() => setWaitUntil(0)}>
+                  The drafts are in the list
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
+
           <div className="flex justify-end gap-2">
-            <Button type="submit" disabled={isGenerating || (mode === 'single' && !topic.trim())}>
+            <Button type="submit" disabled={isGenerating || waitUntil > 0 || (mode === 'single' && !topic.trim())}>
               {isGenerating ? 'Generating…' : mode === 'single' ? 'Generate draft' : 'Generate drafts'}
             </Button>
           </div>
