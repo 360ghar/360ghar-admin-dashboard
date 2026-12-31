@@ -50,6 +50,17 @@ export function getErrorCode(error: unknown): string | null {
   return typeof code === 'string' && code.trim() ? code : null
 }
 
+/**
+ * True when our server gave no answer: a timeout, a lost connection, or a 5xx page from the proxy.
+ * It can still be working on the request. A 4xx without our error body (a proxy's size limit) is a refusal.
+ */
+export function isUnanswered(error: unknown): boolean {
+  if (getErrorCode(error)) return false
+  const { status, originalStatus } = (error ?? {}) as { status?: unknown; originalStatus?: unknown }
+  const httpStatus = typeof status === 'number' ? status : originalStatus
+  return !(typeof httpStatus === 'number' && httpStatus >= 400 && httpStatus < 500)
+}
+
 /** Field errors from `details.fields`. Empty for any error that is not a 422. */
 export function getFieldErrors(error: unknown): ValidationFieldError[] {
   if (!isApiError(error)) return []

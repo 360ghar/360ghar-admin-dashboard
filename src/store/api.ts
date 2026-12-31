@@ -16,7 +16,7 @@ interface AuthState {
   sessionVersion: number
 }
 
-/** For a request that sends a file: 20 MB on a slow line, then the server's own processing. */
+/** For a request that sends a file: large files on a slow line, then the server's own processing. */
 export const UPLOAD_TIMEOUT_MS = 5 * 60_000
 
 // fetchBaseQuery clones every response and decodes its body as text even with

@@ -1,4 +1,4 @@
-import { api } from '@/store/api'
+import { api, UPLOAD_TIMEOUT_MS } from '@/store/api'
 import type {
   AdminUser,
   AdminUserUpdate,
@@ -105,6 +105,7 @@ export const usersApi = api.injectEndpoints({
         url: '/users/me/avatar',
         method: 'POST',
         body: formData,
+        timeout: UPLOAD_TIMEOUT_MS,
       }),
       invalidatesTags: (res) => res
         ? [{ type: 'User', id: res.id }, { type: 'User', id: 'PROFILE' }, { type: 'User', id: 'LIST' }]

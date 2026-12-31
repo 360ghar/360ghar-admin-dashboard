@@ -3,8 +3,10 @@ import { configureStore } from '@reduxjs/toolkit'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import authReducer from '@/features/auth/slices/authSlice'
 import { blogsApi } from '@/features/blog/api/blogsApi'
+import { coreApi } from '@/features/core/api/coreApi'
 import { uploadApi } from '@/features/core/api/uploadApi'
 import { pmApi } from '@/features/pm/api/pmApi'
+import { usersApi } from '@/features/users/api/usersApi'
 import { api } from '@/store/api'
 
 vi.mock('@/lib/supabase', () => ({ supabase: null }))
@@ -43,6 +45,8 @@ const requests: [string, number, (store: Store) => { unwrap: () => Promise<unkno
   ['one post', serverMaxMs(1) - 45_000, (store) => store.dispatch(blogsApi.endpoints.generateBlogFromTopic.initiate({ topic: 'Rent' }))],
   ['an upload', 4 * 60_000, (store) => store.dispatch(uploadApi.endpoints.uploadFile.initiate(new FormData()))],
   ['a document upload', 4 * 60_000, (store) => store.dispatch(pmApi.endpoints.uploadPmDocument.initiate(new FormData()))],
+  ['a bug report with files', 4 * 60_000, (store) => store.dispatch(coreApi.endpoints.createBugReportWithMedia.initiate(new FormData()))],
+  ['an avatar', 4 * 60_000, (store) => store.dispatch(usersApi.endpoints.uploadAvatar.initiate(new FormData()))],
 ]
 
 describe('requests that take longer than 15 seconds', () => {

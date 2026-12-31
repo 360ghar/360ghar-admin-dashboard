@@ -14,7 +14,7 @@ import {
 } from '@/features/blog/api/blogsApi'
 import type { BlogGenerationResult } from '@/types/blog'
 import { Sparkles, ListOrdered } from 'lucide-react'
-import { getErrorCode, getErrorMessage } from '@/lib/errors'
+import { getErrorMessage, isUnanswered } from '@/lib/errors'
 import { formatDateTime } from '@/lib/format'
 
 // Until when an unanswered generation can still be running. Kept for the tab, so a reload does not allow a second one.
@@ -112,8 +112,7 @@ const BlogGenerateDialog = ({ open, onOpenChange }: BlogGenerateDialogProps) => 
         })
       }
     } catch (error: unknown) {
-      // No answer from our server (a timeout, a lost connection, a proxy page): it can still be working.
-      if (!getErrorCode(error)) {
+      if (isUnanswered(error)) {
         toast({
           title: 'No answer yet',
           description: waitText(until),

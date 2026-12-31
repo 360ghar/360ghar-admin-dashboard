@@ -1,4 +1,4 @@
-import { api } from '@/store/api'
+import { api, UPLOAD_TIMEOUT_MS } from '@/store/api'
 import type { components } from '@/lib/api/schema.gen'
 import type {
   BugReport,
@@ -50,7 +50,8 @@ export const coreApi = api.injectEndpoints({
         url: '/bugs/with-media',
         method: 'POST',
         body: formData,
-        formData: true
+        formData: true,
+        timeout: UPLOAD_TIMEOUT_MS
       }),
       invalidatesTags: [{type: 'BugReport', id: 'LIST'}]
     }),

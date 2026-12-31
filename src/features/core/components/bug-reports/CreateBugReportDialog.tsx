@@ -7,7 +7,7 @@ import { useToast } from '@/hooks/use-toast'
 import { useCreateBugReportMutation, useCreateBugReportWithMediaMutation } from '@/features/core/api/coreApi'
 import { Plus } from 'lucide-react'
 import { bugReportSchema, type BugReportFormData } from '@/features/core/validations'
-import { getErrorMessage } from '@/lib/errors'
+import { getErrorMessage, isUnanswered } from '@/lib/errors'
 import { applyServerValidation } from '@/lib/formErrors'
 import { FormRootError } from '@/components/ui/form-root-error'
 import BugReportFormFields from './parts/BugReportFormFields'
@@ -18,8 +18,9 @@ const CreateBugReportDialog: React.FC = () => {
   const [attachments, setAttachments] = useState<File[]>([])
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const [createBugReport] = useCreateBugReportMutation()
-  const [createBugReportWithMedia] = useCreateBugReportWithMediaMutation()
+  const [createBugReport, { isLoading: isSending }] = useCreateBugReportMutation()
+  const [createBugReportWithMedia, { isLoading: isSendingMedia }] = useCreateBugReportWithMediaMutation()
+  const isSubmitting = isSending || isSendingMedia
 
   const form = useForm<BugReportFormData>({
     resolver: zodResolver(bugReportSchema),
@@ -43,7 +44,15 @@ const CreateBugReportDialog: React.FC = () => {
       } else { await createBugReport(data).unwrap() }
       toast({ title: 'Bug Report Created', description: 'Thank you for reporting this issue. We will look into it.' })
       setIsOpen(false); form.reset(); setAttachments([])
-    } catch (error) { applyServerValidation(error, form.setError); toast({ title: 'Report Failed', description: getErrorMessage(error, 'Failed to create bug report. Please try again.'), variant: 'destructive' }) }
+    } catch (error) {
+      // The server can still be storing the files. It saves the report after the last one.
+      if (isUnanswered(error)) {
+        toast({ title: 'No answer yet', description: 'The report may still be saved. Wait a few minutes, then check the list in a new tab before you send it again.', duration: Infinity })
+        return
+      }
+      applyServerValidation(error, form.setError)
+      toast({ title: 'Report Failed', description: getErrorMessage(error, 'Failed to create bug report. Please try again.'), variant: 'destructive' })
+    }
   }
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => { setAttachments(prev => [...prev, ...Array.from(e.target.files || [])]) }
@@ -58,7 +67,7 @@ const CreateBugReportDialog: React.FC = () => {
           <FormRootError form={form} />
           <BugReportFormFields form={form} attachments={attachments} fileInputRef={fileInputRef} handleFileSelect={handleFileSelect} removeAttachment={removeAttachment} />
           <div className="flex gap-2">
-            <Button type="submit" className="flex-1">Submit Report</Button>
+            <Button type="submit" className="flex-1" disabled={isSubmitting}>{isSubmitting ? 'Submitting…' : 'Submit Report'}</Button>
             <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>Cancel</Button>
           </div>
         </form>
