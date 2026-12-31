@@ -349,7 +349,7 @@ for (const theme of ['dark', 'light'] as const) {
       await page.screenshot({ path: `${screenshotDir}/pm-lease-renew-${theme}-${width}.png` })
       await dialog.getByRole('button', { name: 'Renew' }).click()
       await expect(dialog).toBeHidden()
-      await expect(page.getByText(/The new lease is a draft/).first()).toBeVisible()
+      await expect(page.getByText(/The new lease is a draft/).first(), `the notice is on the screen at ${width}px`).toBeInViewport({ ratio: 1 })
     }
     await page.getByRole('button', { name: 'Renew' }).click()
     await dates.nth(0).fill('2027-01-10')
