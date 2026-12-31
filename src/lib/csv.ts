@@ -1,4 +1,5 @@
 /** Shared file download and CSV export helpers. */
+import { todayInIndia } from '@/lib/dateTime'
 
 /**
  * Spreadsheet formula triggers: text cells starting with these are neutralised
@@ -33,8 +34,5 @@ export const downloadCsv = (filename: string, rows: Record<string, unknown>[]) =
   downloadBlob(filename, new Blob([csv], { type: 'text/csv;charset=utf-8' }))
 }
 
-// sv-SE writes dates as YYYY-MM-DD.
-const indiaDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' })
-
 /** Build a filename with today's date in India, e.g. `properties_2026-06-18.csv`. */
-export const csvFilename = (prefix: string) => `${prefix}_${indiaDay.format(new Date())}.csv`
+export const csvFilename = (prefix: string) => `${prefix}_${todayInIndia()}.csv`

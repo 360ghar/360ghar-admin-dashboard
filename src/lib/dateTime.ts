@@ -2,6 +2,12 @@ const OFFSET_OR_Z_SUFFIX = /([zZ]|[+-]\d{2}:\d{2})$/;
 
 const padDatePart = (value: number): string => String(value).padStart(2, '0');
 
+// sv-SE writes dates as YYYY-MM-DD.
+const indiaDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' });
+
+/** Today in India as `YYYY-MM-DD`. The backend uses the same day for leases and rent. */
+export const todayInIndia = (): string => indiaDay.format(new Date());
+
 function normalizeServerTimestamp(value: string): string {
   const trimmed = value.trim();
   if (trimmed.includes('T') && !OFFSET_OR_Z_SUFFIX.test(trimmed)) {

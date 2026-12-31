@@ -22,6 +22,8 @@ import {
 import { RefreshCw } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { getErrorMessage } from "@/lib/errors";
+import { todayInIndia } from "@/lib/dateTime";
+import { formatDate } from "@/lib/format";
 
 interface RenewLeaseDialogProps {
   leaseId: number;
@@ -39,6 +41,11 @@ export default function RenewLeaseDialog({ leaseId, canRenew }: RenewLeaseDialog
   const [renewRent, setRenewRent] = useState("");
   const [renewDeposit, setRenewDeposit] = useState("");
   const [makeActive, setMakeActive] = useState<"yes" | "no">("no");
+
+  // The current lease runs until the new one starts, so the backend refuses to make a later one active now.
+  const startsLater = renewStart > todayInIndia();
+  const canMakeActive = renewStart !== "" && !startsLater;
+  const activateLater = `make it active on its own page (Leases) from ${formatDate(renewStart)}.`;
 
   const handleOpenChange = useCallback((isOpen: boolean) => {
     setOpen(isOpen);
@@ -73,12 +80,15 @@ export default function RenewLeaseDialog({ leaseId, canRenew }: RenewLeaseDialog
       end_date: renewEnd,
       monthly_rent: renewRent ? Number(renewRent) : null,
       security_deposit: renewDeposit ? Number(renewDeposit) : null,
-      make_active: makeActive === "yes",
+      make_active: canMakeActive && makeActive === "yes",
     };
 
     try {
       await renewLease({ lease_id: leaseId, payload }).unwrap();
-      toast({ title: "Renewed", description: "New lease created." });
+      toast({
+        title: "Renewed",
+        description: startsLater ? `The new lease is a draft. You can ${activateLater}` : "New lease created.",
+      });
       handleOpenChange(false);
     } catch (e: unknown) {
       toast({ title: "Failed", description: getErrorMessage(e, "Could not renew lease."), variant: "destructive" });
@@ -118,18 +128,26 @@ export default function RenewLeaseDialog({ leaseId, canRenew }: RenewLeaseDialog
           <p className="text-xs text-muted-foreground md:col-span-2">
             The new lease keeps the due day, grace period and late fee of this lease.
           </p>
-          <div className="space-y-2 md:col-span-2">
-            <Label>Make active</Label>
-            <Select value={makeActive} onValueChange={(v) => setMakeActive(v as "yes" | "no")}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="no">No (draft)</SelectItem>
-                <SelectItem value="yes">Yes (active)</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          {canMakeActive ? (
+            <div className="space-y-2 md:col-span-2">
+              <Label htmlFor="renew-make-active">Make active</Label>
+              <Select value={makeActive} onValueChange={(v) => setMakeActive(v as "yes" | "no")}>
+                <SelectTrigger id="renew-make-active">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="no">No (draft)</SelectItem>
+                  <SelectItem value="yes">Yes (active)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground md:col-span-2">
+              {startsLater
+                ? `The new lease starts later, so it is saved as a draft. You can ${activateLater}`
+                : "Choose the start date first. A lease that starts today or earlier can be made active at once."}
+            </p>
+          )}
         </div>
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="outline" onClick={() => handleOpenChange(false)}>

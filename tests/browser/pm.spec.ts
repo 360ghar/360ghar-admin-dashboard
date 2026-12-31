@@ -314,3 +314,50 @@ for (const theme of ['dark', 'light'] as const) {
     expect(posts).toBe(2)
   })
 }
+
+for (const theme of ['dark', 'light'] as const) {
+  test(`a renewal can be active at once only when it starts by today (${theme})`, async ({ page }) => {
+    const current = {
+      id: 7, property_id: 5, owner_id: 20, status: 'active', tenant_name: 'Meera Shah', start_date: '2026-01-01', end_date: '2027-01-31',
+      monthly_rent: 27000, security_deposit: 50000, grace_period_days: 5, payment_due_day: 1, created_at: '2025-12-01T00:00:00Z',
+    }
+    const renewals: unknown[] = []
+    await page.clock.setFixedTime(new Date('2027-01-10T12:00:00+05:30'))
+    await installPmFixture(page, [])
+    await page.addInitScript((value) => localStorage.setItem('theme', value), theme)
+    await page.route('**/api/v1/pm/leases/7**', async (route) => {
+      const post = route.request().method() === 'POST'
+      if (post) renewals.push(route.request().postDataJSON())
+      await route.fulfill({ status: post ? 201 : 200, contentType: 'application/json', body: JSON.stringify(post ? { ...current, id: 8, status: 'draft' } : current) })
+    })
+
+    await page.goto('/pm/leases/7')
+    const dialog = page.getByRole('dialog', { name: 'Renew lease' })
+    const makeActive = dialog.getByRole('combobox', { name: 'Make active' })
+    const dates = dialog.locator('input[type=date]')
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 900 })
+      await page.getByRole('button', { name: 'Renew' }).click()
+      await expect(makeActive).toHaveCount(0)
+      await dates.nth(0).fill('2027-01-10')
+      await dates.nth(1).fill('2028-01-31')
+      await makeActive.click()
+      await page.getByRole('option', { name: 'Yes (active)' }).click()
+      await dates.nth(0).fill('2027-02-01')
+      await expect(makeActive).toHaveCount(0)
+      await expect(dialog.getByText(/saved as a draft.*from 01 Feb 2027/)).toBeVisible()
+      await page.screenshot({ path: `${screenshotDir}/pm-lease-renew-${theme}-${width}.png` })
+      await dialog.getByRole('button', { name: 'Renew' }).click()
+      await expect(dialog).toBeHidden()
+      await expect(page.getByText(/The new lease is a draft/).first()).toBeVisible()
+    }
+    await page.getByRole('button', { name: 'Renew' }).click()
+    await dates.nth(0).fill('2027-01-10')
+    await dates.nth(1).fill('2028-01-31')
+    await makeActive.click()
+    await page.getByRole('option', { name: 'Yes (active)' }).click()
+    await dialog.getByRole('button', { name: 'Renew' }).click()
+    await expect(dialog).toBeHidden()
+    expect(renewals).toMatchObject([{ make_active: false }, { make_active: false }, { make_active: true }])
+  })
+}
