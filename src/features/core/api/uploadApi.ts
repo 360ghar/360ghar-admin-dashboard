@@ -1,4 +1,4 @@
-import { api } from '@/store/api'
+import { api, UPLOAD_TIMEOUT_MS } from '@/store/api'
 import type { UploadResponse } from '@/types/api'
 
 export const uploadApi = api.injectEndpoints({
@@ -9,6 +9,7 @@ export const uploadApi = api.injectEndpoints({
         url: '/upload',
         method: 'POST',
         body: formData,
+        timeout: UPLOAD_TIMEOUT_MS,
       }),
     }),
   }),

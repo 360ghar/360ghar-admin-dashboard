@@ -1,4 +1,5 @@
 import { pmMaintenanceApi } from './maintenance'
+import { UPLOAD_TIMEOUT_MS } from '@/store/api'
 import type { PaginatedResponse } from '@/types/api'
 import type { Document, DocumentUpdate, PmDocumentsQuery } from '@/types/pm'
 import { withPageLimit } from './pmParams'
@@ -12,6 +13,7 @@ export const pmDocumentsApi = pmMaintenanceApi.injectEndpoints({
         url: '/pm/documents/upload',
         method: 'POST',
         body: formData,
+        timeout: UPLOAD_TIMEOUT_MS,
       }),
       invalidatesTags: [{ type: 'PmDocument', id: 'LIST' }, {type: 'PmDashboard', id: 'LIST'}],
     }),

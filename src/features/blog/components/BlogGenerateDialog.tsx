@@ -12,7 +12,7 @@ import {
 } from '@/features/blog/api/blogsApi'
 import type { BlogGenerationResult } from '@/types/blog'
 import { Sparkles, ListOrdered } from 'lucide-react'
-import { getErrorMessage } from '@/lib/errors'
+import { getErrorCode, getErrorMessage } from '@/lib/errors'
 import { formatDateTime } from '@/lib/format'
 
 interface BlogGenerateDialogProps {
@@ -70,6 +70,16 @@ const BlogGenerateDialog = ({ open, onOpenChange }: BlogGenerateDialogProps) => 
         })
       }
     } catch (error: unknown) {
+      // No answer from our server (a timeout, a lost connection, a proxy page): it can still be writing the drafts.
+      if (!getErrorCode(error)) {
+        toast({
+          title: 'No answer yet',
+          description:
+            'Drafts may already have been made, and more can follow. Check the list of posts before you generate again.',
+          duration: Infinity,
+        })
+        return
+      }
       toast({
         title: 'Generation failed',
         description: getErrorMessage(error, 'Unable to generate blog content. Please try again.'),

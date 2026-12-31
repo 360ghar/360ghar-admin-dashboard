@@ -16,6 +16,9 @@ interface AuthState {
   sessionVersion: number
 }
 
+/** For a request that sends a file: 20 MB on a slow line, then the server's own processing. */
+export const UPLOAD_TIMEOUT_MS = 5 * 60_000
+
 // fetchBaseQuery clones every response and decodes its body as text even with
 // a custom responseHandler. Drain large binaries once, before that clone, and
 // let the normal retry/auth path inspect only status and headers.
@@ -23,6 +26,7 @@ type BinaryReader = (response: Response) => Promise<void>
 type AuthFetchArgs = string | (FetchArgs & { readBinary?: BinaryReader })
 const createRawQuery = (readBinary?: BinaryReader) => fetchBaseQuery({
   baseUrl: API_BASE_URL,
+  // A slower request sets its own `timeout`.
   timeout: 15_000,
   // Resolve the global `fetch` at call time (instead of module-eval time, RTK's
   // default) so tests can `vi.stubGlobal('fetch', ...)` and integration tests
